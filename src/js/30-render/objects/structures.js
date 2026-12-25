@@ -196,6 +196,17 @@ OBJ_PAINTERS['snare'] = function (o, sx, sy, time, seed) {
   }
 };
 
+/* 庇护所耐久条：只有掉过耐久才显示，绿 → 橙 → 红 */
+function drawShelterDurBar(o, sx, topY) {
+  if (!o.maxDur || !isFinite(o.maxDur) || o.dur >= o.maxDur - 0.5) return;
+  const k = clamp(o.dur / o.maxDur, 0, 1), bw = 46, bx = sx - bw / 2, by = topY;
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, 8);
+  ctx.fillStyle = '#2a2a2a'; ctx.fillRect(bx, by, bw, 5);
+  ctx.fillStyle = k > 0.5 ? '#8bc34a' : k > 0.25 ? '#e6a23c' : '#e76f51';
+  ctx.fillRect(bx, by, bw * k, 5);
+  ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1; ctx.strokeRect(bx - 0.5, by - 0.5, bw + 1, 6);
+}
+
 OBJ_PAINTERS['bamhouse'] = function (o, sx, sy, time, seed) {
   blobShadow(sx, sy + 5, 50, 15);
   // 左墙（背光）
@@ -241,6 +252,93 @@ OBJ_PAINTERS['bamhouse'] = function (o, sx, sy, time, seed) {
   ell(sx + 23.4, sy - 90.6, 3.8, 1.8, '#d9e8a8', OUT, 1.5); ell(sx + 23.4, sy - 90.6, 2, 0.9, '#3a2a18');
   // 门口挂的竹杯做装饰
   line(sx + 10, sy - 44, sx + 10, sy - 40, '#c9b06c', 1.6); ell(sx + 10, sy - 37.4, 2.8, 2.4, '#cfd98a', OUT, 1.3);
+  drawShelterDurBar(o, sx, sy - 106);
+};
+
+/* Lv.4 石木屋：硬木为梁、石块砌墙、厚茅草 + 石板压顶，明显比竹屋更厚重 */
+OBJ_PAINTERS['stonehouse'] = function (o, sx, sy, time, seed) {
+  blobShadow(sx, sy + 6, 54, 16);
+  // 左墙（背光石墙）
+  poly([[sx - 44, sy - 2], [sx - 44, sy - 48], [sx - 26, sy - 62], [sx - 26, sy - 10]], '#77756c', OUT, 2.6);
+  // 正面石墙
+  poly([[sx - 26, sy - 10], [sx - 26, sy - 62], [sx + 28, sy - 62], [sx + 28, sy - 6]], '#a3a093', OUT, 2.6);
+  // 右墙（背光）
+  poly([[sx + 28, sy - 62], [sx + 44, sy - 48], [sx + 44, sy - 2], [sx + 28, sy - 6]], '#827f74', OUT, 2.6);
+  // 正面石块砌缝 + 受光/阴影
+  ctx.save(); ctx.beginPath(); ctx.moveTo(sx - 26, sy - 10); ctx.lineTo(sx - 26, sy - 62); ctx.lineTo(sx + 28, sy - 62); ctx.lineTo(sx + 28, sy - 6); ctx.closePath(); ctx.clip();
+  ctx.fillStyle = 'rgba(255,244,214,.32)'; ctx.fillRect(sx - 26, sy - 62, 54, 12);
+  ctx.fillStyle = 'rgba(70,66,56,.28)'; ctx.fillRect(sx - 26, sy - 24, 54, 18);
+  for (let r = 0; r < 5; r++) {
+    const y = sy - 56 + r * 10;
+    line(sx - 26, y, sx + 28, y, 'rgba(76,72,62,.55)', 1.5);
+    for (let c = 0; c < 4; c++) {
+      const xx = sx - 22 + c * 13 + (r % 2 ? 6 : 0);
+      line(xx, y, xx, y + 10, 'rgba(76,72,62,.45)', 1.2);
+      if ((r + c) % 3 === 0) ell(xx + 6, y + 5, 2.2, 1.4, 'rgba(214,206,176,.22)');
+    }
+  }
+  ctx.restore();
+  // 硬木立柱与横梁（比竹竿粗，深棕带暖高光）
+  const beam = (x1, y1, x2, y2, w) => {
+    line(x1, y1, x2, y2, OUT, (w || 5) + 2.6);
+    line(x1, y1, x2, y2, '#6b4a2c', w || 5);
+    line(x1 - 1, y1 - 0.6, x2 - 1, y2 - 0.6, 'rgba(190,148,94,.6)', 1.4);
+  };
+  beam(sx - 26, sy - 10, sx - 26, sy - 62, 5.2); beam(sx + 28, sy - 6, sx + 28, sy - 62, 5.2);
+  beam(sx - 44, sy - 2, sx - 44, sy - 48, 4.4); beam(sx + 44, sy - 2, sx + 44, sy - 48, 4.4);
+  beam(sx - 26, sy - 44, sx + 28, sy - 44, 3.4); beam(sx - 44, sy - 48, sx - 26, sy - 62, 3.4); beam(sx + 28, sy - 62, sx + 44, sy - 48, 3.4);
+  // 拱门（厚木门 + 石拱）
+  ctx.beginPath(); ctx.moveTo(sx - 8, sy - 10.4); ctx.lineTo(sx - 8, sy - 38); ctx.quadraticCurveTo(sx - 8, sy - 45, sx, sy - 45.6); ctx.quadraticCurveTo(sx + 8, sy - 45, sx + 8, sy - 38); ctx.lineTo(sx + 8, sy - 8); ctx.closePath();
+  ctx.fillStyle = '#231810'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.4; ctx.stroke();
+  // 木门（半掩，留一道暗缝）
+  poly([[sx - 6.6, sy - 11], [sx - 6.6, sy - 37], [sx - 1.6, sy - 42], [sx - 1.6, sy - 11]], '#7d5a36', OUT, 1.2);
+  line(sx - 4.6, sy - 14, sx - 4.6, sy - 38, 'rgba(50,32,16,.55)', 1.2);
+  circ(sx - 3, sy - 24, 1.2, '#d9b25c');
+  // 门边暖光小窗
+  ell(sx + 16, sy - 34, 6.4, 5.2, '#ffcf7a', OUT, 1.8); ell(sx + 16, sy - 34, 4.2, 3.3, '#ffe7ae');
+  line(sx + 16, sy - 39, sx + 16, sy - 29, '#6b4a2c', 1.4); line(sx + 10.4, sy - 34, sx + 21.6, sy - 34, '#6b4a2c', 1.4);
+  // 厚茅草屋顶 + 石板压边
+  poly([[sx - 52, sy - 64], [sx - 36, sy - 96], [sx + 30, sy - 96], [sx + 52, sy - 66], [sx + 28, sy - 70], [sx - 26, sy - 68]], '#b08a4a', OUT, 2.8);
+  ctx.save(); ctx.beginPath(); ctx.moveTo(sx - 52, sy - 64); ctx.lineTo(sx - 36, sy - 96); ctx.lineTo(sx + 30, sy - 96); ctx.lineTo(sx + 52, sy - 66); ctx.lineTo(sx + 28, sy - 70); ctx.lineTo(sx - 26, sy - 68); ctx.closePath(); ctx.clip();
+  for (let i = 0; i < 12; i++) {
+    line(sx - 46 + i * 8.2, sy - 96, sx - 50 + i * 8.8, sy - 64, 'rgba(108,76,32,.6)', 1.6);
+    line(sx - 44 + i * 8.2, sy - 96, sx - 47 + i * 8.6, sy - 68, 'rgba(230,198,128,.35)', 1.1);
+  }
+  ctx.fillStyle = 'rgba(255,228,160,.22)'; ctx.fillRect(sx - 52, sy - 96, 104, 12);
+  ctx.fillStyle = 'rgba(52,36,16,.24)'; ctx.fillRect(sx - 52, sy - 72, 108, 9);
+  ctx.restore();
+  // 屋顶上压着几块石板 + 硬木屋脊
+  for (const [dx, dy, w, h] of [[-30, -86, 16, 8], [-8, -92, 18, 7], [16, -88, 15, 8], [34, -78, 13, 7]]) {
+    ell(sx + dx, sy + dy, w, h * 0.62, '#8f8d82', OUT, 1.5); ell(sx + dx - 2, sy + dy - 1.4, w * 0.5, h * 0.26, 'rgba(224,220,204,.35)');
+  }
+  beam(sx - 38, sy - 97, sx + 32, sy - 97, 4.8);
+  for (const dx of [-22, -2, 18]) { line(sx + dx - 2, sy - 101, sx + dx + 2, sy - 93, '#c9b06c', 2); line(sx + dx + 2, sy - 101, sx + dx - 2, sy - 93, '#c9b06c', 2); }
+  // 石烟囱
+  poly([[sx + 22, sy - 94], [sx + 22, sy - 112], [sx + 31, sy - 112], [sx + 31, sy - 94]], '#8d8a7e', OUT, 2.2);
+  ell(sx + 26.5, sy - 112, 5.6, 2.2, '#a19e90', OUT, 1.6); ell(sx + 26.5, sy - 112, 3, 1.1, '#2b2118');
+  drawShelterDurBar(o, sx, sy - 128);
+};
+
+/* 倒塌的废墟：被风撕碎 / 主动拆除后的残骸，按 F 回收部分材料 */
+OBJ_PAINTERS['ruin'] = function (o, sx, sy, time, seed) {
+  blobShadow(sx, sy + 3, 36, 11);
+  // 散落的石块
+  ell(sx - 20, sy + 2, 6.2, 3.8, '#8c897c', OUT, 1.6); ell(sx - 21.4, sy + 0.8, 2.4, 1.2, 'rgba(220,216,200,.4)');
+  ell(sx + 19, sy + 3, 5.2, 3.2, '#7d7a6e', OUT, 1.5); ell(sx + 9, sy + 4.4, 4, 2.4, '#95927f', OUT, 1.3);
+  // 折断的梁木交叉倒着
+  const stick = (x1, y1, x2, y2, c, w) => { line(x1, y1, x2, y2, OUT, (w || 4) + 2.2); line(x1, y1, x2, y2, c, w || 4); };
+  stick(sx - 27, sy + 1, sx - 4, sy - 17, '#7a5a38', 5); stick(sx - 8, sy + 4, sx + 17, sy - 13, '#987546', 4.4);
+  stick(sx + 3, sy + 2, sx + 27, sy - 6, '#6b4a2c', 4); stick(sx - 16, sy - 2, sx + 8, sy - 8, '#a48a58', 3.2);
+  // 塌下来的半片茅草顶
+  poly([[sx - 22, sy - 6], [sx - 9, sy - 26], [sx + 14, sy - 21], [sx + 25, sy - 5], [sx + 6, sy + 3]], '#9c8148', OUT, 2.2);
+  for (let i = 0; i < 6; i++) line(sx - 15 + i * 6.6, sy - 20 + Math.abs(i - 2.5) * 1.5, sx - 11 + i * 6.8, sy - 2, 'rgba(104,74,34,.55)', 1.5);
+  line(sx - 11, sy - 23, sx + 19, sy - 8, 'rgba(226,192,118,.35)', 1.4);
+  // 露在外面的绑绳 / 碎片
+  ctx.beginPath(); ctx.moveTo(sx + 5, sy - 10); ctx.quadraticCurveTo(sx + 14, sy + 2, sx + 22, sy + 5); ctx.strokeStyle = '#c9b06c'; ctx.lineWidth = 1.8; ctx.stroke();
+  stick(sx - 6, sy - 2, sx + 2, sy - 29, '#7d5a36', 3);
+  // 随风轻动的破草叶（只在有风时摆；无风时 time=0 保持不变）
+  const sw = Math.sin(time * 1.8 + seed) * 1.6;
+  line(sx + 12, sy - 19, sx + 18 + sw, sy - 28, '#c7a458', 1.8); line(sx - 11, sy - 21, sx - 16 + sw * 0.8, sy - 31, '#b3924a', 1.7);
 };
 
 OBJ_PAINTERS['campfire'] = function (o, sx, sy, time, seed) {
@@ -300,6 +398,12 @@ OBJ_PAINTERS['shelter'] = function (o, sx, sy, time, seed) {
   poly([[sx - 37, sy - 46], [sx + 43, sy - 62], [sx + 43, sy - 55.6], [sx - 37, sy - 40.6]], rc2, OUT, 1.8);
   // 藤绳
   line(sx - 33, sy - 50, sx - 29, sy - 47, '#c9b06c', 2); line(sx + 30, sy - 60, sx + 34, sy - 65, '#c9b06c', 2);
+  drawShelterDurBar(o, sx, sy - 93);
+};
+/* Lv.2 竹棚：沿用竹色版窝棚画法（旧存档里 bamboo:true 会迁移到 bamboohut） */
+OBJ_PAINTERS['bamboohut'] = function (o, sx, sy, time, seed) {
+  const o2 = Object.assign({}, o, { bamboo: true });
+  OBJ_PAINTERS['shelter'](o2, sx, sy, time, seed);
 };
 
 OBJ_PAINTERS['cave'] = OBJ_PAINTERS['cavehome'] = function (o, sx, sy, time, seed) {

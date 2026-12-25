@@ -77,7 +77,9 @@ function updateHUD(force) {
   if (p.temp > 38.5) tags.push('<span class="tag">中暑</span>');
   const nearFire = nearLitFire(p.x, p.y, 3.4), shel = nearShelter(p.x, p.y, 3.2);
   if (nearFire) tags.push('<span class="tag ok">火堆取暖</span>');
-  if (shel) tags.push('<span class="tag ok">窝棚避雨</span>');
+  if (shel) tags.push('<span class="tag ok">庇护所避雨</span>');
+  if (G.wind > 0) tags.push(`<span class="tag ${G.wind >= 2 ? '' : 'info'}">${windName(G.wind)}</span>`);
+  if (G.objs.some(o => SHELTERS[o.t] && o.t !== 'cavehome' && o.maxDur && o.dur / o.maxDur <= 0.35)) tags.push('<span class="tag">庇护所耐久告急</span>');
   if (G.tideExposed && G.tidal && G.tidal[Math.floor(p.y) * G.size + Math.floor(p.x)]) tags.push('<span class="tag info">滩涂赶海</span>');
   const wx = G.weather.type;
   if (wx === 'rain' || wx === 'storm') tags.push('<span class="tag info">' + wxName[wx] + '</span>');
@@ -110,14 +112,15 @@ function updateHUD(force) {
   } else cr.textContent = '永不救援 · 靠自己活下去';
   const ctide = $('cTide');
   if (ctide) ctide.textContent = `潮汐：${typeof tideName === 'function' ? tideName() : '—'}${G.tideExposed ? '（可赶海）' : ''}`;
-  cw.textContent = `${wxName[wx]} · 体感${Math.round(26 + 6 * Math.cos((hour - 14) / 24 * 6.2832) - ((hour >= 19 || hour < 6) ? 5 : 0) - (wx === 'rain' ? 6 : wx === 'storm' ? 8 : 0))}°C`;
+  cw.textContent = `${wxName[wx]} · ${windName(G.wind || 0)} · 体感${Math.round(26 + 6 * Math.cos((hour - 14) / 24 * 6.2832) - ((hour >= 19 || hour < 6) ? 5 : 0) - (wx === 'rain' ? 6 : wx === 'storm' ? 8 : 0))}°C`;
 
   // 提示
   const hint = $('hint');
   if (G.target && !p.action) {
     const info = actionInfo(G.target);
     const extra = ((G.target.t === 'campfire' || G.target.t === 'stove') && !G.target.lit && !(G.lighterFuel > 0) && !has('torch')) ? '（需火源：镁棒+引火物 / 燧石+干草 / 木材+树枝）' : '';
-    hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}`;
+    const dem = (SHELTERS[G.target.t] && G.target.t !== 'cavehome') ? ' · <b>X</b> 拆除回收部分材料' : '';
+    hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}`;
   } else if (p.action) {
     hint.innerHTML = `正在 ${p.action.label}……`;
   } else {

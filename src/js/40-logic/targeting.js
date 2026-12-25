@@ -9,7 +9,7 @@ function nearLitFire(x, y, r) {
 }
 function nearShelter(x, y, r) {
   for (const o of G.objs) {
-    if ((o.t === 'shelter' || o.t === 'cavehome' || o.t === 'bamhouse') && Math.hypot(o.x + 0.5 - x, o.y + 0.5 - y) <= (r || 3.2)) return true;
+    if (SHELTERS[o.t] && Math.hypot(o.x + 0.5 - x, o.y + 0.5 - y) <= (r || 3.2)) return true;
   }
   return false;
 }
@@ -35,7 +35,7 @@ function findTarget() {
     if (o.t === 'fish') d -= 0.55;
     if (o.t === 'pond') d -= 0.25;
     if (o.t === 'wreck') d -= 0.25;
-    if (o.t === 'campfire' || o.t === 'shelter' || o.t === 'cavehome' || o.t === 'cave' || o.t === 'bamhouse' || o.t === 'stove') d -= 0.3;
+    if (o.t === 'campfire' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'stove' || o.t === 'ruin') d -= 0.3;
     if (d < bestScore) { bestScore = d; best = o; }
   }
   return best;
@@ -48,7 +48,10 @@ function actionInfo(o) {
     else if (findCookable()) { label = '烤制食物'; dur = 0.9; }
     else { label = '添柴'; dur = 0.4; }
   }
-  if (o.t === 'shelter') { const nm = o.bamboo ? '竹棚' : '窝棚'; label = (hourOf(G) >= 18.5 || hourOf(G) < 5) ? '睡觉' : '查看' + nm; dur = 0.4; }
+  if (o.t === 'shelter' || o.t === 'bamboohut' || o.t === 'bamhouse' || o.t === 'stonehouse') {
+    const nm = SHELTERS[o.t].n;
+    label = (hourOf(G) >= 18.5 || hourOf(G) < 5) ? '回' + nm + '睡觉' : '看看' + nm; dur = 0.4;
+  }
   if (o.t === 'crop_potato' || o.t === 'crop_chili' || o.t === 'crop_garlic') {
     const ready = G.gm >= (o.growAt || 0);
     label = ready ? '收获' : '查看作物'; dur = ready ? 0.7 : 0.4;
@@ -58,7 +61,6 @@ function actionInfo(o) {
   if (o.t === 'fish') { label = '抓鱼'; if (G.perk.fishDur) dur *= G.perk.fishDur; }
   if (o.t === 'palm' && !o.avail) { label = '看看椰子树'; dur = 0.3; }
   if (o.t === 'palm' && o.avail) dur = 0.7;
-  if (o.t === 'bamhouse') { label = (hourOf(G) >= 18.5 || hourOf(G) < 5) ? '回竹屋睡觉' : '看看竹屋'; dur = 0.4; }
   if (o.t === 'stove') {
     if (!o.lit) { label = '生火'; dur = 0.8; }
     else if (findCookable()) { label = '烤制（一次两份）'; dur = 0.9; }

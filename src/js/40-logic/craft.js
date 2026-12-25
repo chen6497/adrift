@@ -49,9 +49,10 @@ function craft(r) {
       }
       const id = G.objs.length; let o;
       if (r.out === '__campfire') o = { id, t: 'campfire', x: tx, y: ty, lit: false, fuel: 0, avail: true, regrow: 0 };
-      else if (r.out === '__shelter') o = { id, t: 'shelter', x: tx, y: ty, avail: true, regrow: 0 };
-      else if (r.out === '__bamboohut') o = { id, t: 'shelter', x: tx, y: ty, bamboo: true, avail: true, regrow: 0 };
-      else if (r.out === '__bamhouse') o = { id, t: 'bamhouse', x: tx, y: ty, avail: true, regrow: 0 };
+      else if (r.out === '__shelter') o = makeShelterObj('shelter', id, tx, ty);
+      else if (r.out === '__bamboohut') o = makeShelterObj('bamboohut', id, tx, ty);
+      else if (r.out === '__bamhouse') o = makeShelterObj('bamhouse', id, tx, ty);
+      else if (r.out === '__stonehouse') o = makeShelterObj('stonehouse', id, tx, ty);
       else if (r.out === '__spout') o = { id, t: 'spout', x: tx, y: ty, avail: true, regrow: 0 };
       else if (r.out === '__saltpan') o = { id, t: 'saltpan', x: tx, y: ty, prog: 0, ready: false, avail: true, regrow: 0 };
       else if (r.out === '__rack') o = { id, t: 'rack', x: tx, y: ty, slot: null, readyAt: 0, avail: true, regrow: 0 };
@@ -69,15 +70,16 @@ function craft(r) {
     else if (isCrop) {
       toast('种下去了。过几个小时回来看，成熟了按 F 收获。', 'good');
       G.flags.firstCrop = true;
-    } else if (r.out === '__bamboohut') { toast('竹棚搭好了。比窝棚结实，一样能挡雨睡觉。', 'good'); G.flags.firstShelter = true; }
-    else if (r.out === '__bamhouse') { toast('竹屋搭好了！竹骨泥墙，挡雨遮风，晚上回这里睡觉恢复得更好。', 'good'); G.flags.firstShelter = true; }
+    } else if (r.out === '__bamboohut') { toast('竹棚搭好了！Lv.2，比窝棚更抗风；小风只掉一点耐久。', 'good'); G.flags.firstShelter = true; }
+    else if (r.out === '__bamhouse') { toast('竹屋搭好了！Lv.3，小风纹丝不动、中风才慢慢磨损，晚上睡觉恢复更好。', 'good'); G.flags.firstShelter = true; }
+    else if (r.out === '__stonehouse') { toast('石木屋建成了！Lv.4，硬木石墙，只有大风才磨得动它。', 'good'); G.flags.firstShelter = true; }
     else if (r.out === '__spout') toast('引水竹槽架好了，一头搭在水塘边，按 F 就能接水喝。', 'good');
     else if (r.out === '__saltpan') toast('晒盐池砌好了，灌进了海水。晴天白天日头会慢慢把它晒成盐。', 'good');
     else if (r.out === '__rack') toast('风干架立好了。带着生鱼来按 F 挂上去。', 'good');
     else if (r.out === '__trap') toast('竹鱼笼下进海里了。每次退潮后来看看有没有收获。', 'good');
     else if (r.out === '__snare') toast('套索陷阱下好了。过一阵子回来看有没有套到野兔。', 'good');
     else if (r.out === '__stove') toast('泥灶砌好了，靠近按 F 生火，一次能烤两份。', 'good');
-    else { toast('窝棚搭好了。它能挡雨、过夜，还能睡觉。', 'good'); G.flags.firstShelter = true; }
+    else { toast('窝棚搭好了。它能挡雨、过夜，但只算 Lv.1——刮风会掉耐久；按 X 可拆除并回收部分材料。', 'good'); G.flags.firstShelter = true; }
     return;
   }
   for (const k in need) take(k, need[k]);

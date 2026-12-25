@@ -13,11 +13,14 @@ function rollWeather() {
 function onNewDay() {
   const day = dayOf(G);
   G.weather.type = rollWeather(); G.weather.day = day;
+  G.wind = rollWind(G.weather.type, day);
   const w = G.weather.type;
-  if (w === 'rain') toast('第 ' + day + ' 天：下雨了。雨水会浇灭露天的火，淋湿会让你失温。', 'warn');
-  else if (w === 'storm') toast('第 ' + day + ' 天：暴风雨来了！', 'warn');
-  else if (w === 'cloud') toast('第 ' + day + ' 天：天阴沉沉的。');
-  else toast('第 ' + day + ' 天：晴。');
+  const wn = windName(G.wind);
+  if (w === 'rain') toast('第 ' + day + ' 天：下雨了，' + wn + '。雨水会浇灭露天的火，淋湿会让你失温。', 'warn');
+  else if (w === 'storm') toast('第 ' + day + ' 天：暴风雨来了，' + wn + '！', 'warn');
+  else if (w === 'cloud') toast('第 ' + day + ' 天：天阴沉沉的，' + wn + '。');
+  else toast('第 ' + day + ' 天：晴，' + wn + '。');
+  if (G.wind >= 2) toast(wn + '会持续磨损简易庇护所的耐久——检查一下窝棚 / 竹棚，扛不住就早点换高级的。', 'warn');
   // 生态：野猪被猎光后，过些天会有新的野猪从丛林深处游荡过来（最多同时 2 头）
   {
     const boars = G.objs.filter(o => o.t === 'boar').length;

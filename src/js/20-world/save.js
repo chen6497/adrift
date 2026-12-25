@@ -9,7 +9,8 @@ function saveGame() {
       s[k] = G[k];
     }
     s.map = Array.from(G.map); s.seen = Array.from(G.seen); s.tidal = Array.from(G.tidal);
-    s.objs = G.objs.map(o => ({ id: o.id, t: o.t, x: o.x, y: o.y, avail: o.avail, regrow: o.regrow, lit: o.lit, fuel: o.fuel, dying: o.dying }));
+    // 物件字段整体保存（耐久 dur / maxDur / 废墟战利品 loot 等新字段不能再被白名单丢掉）
+    s.objs = G.objs.map(o => { const c = {}; for (const k in o) { if (k === 'id') continue; c[k] = o[k]; } return c; });
     localStorage.setItem(SAVE_KEY, JSON.stringify(s));
   } catch (e) { }
 }
@@ -24,8 +25,13 @@ function loadGame() {
     s.tidal = s.tidal ? new Uint8Array(s.tidal) : computeTidal(s.map, s.size);
     if (s.tide === undefined) s.tide = 0.6; s.tideExposed = false;
     s.grid = new Int32Array(s.size * s.size).fill(-1);
-    for (let i = 0; i < s.objs.length; i++) { s.objs[i].id = i; s.grid[s.objs[i].y * s.size + s.objs[i].x] = i; }
+    for (let i = 0; i < s.objs.length; i++) {
+      s.objs[i].id = i; s.grid[s.objs[i].y * s.size + s.objs[i].x] = i;
+      if (SHELTERS[s.objs[i].t]) ensureShelterFields(s.objs[i]);
+    }
     if (s.weather && typeof s.weather === 'object') s.weather = s.weather; else s.weather = { type: 'clear', day: 1 };
+    if (s.wind === undefined || s.wind === null) s.wind = 1;
+    s.wind = Math.max(0, Math.min(3, s.wind | 0));
     delete s.fogT;
   s.showMap = false; s.paused = false; s.speed = 1;
     if (s.player) { s.player.action = null; s.player.hasTorch = false; if (s.player.gender !== 'f') s.player.gender = (s.cfg && s.cfg.gender === 'f') ? 'f' : 'm'; }

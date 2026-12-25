@@ -39,7 +39,8 @@
         │   ├── shop.js                # 生存点商店 SHOP_ITEMS / 解锁项
         │   ├── endings.js             # 结局 ENDINGS
         │   ├── objdef.js              # 场景物件定义 OBJ_DEF（名称、动词、耗时、阻挡）
-        │   └── respawn.js             # 可再生资源刷新冷却表 RESPAWN_CD（游戏分钟）
+        │   ├── respawn.js             # 可再生资源刷新冷却表 RESPAWN_CD（游戏分钟）
+        │   └── shelters.js            # 庇护所等级表 SHELTERS（Lv.1–5 耐久/抗风/材料）+ 风力配置 WIND_NAMES / WIND_DMG_PER_HR
         ├── 20-world/                  # 世界与存档
         │   ├── meta.js                # 元存档（生存点、解锁、图鉴）
         │   ├── gen.js                 # 岛屿生成、潮间带、资源密度
@@ -50,11 +51,11 @@
         │   ├── canvas.js              # 画布、DPR、基础绘图原语（poly/circ/ell/line…）
         │   ├── terrain-bake.js        # 地形预烘焙（浅滩/沙地/草地/丛林/悬崖/细节）
         │   ├── objects/               # 物件绘制注册表：每种 obj.t 一个 painter
-        │   │   ├── index.js           # OBJ_PAINTERS + drawObjShape 分发 + blobShadow / leafBlob
+        │   │   ├── index.js           # OBJ_PAINTERS + drawObjShape 分发 + WIND_STATE 风力动画时钟 + blobShadow / leafBlob
         │   │   ├── nature-veg.js      # 棕榈/乔木/灌木/蕨/竹/藤/菇/草/石/燧石
         │   │   ├── nature-food.js     # 野土豆/辣椒/大蒜（含作物）/香蕉/木瓜/清热草/蜂巢
         │   │   ├── shore.js           # 蟹/虾/蛤/搁浅鱼/浮木/贝壳/水塘/游鱼/沉船
-        │   │   ├── structures.js      # 营火/窝棚/洞穴/泥灶/竹屋/竹槽/盐池/风干架/鱼笼/套索
+        │   │   ├── structures.js          # 营火/窝棚/竹棚/竹屋/石木屋/废墟/洞穴/泥灶/竹槽/盐池/风干架/鱼笼/套索 + 庇护所耐久条
         │   │   ├── coastal.js         # 海岸带：露兜树/马鞍藤/海滨莎草/盐地碱蓬/红树林/牡蛎礁/藤壶礁/海龟蛋窝/海龟/海鸟栖息地
         │   │   ├── forest.js          # 森林高地：槟榔/蒲葵/榕树/铁木/柚木/冷杉/栎树/桦树/矮柳/越橘/苔藓/地衣
         │   │   └── wildlife.js        # 野生动物：花斑蛇/野猪/草蜥/壁虎/蝴蝶/独角仙/蚁丘/寄居蟹/海星/海胆/石莼/马尾藻
@@ -66,6 +67,7 @@
         ├── 40-logic/                  # 玩法逻辑
         │   ├── state.js               # G / KEYS / 时间换算 / 背包增删 / toast / 物件增删
         │   ├── respawn.js             # 可再生资源全局刷新（respawnTick：按 G.gm 到点恢复 / 原地重生）
+        │   ├── shelter.js             # 风力重掷 / 庇护所耐久风损 / 坍塌与拆除留废墟 / 废墟回收 / 旧档迁移
         │   ├── tide.js                # 潮汐涨退、潮间带拾取物、鱼笼结算
         │   ├── targeting.js           # 附近的火/庇护所、生病判定、目标选择、F 键交互
         │   ├── actions.js             # finishAction：砍伐/采集/挖掘/建造等动作结算
@@ -148,6 +150,8 @@ bash tools/publish.sh     # 先 build，再 lark-cli apps +deploy 到 app_17mkmz
 | 改主角形象/动作 | `30-render/player.js`（`FEM` 分支区分男女；开局性别与预览在 `50-ui/start-screen.js`） |
 | 新增一个物种 / 物件 | `objdef.js` 加定义 → `gen.js` 的 `DENSITY` 或 `newgame.js` 加生成 → `objects/` 对应文件注册 painter → `actions.js` 写交互结果 →（需要时）`items.js` 加产物与 `endings.js` 加死因 |
 | 改资源刷新 CD / 加可再生物件 | `10-data/respawn.js` 的 `RESPAWN_CD` 加 / 改游戏分钟数；采走会消失的物件在 `actions.js` 用 `scheduleRespawn(o)`，采空等待的用 `o.avail = false; o.regrow = G.gm + respawnCd(o.t)` |
+| 改风力 / 加庇护所等级 | `10-data/shelters.js` 的 `SHELTERS`（等级、耐久、抗风系数、最低受损风力、完整材料）与 `WIND_DMG_PER_HR`；`40-logic/shelter.js` 的 `rollWind()` 改各天气风力分布；新等级需在 `recipes.js` 加 `__<type>` 配方、`craft.js` 加落位、`objdef.js` + `structures.js` 加 painter |
+| 改植物随风摆动 | `30-render/objects/index.js` 的 `WIND_PLANTS` 名单（名单内改用 `WIND_STATE.animT`，无风冻结）；`scene.js` 每帧按 `G.wind` 调 `WIND_STATE` 速率 |
 | 改界面样式 | `src/styles/*.css` |
 
 ## 生态分区（v0.8 起）

@@ -6,6 +6,8 @@ function updateGame(dt) {
   const gdt = dt * sp;            // 受倍速影响的“实时秒”
   const dg = gdt * gameMinPerSec(G); // 游戏分钟：240 秒/天 → 6 分/秒；720 秒/天 → 2 分/秒
   const p = G.player;
+  // 先记下本帧开始时的日期：睡觉会直接跳 G.gm 到次日清晨，若在动作结算后再取会漏掉 0 点的换日（天气/风就永远不刷新）
+  const prevDay = dayOf(G);
   if (p.eat > 0) p.eat = Math.max(0, p.eat - gdt);
 
   /* 视野与探索 */
@@ -70,7 +72,6 @@ function updateGame(dt) {
   if (targetTimer <= 0) { targetTimer = 0.08; G.target = p.action ? null : findTarget(); }
 
   /* 时间推进 */
-  const prevDay = dayOf(G);
   G.gm += dg;
   const day = dayOf(G);
   if (day !== prevDay) onNewDay();
@@ -106,6 +107,8 @@ function updateGame(dt) {
   }
   /* 可再生资源刷新：按各自内置 CD 全局推进（不依赖玩家位置，见 40-logic/respawn.js） */
   respawnTick();
+  /* 风损：按游戏分钟全局结算，风越大、庇护所等级越低掉耐久越快，归零即坍塌留废墟 */
+  tickShelterWeather(dg);
 
   /* 状态结算 */
   const nearFire = nearLitFire(p.x, p.y, 3.4);

@@ -83,8 +83,23 @@ function leafDab(x, y, len, ang, col, litCol, wpc) {
   ctx.restore();
 }
 
+/* 风力动画状态：由 scene.js 每帧更新；植物类物件的 time 改用 animT
+ *   - 无风（wind=0）：animT 冻结 → 叶子的 sin(time…) 常量，完全静止；
+ *   - 小/中/大风：animT 以 0.55 / 1.0 / 1.45 倍速前进 → 风越大摆得越快。
+ *   - 动物、火焰、水波、晾晒等非植物仍用真实 time，保持各自的常驻动画。 */
+const WIND_STATE = { level: 0, rate: 0, animT: 0 };
+const WIND_PLANTS = {
+  palm: 1, tree: 1, bush: 1, fern: 1, flower: 1, bamboo: 1, grass: 1, vine: 1, mush: 1,
+  pandanus: 1, seagrape: 1, saltgrass: 1, glasswort: 1, mangrove: 1,
+  potato: 1, crop_potato: 1, chili: 1, crop_chili: 1, garlic: 1, crop_garlic: 1,
+  banana: 1, papaya: 1, herb: 1, betel: 1, fanpalm: 1, banyan: 1, ironwood: 1, teak: 1,
+  fir: 1, oak: 1, birch: 1, willow: 1, bilberry: 1, moss: 1, lichen: 1,
+};
+
 function drawObjShape(o, sx, sy, time) {
   const seed = (o.x * 13 + o.y * 7) % 97;
   const paint = OBJ_PAINTERS[o.t];
-  if (paint) paint(o, sx, sy, time, seed);
+  if (!paint) return;
+  const t = WIND_PLANTS[o.t] ? WIND_STATE.animT : time;
+  paint(o, sx, sy, t, seed);
 }

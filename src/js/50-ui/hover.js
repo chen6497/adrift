@@ -39,7 +39,14 @@ function objSubLabel(o) {
     return o.regrow > G.gm ? `约 ${fmtDur(o.regrow - G.gm)}后刷新` : '';
   }
   if (o.t === 'cave') return has('pick') ? '带着镐，可以凿开' : '需要石镐才能凿开';
-  if ((o.t === 'shelter' || o.t === 'cavehome' || o.t === 'bamhouse') && p && (p.action === null)) return (hourOf(G) >= 18.5 || hourOf(G) < 5) ? '夜里可以在这里过夜' : '';
+  if (SHELTERS[o.t]) {
+    const info = SHELTERS[o.t];
+    if (o.t === 'cavehome') return shelterDurText(o) + ((hourOf(G) >= 18.5 || hourOf(G) < 5) ? ' · 夜里可以在这里过夜' : '');
+    const wn = windName(G.wind || 0);
+    const hurt = (G.wind || 0) >= info.minWind ? `当前${wn}会磨损它` : `当前${wn}伤不到它`;
+    return shelterDurText(o) + ' · ' + hurt;
+  }
+  if (o.t === 'ruin') return ruinLootText(o);
   /* 通用：采空等待刷新的物件，直接显示还要多久长回来 */
   if (!o.avail && o.regrow > G.gm) return `约 ${fmtDur(o.regrow - G.gm)}后刷新`;
   return '';
@@ -91,9 +98,11 @@ function updateHoverTip() {
       const def = OBJ_DEF[obj.t];
       const sub = objSubLabel(obj);
       const isT = G.target === obj && !G.player.action;
-      key = 'o:' + obj.id + ':' + sub + ':' + (isT ? actionInfo(obj).label : '');
+      const canDem = isT && !!SHELTERS[obj.t] && obj.t !== 'cavehome';
+      key = 'o:' + obj.id + ':' + sub + ':' + (isT ? actionInfo(obj).label : '') + ':' + (canDem ? 'x' : '');
       html = `<div class="tipName">${def.n}</div>` + (sub ? `<div class="tipSub">${sub}</div>` : '') +
-        (isT ? `<div class="tipKey"><b>F</b>${actionInfo(obj).label}</div>` : '');
+        (isT ? `<div class="tipKey"><b>F</b>${actionInfo(obj).label}</div>` : '') +
+        (canDem ? `<div class="tipKey"><b>X</b>拆除庇护所 · 返还部分材料</div>` : '');
     }
   }
   HOVER.obj = obj;

@@ -1,7 +1,7 @@
 /* ---------- 主场景渲染 ---------- */
 let camSX = 0, camSY = 0, camSG = null, grainPat = null;
 /* 各物件从脚底锚点向上的绘制高度（同时用于：遮挡主角时半透明、F 标记位置、鼠标悬停命中框） */
-const OBJ_HOFF = { pond: 36, fish: 36, palm: 110, tree: 106, wreck: 100, shelter: 92, cave: 74, cavehome: 74, campfire: 64, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
+const OBJ_HOFF = { pond: 36, fish: 36, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cavehome: 74, campfire: 64, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
   pandanus: 84, seagrape: 26, saltgrass: 24, glasswort: 26, mangrove: 74, oyster: 26, barnacle: 26, turtlenest: 18, turtle: 40, birdcolony: 76,
   betel: 128, fanpalm: 86, banyan: 142, ironwood: 150, teak: 152, fir: 132, oak: 112, birch: 122, willow: 42, bilberry: 36, moss: 20, lichen: 20,
   snake: 34, boar: 54, lizard: 22, gecko: 30, butterfly: 42, beetle: 20, ant: 18, hermit: 20, starfish: 16, urchin: 16, seaweed: 14, sargassum: 18 };
@@ -15,6 +15,12 @@ function renderGame(G, time, dt) {
   else { const k = 1 - Math.exp(-dt * 7.5); camSX += (tX - camSX) * k; camSY += (tY - camSY) * k; }
   const camX = Math.round(camSX), camY = Math.round(camSY);
   G.camX = camX; G.camY = camY;
+
+  // 风力驱动植物动画时钟：无风时时钟冻结（叶子不再一直晃），有风才摆、风越大摆得越快
+  WIND_STATE.level = clamp(G.wind || 0, 0, 3);
+  const wTarget = WIND_ANIM_RATE[WIND_STATE.level] || 0;
+  WIND_STATE.rate += (wTarget - WIND_STATE.rate) * Math.min(1, (dt || 0.016) * 2.5);
+  WIND_STATE.animT += (dt || 0) * WIND_STATE.rate;
 
   ctx.fillStyle = '#179ec2'; ctx.fillRect(0, 0, W, H);
 
@@ -308,6 +314,7 @@ function renderGame(G, time, dt) {
       }
       if (e.k === 1 && e.o.t === 'cavehome') hole(e.sx, e.sy - 12, 130 + Math.sin(time * 5) * 6, 0.9);
       if (e.k === 1 && e.o.t === 'bamhouse') hole(e.sx, e.sy - 16, 112, 0.82);
+      if (e.k === 1 && e.o.t === 'stonehouse') hole(e.sx, e.sy - 20, 118, 0.8);
     }
     if (p.hasTorch) hole(pSx, pSy - 26, 120 + Math.sin(time * 10) * 4, 0.85);
     else hole(pSx, pSy - 14, 74, 0.72);
@@ -336,16 +343,18 @@ function renderGame(G, time, dt) {
   }
 
   // 6) 天气
+  const windNow = clamp(G.wind || 0, 0, 3);
   if (wx === 'rain' || wx === 'storm') {
     const cnt = wx === 'storm' ? 260 : 150;
     ctx.strokeStyle = wx === 'storm' ? 'rgba(190,215,255,.42)' : 'rgba(190,215,255,.3)';
     ctx.lineWidth = 1.3; ctx.beginPath();
     const seedt = time * 1300;
+    const lean = 0.28 + windNow * 0.13;
     for (let i = 0; i < cnt; i++) {
-      const rx = (hash2(i, 7, 3) * (W + 200) + seedt * 0.22 * (0.6 + hash2(i, 3, 9))) % (W + 200) - 100;
+      const rx = ((hash2(i, 7, 3) * (W + 200) + seedt * (0.22 + windNow * 0.16) * (0.6 + hash2(i, 3, 9))) % (W + 200)) - 100;
       const ry = (hash2(i, 11, 5) * H + seedt * (0.8 + hash2(i, 5, 2) * 0.5)) % H;
       const len = wx === 'storm' ? 20 : 13;
-      ctx.moveTo(rx, ry); ctx.lineTo(rx - len * 0.28, ry + len);
+      ctx.moveTo(rx, ry); ctx.lineTo(rx - len * lean, ry + len * Math.max(0.55, 1 - windNow * 0.12));
     }
     ctx.stroke();
   }
@@ -355,12 +364,38 @@ function renderGame(G, time, dt) {
   if (wx === 'rain') { ctx.fillStyle = 'rgba(40,60,90,.14)'; ctx.fillRect(0, 0, W, H); }
   if (wx === 'storm') { ctx.fillStyle = 'rgba(30,45,75,.24)'; ctx.fillRect(0, 0, W, H); }
 
+  // 6a) 风的可视化：风线 + 被吹跑的叶片（无风时完全没有）
+  if (windNow > 0) {
+    const fcnt = WIND_PARTICLE_CNT[windNow] || 0;
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.strokeStyle = `rgba(240,248,235,${0.10 + windNow * 0.045})`; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let i = 0; i < fcnt; i++) {
+      const spd = 80 + windNow * 75 + hash2(i, 3, 7) * 80;
+      let fx = (hash2(i, 17, 5) * (W + 240) - time * spd * (0.7 + hash2(i, 2, 3) * 0.6)) % (W + 240); if (fx < 0) fx += W + 240; fx -= 120;
+      const fy = 24 + hash2(i, 23, 9) * H * 0.82 + Math.sin(time * 1.6 + i * 1.3) * 10;
+      const ll = (16 + hash2(i, 5, 11) * 34) * (0.7 + windNow * 0.25);
+      ctx.moveTo(fx, fy); ctx.quadraticCurveTo(fx + ll * 0.5, fy - 3, fx + ll, fy + 2);
+    }
+    ctx.stroke();
+    const leafCnt = Math.ceil(fcnt * 0.55);
+    for (let i = 0; i < leafCnt; i++) {
+      const spd = 115 + windNow * 85 + hash2(i, 31, 5) * 95;
+      let lx = (hash2(i, 41, 3) * (W + 160) - time * spd) % (W + 160); if (lx < 0) lx += W + 160; lx -= 80;
+      const ly = 46 + hash2(i, 43, 7) * H * 0.76 + Math.sin(time * (2 + windNow * 0.7) + i * 1.7) * 24;
+      ctx.save(); ctx.translate(lx, ly); ctx.rotate(time * (2.6 + windNow * 2) + i * 1.1);
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(196,166,82,.6)' : 'rgba(150,178,92,.62)';
+      ctx.beginPath(); ctx.ellipse(0, 0, 3.4 + windNow * 0.5, 1.4 + windNow * 0.2, 0, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   // 6b) 火光泛光 + 镜头暗角
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const e of ents) {
     if (e.k !== 1) continue;
-    const fire = (e.o.t === 'campfire' || e.o.t === 'stove') && e.o.lit, cave = e.o.t === 'cavehome' || e.o.t === 'bamhouse';
+    const fire = (e.o.t === 'campfire' || e.o.t === 'stove') && e.o.lit, cave = e.o.t === 'cavehome' || e.o.t === 'bamhouse' || e.o.t === 'stonehouse';
     if (fire || cave) {
       const rr = fire ? (e.o.t === 'stove' ? 105 : 125) : 84;
       const g2 = ctx.createRadialGradient(e.sx, e.sy - 14, 0, e.sx, e.sy - 14, rr);

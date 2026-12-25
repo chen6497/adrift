@@ -92,7 +92,21 @@ function finishAction(a) {
     }
     case 'shelter': {
       if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('shelter');
-      else toast('天还亮着，睡不着。窝棚可以挡雨、过夜。');
+      else toast('天还亮着，睡不着。Lv.1 窝棚能挡雨过夜，但小风就会磨损它；按 X 可拆除回收部分材料。');
+      break;
+    }
+    case 'bamboohut': {
+      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('bamboohut');
+      else toast('天还亮着，睡不着。Lv.2 竹棚比窝棚抗风；按 X 可拆除回收部分材料。');
+      break;
+    }
+    case 'stonehouse': {
+      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('stonehouse');
+      else toast('天还亮着，睡不着。Lv.4 石木屋硬木石墙，只有大风才磨得动；按 X 可拆除回收部分材料。');
+      break;
+    }
+    case 'ruin': {
+      salvageRuin(o);
       break;
     }
     case 'fern': {
@@ -227,7 +241,7 @@ function finishAction(a) {
     }
     case 'bamhouse': {
       if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('bamhouse');
-      else toast('竹屋架空、泥墙厚实，又挡雨又隔热。晚上回这里睡觉。');
+      else toast('天还亮着，睡不着。Lv.3 竹屋小风无损、中风慢磨，晚上回这里睡觉恢复更好；按 X 可拆除回收部分材料。');
       break;
     }
     case 'crop_potato': case 'crop_chili': case 'crop_garlic': {

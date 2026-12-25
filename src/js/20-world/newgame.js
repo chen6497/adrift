@@ -183,6 +183,7 @@ function newGame(cfg) {
     gm: 420,           // 第 1 天 07:00
     speed: 1, paused: false, over: false, showMap: false,
     weather: { type: 'clear', day: 1 },
+    wind: 1,            // 风力 0 无风 / 1 小风 / 2 中风 / 3 大风（每天 0 点随天气重掷）
     lightning: 0,
     flags: {},
     respawns: [],       // 消失型可再生资源的重生队列（按 G.gm 到点原地重生）

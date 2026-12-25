@@ -517,9 +517,9 @@ function buildTerrainCanvas(G) {
 
   /* ===== ④ 物件根部接触影（柔和、偏暖绿，不再是黑椭圆） ===== */
   for (const o of G.objs) {
-    if (!['tree', 'palm', 'bamboo', 'bush', 'rock', 'cave', 'cavehome', 'shelter', 'bamhouse', 'banana', 'papaya', 'hive', 'stove', 'rack', 'banyan', 'ironwood', 'teak', 'fir', 'oak', 'birch', 'betel', 'fanpalm', 'mangrove', 'pandanus'].includes(o.t)) continue;
+    if (!['tree', 'palm', 'bamboo', 'bush', 'rock', 'cave', 'cavehome', 'shelter', 'bamboohut', 'bamhouse', 'stonehouse', 'banana', 'papaya', 'hive', 'stove', 'rack', 'banyan', 'ironwood', 'teak', 'fir', 'oak', 'birch', 'betel', 'fanpalm', 'mangrove', 'pandanus'].includes(o.t)) continue;
     const cx = posx(o.x, o.y), cy = posy(o.x, o.y) + 2 - ELEV[map[o.y * N + o.x]];
-    const rr = o.t === 'bamhouse' ? 52 : o.t === 'shelter' ? 44 : o.t === 'cave' ? 40 : o.t === 'cavehome' ? 40 : o.t === 'banyan' ? 52 : (o.t === 'teak' || o.t === 'ironwood') ? 40 : o.t === 'stove' ? 26 : o.t === 'rack' ? 28 : o.t === 'hive' ? 28 : (o.t === 'banana' || o.t === 'papaya') ? 24 : (o.t === 'tree' || o.t === 'fir' || o.t === 'oak') ? 34 : aa2(o.t);
+    const rr = o.t === 'stonehouse' ? 56 : (o.t === 'bamhouse' || o.t === 'bamboohut') ? 52 : o.t === 'shelter' ? 44 : o.t === 'cave' ? 40 : o.t === 'cavehome' ? 40 : o.t === 'banyan' ? 52 : (o.t === 'teak' || o.t === 'ironwood') ? 40 : o.t === 'stove' ? 26 : o.t === 'rack' ? 28 : o.t === 'hive' ? 28 : (o.t === 'banana' || o.t === 'papaya') ? 24 : (o.t === 'tree' || o.t === 'fir' || o.t === 'oak') ? 34 : aa2(o.t);
     const ry = rr * 0.42;
     // 略朝右下偏移（光从左上来）
     t.save(); t.globalAlpha = 0.56;
