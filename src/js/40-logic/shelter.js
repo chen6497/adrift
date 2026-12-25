@@ -92,7 +92,7 @@ function lootText(loot) {
   }
   return arr.length ? arr.join('、') : '什么都没有';
 }
-function destroyShelter(o, cause) {
+function destroyShelter(o, cause, byName) {
   const info = SHELTERS[o.t];
   if (!info || o.t === 'cavehome' || o.t === 'ruin') return false;
   const ratio = cause === 'demolish' ? 0.6 : 0.45;
@@ -104,6 +104,8 @@ function destroyShelter(o, cause) {
   }
   if (cause === 'demolish') {
     toast(`你拆掉了${nm}，还能用的材料堆在原地——按 F 回收（可得 ${lootText(loot)}）。`, 'good');
+  } else if (cause === 'beast') {
+    toast(`${nm}被${byName || '野兽'}撞塌了！废墟里还能捡回：${lootText(loot)}（按 F 回收）。`, 'warn');
   } else {
     toast(`${nm}被大风撕碎了！废墟里还能捡回：${lootText(loot)}（按 F 回收）。`, 'warn');
   }

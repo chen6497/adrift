@@ -57,6 +57,7 @@ const SCRIPTS = [
   'js/10-data/objdef.js',
   'js/10-data/respawn.js',
   'js/10-data/shelters.js',
+  'js/10-data/beasts.js',
 
   'js/20-world/meta.js',
   'js/20-world/gen.js',
@@ -83,6 +84,7 @@ const SCRIPTS = [
   'js/40-logic/state.js',
   'js/40-logic/respawn.js',
   'js/40-logic/shelter.js',
+  'js/40-logic/beasts.js',
   'js/40-logic/tide.js',
   'js/40-logic/targeting.js',
   'js/40-logic/actions.js',

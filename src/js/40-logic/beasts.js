@@ -1,0 +1,172 @@
+/* =========================================================
+ * 夜间野兽袭击逻辑（v0.20）
+ *   - 概率状态存在 G.beast：{ prob, timer, nightId, attacks, misses, last }
+ *   - 醒着在屋外：update.js 每帧调用 beastTick(gdt)，累计到 15 秒就判定一次
+ *   - 在庇护所里关门睡觉：sleep.js 调 simulateSleepNight()，按整夜时间轴逐次判定；
+ *     庇护所被打塌的瞬间把玩家惊醒，再结算同一只野兽对玩家的扑咬
+ * ========================================================= */
+function defaultBeastState() {
+  return { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null };
+}
+function ensureBeastState() {
+  if (!G.beast || typeof G.beast !== 'object') G.beast = defaultBeastState();
+  const b = G.beast;
+  if (!(b.prob > 0 && b.prob <= 1)) b.prob = BEAST_START_CHANCE;
+  if (!(b.timer >= 0)) b.timer = 0;
+  if (b.nightId === undefined) b.nightId = 0;
+  if (b.attacks === undefined) b.attacks = 0;
+  if (b.misses === undefined) b.misses = 0;
+  if (b.last === undefined) b.last = null;
+  return b;
+}
+
+/* 当前时刻属于哪一夜：19:00–24:00 属于当天，00:00–05:00 属于前一天开始的那一夜；白天为 0 */
+function beastNightIdOf(gm) {
+  const day = Math.floor(gm / 1440) + 1, hour = (gm % 1440) / 60;
+  if (hour >= BEAST_NIGHT_START) return day * 2;
+  if (hour < BEAST_NIGHT_END) return (day - 1) * 2;
+  return 0;
+}
+function isBeastNightNow() {
+  const hour = hourOf(G);
+  return hour >= BEAST_NIGHT_START || hour < BEAST_NIGHT_END;
+}
+
+/* 按权重随机挑一只野兽（roll ∈ [0,1)，测试可传确定值） */
+function pickBeast(roll) {
+  const r = (roll === undefined ? rnd() : roll) * 100;
+  let acc = 0;
+  for (const k of BEAST_ORDER) { acc += BEASTS[k].weight; if (r < acc) return k; }
+  return BEAST_ORDER[BEAST_ORDER.length - 1];
+}
+/* 单次概率判定：命中返回野兽 id 并把概率重置为 10%；未命中则概率翻倍（封顶 100%） */
+function beastCheckRoll(b, roll, pickRoll) {
+  const r = (roll === undefined ? rnd() : roll);
+  if (r < b.prob) {
+    const key = pickBeast(pickRoll);
+    b.prob = BEAST_START_CHANCE; b.attacks++; b.last = key;
+    return key;
+  }
+  b.prob = Math.min(1, b.prob * 2); b.misses++;
+  return null;
+}
+
+function beastHasFireNear(x, y) { return nearLitFire(x, y, BEAST_FIRE_RADIUS); }
+function playerProtectedByFire() { return beastHasFireNear(G.player.x, G.player.y); }
+function shelterHasFire(o) { return !!o && beastHasFireNear(o.x + 0.5, o.y + 0.5); }
+
+function showBeastFx(key) { G.beastFx = { key, t: 1.25 }; }
+function beastsSummary(list) {
+  const cnt = {};
+  for (const k of list) cnt[k] = (cnt[k] || 0) + 1;
+  return Object.keys(cnt).map(k => `${BEASTS[k].n}×${cnt[k]}`).join('、');
+}
+
+/* 野兽咬人（醒着被袭 / 撞塌庇护所后被咬）：有竹矛能挡掉大半伤害 */
+function beastBitePlayer(key, opts) {
+  const beast = BEASTS[key] || BEASTS.wolf;
+  const p = G.player;
+  let dmg = beast.dmg;
+  let how;
+  if (has('spear')) { dmg = Math.max(1, Math.ceil(dmg * 0.45)); how = '你横起竹矛顶住它，被撕开一道口子'; }
+  else how = '你手里没有长兵器，只能硬挨这一下';
+  p.hp = clamp(p.hp - dmg, 0, 100);
+  p.san = clamp(p.san - (beast.san || 6), 0, 100);
+  p.hurtBy = 'beast';
+  showBeastFx(key);
+  const lead = opts && opts.wake
+    ? `你被撞门声惊醒——${beast.emoji} ${beast.n}${beast.verb}过来！`
+    : `${beast.emoji} ${beast.n}从黑暗里扑出来，${beast.verb}你！`;
+  toast(`${lead}${how}（生命 -${Math.round(dmg)}，精神 -${beast.san || 6}）`, 'warn');
+  if (p.hp <= 0) { ending('beast'); return { dead: true, dmg }; }
+  return { dead: false, dmg };
+}
+
+/* 醒着在屋外时每帧调用（gdt = 扣掉暂停的模拟秒数，倍速会同步加快） */
+function beastTick(gdt) {
+  if (!G || G.over) return false;
+  const b = ensureBeastState();
+  if (!isBeastNightNow()) {
+    b.nightId = 0; b.timer = 0; b.prob = BEAST_START_CHANCE;
+    return false;
+  }
+  const nid = beastNightIdOf(G.gm);
+  const fresh = b.nightId !== nid;
+  if (fresh) {
+    b.nightId = nid; b.timer = 0; b.prob = BEAST_START_CHANCE;
+  }
+  // 附近有燃着的火堆 → 野兽不敢靠近：不累计判定并重置概率
+  if (playerProtectedByFire()) {
+    b.timer = 0; b.prob = BEAST_START_CHANCE;
+    return false;
+  }
+  const hour = hourOf(G);
+  if (fresh && hour >= BEAST_NIGHT_START && hour < BEAST_NIGHT_START + 0.5) {
+    toast('天黑了，四周传来野兽的低吼——生一堆火，或者回庇护所关好门。', 'warn');
+  }
+  b.timer += gdt;
+  let any = false;
+  while (b.timer >= BEAST_CHECK_SEC) {
+    b.timer -= BEAST_CHECK_SEC;
+    const key = beastCheckRoll(b);
+    if (key) {
+      any = true;
+      const r = beastBitePlayer(key, { wake: false });
+      if (r.dead || G.over) return true;
+    }
+  }
+  return any;
+}
+
+/* =========================================================
+ * 夜晚在庇护所内关门睡觉：按整夜时间轴模拟 15 秒一次的判定。
+ *   - 屋里（庇护所 3.4 格内）有燃着的营火/泥灶 → 整夜安全，不判定；
+ *   - 每命中一次：按野兽的 shelterDmg 扣庇护所耐久；耐久归零 → 记录破门时刻并停止模拟；
+ *   - 返回 { attacks:[野兽id...], broke, wakeGm, breakBeast }
+ *   forcedRoll 仅用于测试；正式调用不传。
+ * ========================================================= */
+function simulateSleepNight(o, startGm, endGm, forcedRoll) {
+  const b = ensureBeastState();
+  const res = { attacks: [], broke: false, wakeGm: 0, breakBeast: null };
+  if (!o || !SHELTERS[o.t]) return res;
+  const secPerGameMin = daySecOf(G) / 1440; // 1 游戏分钟 = 多少现实秒（按 1× 一天时长）
+  const intervals = [];
+  const d0 = Math.floor(startGm / 1440) * 1440;
+  for (let d = d0 - 1440; d <= endGm + 1440; d += 1440) {
+    const a = Math.max(startGm, d + BEAST_NIGHT_START * 60);
+    const e = Math.min(endGm, d + 1440 + BEAST_NIGHT_END * 60);
+    if (e > a) intervals.push([a, e]);
+  }
+  if (!intervals.length) return res;
+  const nid = beastNightIdOf(intervals[0][0]);
+  if (b.nightId !== nid) { b.nightId = nid; b.prob = BEAST_START_CHANCE; b.timer = 0; }
+  // 屋里有火：整夜安全
+  if (shelterHasFire(o)) { b.prob = BEAST_START_CHANCE; b.timer = 0; return res; }
+  outer:
+  for (const [a, e] of intervals) {
+    const simSec = (e - a) * secPerGameMin;
+    let elapsed = 0;
+    while (elapsed < simSec - 1e-9) {
+      const need = Math.max(0, BEAST_CHECK_SEC - b.timer);
+      if (simSec - elapsed < need - 1e-9) { b.timer += simSec - elapsed; elapsed = simSec; break; }
+      elapsed += need; b.timer = 0;
+      const key = beastCheckRoll(b, forcedRoll);
+      if (!key) continue;
+      res.attacks.push(key);
+      const beast = BEASTS[key];
+      if (o.t !== 'cavehome' && isFinite(o.maxDur)) {
+        ensureShelterFields(o);
+        o.dur = Math.max(0, o.dur - beast.shelterDmg);
+        const frac = o.dur / o.maxDur;
+        if (frac <= 0.25) o.warned = Math.max(o.warned, 2); else if (frac <= 0.5) o.warned = Math.max(o.warned, 1);
+        if (o.dur <= 0.0001) {
+          res.broke = true;
+          res.breakBeast = key;
+          res.wakeGm = a + elapsed / secPerGameMin; // elapsed 秒 → 游戏分钟
+          break outer;
+        }
+      }
+    }
+  }
+  return res;
+}

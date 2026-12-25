@@ -40,7 +40,8 @@
         │   ├── endings.js             # 结局 ENDINGS
         │   ├── objdef.js              # 场景物件定义 OBJ_DEF（名称、动词、耗时、阻挡）
         │   ├── respawn.js             # 可再生资源刷新冷却表 RESPAWN_CD（游戏分钟）
-        │   └── shelters.js            # 庇护所等级表 SHELTERS（Lv.1–5 耐久/抗风/材料）+ 风力配置 WIND_NAMES / WIND_DMG_PER_HR
+        │   ├── shelters.js            # 庇护所等级表 SHELTERS（Lv.1–5 耐久/抗风/材料）+ 风力配置 WIND_NAMES / WIND_DMG_PER_HR
+        │   └── beasts.js              # 夜间野兽表 BEASTS（狼/野猪/豹/熊/虎 权重·伤害）+ 15s/10%/19–05 点/3.4 格驱兽常量
         ├── 20-world/                  # 世界与存档
         │   ├── meta.js                # 元存档（生存点、解锁、图鉴）
         │   ├── gen.js                 # 岛屿生成、潮间带、资源密度
@@ -68,11 +69,12 @@
         │   ├── state.js               # G / KEYS / 时间换算 / 背包增删 / toast / 物件增删
         │   ├── respawn.js             # 可再生资源全局刷新（respawnTick：按 G.gm 到点恢复 / 原地重生）
         │   ├── shelter.js             # 风力重掷 / 庇护所耐久风损 / 坍塌与拆除留废墟 / 废墟回收 / 旧档迁移
+        │   ├── beasts.js             # 夜间野兽袭击：概率翻倍判定 / 五兽随机 / 无火撞门 / 睡梦中惊醒与扑咬 / 火堆驱兽
         │   ├── tide.js                # 潮汐涨退、潮间带拾取物、鱼笼结算
         │   ├── targeting.js           # 附近的火/庇护所、生病判定、目标选择、F 键交互
         │   ├── actions.js             # finishAction：砍伐/采集/挖掘/建造等动作结算
         │   ├── fire.js                # 生火（镁棒/打火机/摩擦）、烹饪
-        │   ├── sleep.js               # 在庇护所睡觉
+        │   ├── sleep.js               # 在庇护所睡觉（含夜间野兽判定：无火时模拟撞门，被撞塌则半夜惊醒挨咬）
         │   ├── use-item.js            # 使用/食用物品、时间格式化
         │   ├── craft.js               # 制作配方校验与产出（含可放置设施选址）
         │   ├── weather.js             # 天气切换、跨日结算（腐烂/天气/降雨）
@@ -109,7 +111,7 @@ node build.mjs --watch    # 可选：监听 src/ 改动自动重建
 
 ## 版本控制（Git）
 
-工程根目录是一个 Git 仓库（默认分支 `main`），每个版本对应一个注释标签 `vX.Y`（已有 `v0.17`），`dist/荒岛求生.html` 一并入库，切到任意标签都能直接打开那一版的成品。
+工程根目录是一个 Git 仓库（默认分支 `main`），每个版本对应一个注释标签 `vX.Y`（已有 `v0.20`），`dist/荒岛求生.html` 一并入库，切到任意标签都能直接打开那一版的成品。
 
 - 远程仓库：`origin` → `https://github.com/chen6497/adrift.git`（GitHub 私有），本地 `main` 已跟踪 `origin/main`。
 - 每轮打完标签后同步远端：`git push --follow-tags`（或 `git push origin main vX`）。
@@ -152,6 +154,7 @@ bash tools/publish.sh     # 先 build，再 lark-cli apps +deploy 到 app_17mkmz
 | 改资源刷新 CD / 加可再生物件 | `10-data/respawn.js` 的 `RESPAWN_CD` 加 / 改游戏分钟数；采走会消失的物件在 `actions.js` 用 `scheduleRespawn(o)`，采空等待的用 `o.avail = false; o.regrow = G.gm + respawnCd(o.t)` |
 | 改风力 / 加庇护所等级 | `10-data/shelters.js` 的 `SHELTERS`（等级、耐久、抗风系数、最低受损风力、完整材料）与 `WIND_DMG_PER_HR`；`40-logic/shelter.js` 的 `rollWind()` 改各天气风力分布；新等级需在 `recipes.js` 加 `__<type>` 配方、`craft.js` 加落位、`objdef.js` + `structures.js` 加 painter |
 | 改植物随风摆动 | `30-render/objects/index.js` 的 `WIND_PLANTS` 名单（名单内改用 `WIND_STATE.animT`，无风冻结）；`scene.js` 每帧按 `G.wind` 调 `WIND_STATE` 速率 |
+| 改夜间野兽 / 概率 | `10-data/beasts.js` 的 `BEASTS`（权重 / 咬人 / 撞棚 / 精神伤害）与 `BEAST_CHECK_SEC` / `BEAST_START_CHANCE` / `BEAST_NIGHT_START` / `BEAST_NIGHT_END` / `BEAST_FIRE_RADIUS`；`40-logic/beasts.js` 的 `beastTick()`（醒着判定）、`simulateSleepNight()`（关门睡觉模拟）、`beastBitePlayer()`（咬人 / 竹矛减伤）；`scene.js` 的 `G.beastFx` 画袭击反馈 |
 | 改界面样式 | `src/styles/*.css` |
 
 ## 生态分区（v0.8 起）

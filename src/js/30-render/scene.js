@@ -410,6 +410,32 @@ function renderGame(G, time, dt) {
     ctx.fillStyle = g2; ctx.fillRect(pSx - 92, pSy - 126, 184, 184);
   }
   ctx.restore();
+  // 6c) 野兽袭击的瞬间反馈：血色暗角 + 三道爪痕 + 野兽名（由 G.beastFx.t 计时淡出）
+  if (G.beastFx && G.beastFx.t > 0) {
+    const fx = G.beastFx, k = clamp(fx.t / 1.25, 0, 1), beast = (typeof BEASTS !== 'undefined') ? BEASTS[fx.key] : null;
+    ctx.save();
+    const rg = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.24, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    rg.addColorStop(0, 'rgba(140,0,0,0)'); rg.addColorStop(1, `rgba(150,8,8,${0.48 * k})`);
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    ctx.lineCap = 'round'; ctx.lineWidth = 4;
+    for (let i = 0; i < 3; i++) {
+      const ox = W * 0.66 + i * 24, oy = H * 0.16;
+      ctx.strokeStyle = `rgba(255,232,214,${0.6 * k})`;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo(ox - 32, oy + 78, ox - 58, oy + 168); ctx.stroke();
+      ctx.strokeStyle = `rgba(120,10,10,${0.45 * k})`; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(ox + 4, oy + 4); ctx.quadraticCurveTo(ox - 26, oy + 80, ox - 50, oy + 166); ctx.stroke();
+    }
+    if (beast) {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '700 30px "Noto Serif SC","Songti SC",serif';
+      const t = `${beast.emoji} ${beast.n} 袭击！`;
+      ctx.fillStyle = `rgba(40,6,6,${0.8 * k})`; ctx.fillText(t, W / 2 + 2, 112 + 2);
+      ctx.fillStyle = `rgba(255,224,204,${0.95 * k})`; ctx.fillText(t, W / 2, 112);
+      ctx.font = '600 14px sans-serif'; ctx.fillStyle = `rgba(255,210,190,${0.85 * k})`;
+      ctx.fillText(beast.verb + '——没有火，它们就敢靠过来', W / 2, 140);
+    }
+    ctx.restore();
+  }
   // 细颗粒：整幅画面覆一层极淡的纸面颗粒，地表 / 物件 / 角色被同一层“画质”统一，不再是各自为政的贴图
   if (grainCv) {
     if (!grainPat) grainPat = ctx.createPattern(grainCv, 'repeat');

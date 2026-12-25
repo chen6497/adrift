@@ -91,17 +91,17 @@ function finishAction(a) {
       break;
     }
     case 'shelter': {
-      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('shelter');
-      else toast('天还亮着，睡不着。Lv.1 窝棚能挡雨过夜，但小风就会磨损它；按 X 可拆除回收部分材料。');
+      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('shelter', o);
+      else toast('天还亮着，睡不着。Lv.1 窝棚能挡雨过夜，但小风就会磨损它、也挡不住夜里饿疯的野兽；按 X 可拆除回收部分材料。');
       break;
     }
     case 'bamboohut': {
-      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('bamboohut');
+      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('bamboohut', o);
       else toast('天还亮着，睡不着。Lv.2 竹棚比窝棚抗风；按 X 可拆除回收部分材料。');
       break;
     }
     case 'stonehouse': {
-      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('stonehouse');
+      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('stonehouse', o);
       else toast('天还亮着，睡不着。Lv.4 石木屋硬木石墙，只有大风才磨得动；按 X 可拆除回收部分材料。');
       break;
     }
@@ -132,7 +132,7 @@ function finishAction(a) {
       break;
     }
     case 'cavehome': {
-      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('cave');
+      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('cave', o);
       else toast('洞穴里干燥凉爽。可以避雨、过夜睡觉——永久属于你的庇护所。');
       break;
     }
@@ -240,7 +240,7 @@ function finishAction(a) {
       break;
     }
     case 'bamhouse': {
-      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('bamhouse');
+      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('bamhouse', o);
       else toast('天还亮着，睡不着。Lv.3 竹屋小风无损、中风慢磨，晚上回这里睡觉恢复更好；按 X 可拆除回收部分材料。');
       break;
     }

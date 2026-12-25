@@ -79,6 +79,13 @@ function updateHUD(force) {
   if (nearFire) tags.push('<span class="tag ok">火堆取暖</span>');
   if (shel) tags.push('<span class="tag ok">庇护所避雨</span>');
   if (G.wind > 0) tags.push(`<span class="tag ${G.wind >= 2 ? '' : 'info'}">${windName(G.wind)}</span>`);
+  if (typeof isBeastNightNow === 'function' && isBeastNightNow()) {
+    if (nearFire) tags.push('<span class="tag ok">火堆驱兽</span>');
+    else {
+      const bp = Math.round((G.beast && G.beast.prob ? G.beast.prob : BEAST_START_CHANCE) * 100);
+      tags.push(`<span class="tag">夜·无火 · 野兽 ${bp}%</span>`);
+    }
+  }
   if (G.objs.some(o => SHELTERS[o.t] && o.t !== 'cavehome' && o.maxDur && o.dur / o.maxDur <= 0.35)) tags.push('<span class="tag">庇护所耐久告急</span>');
   if (G.tideExposed && G.tidal && G.tidal[Math.floor(p.y) * G.size + Math.floor(p.x)]) tags.push('<span class="tag info">滩涂赶海</span>');
   const wx = G.weather.type;
@@ -120,7 +127,8 @@ function updateHUD(force) {
     const info = actionInfo(G.target);
     const extra = ((G.target.t === 'campfire' || G.target.t === 'stove') && !G.target.lit && !(G.lighterFuel > 0) && !has('torch')) ? '（需火源：镁棒+引火物 / 燧石+干草 / 木材+树枝）' : '';
     const dem = (SHELTERS[G.target.t] && G.target.t !== 'cavehome') ? ' · <b>X</b> 拆除回收部分材料' : '';
-    hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}`;
+    const nightBeast = (SHELTERS[G.target.t] && typeof isBeastNightNow === 'function' && isBeastNightNow() && !shelterHasFire(G.target)) ? ' · 屋里没火，睡觉得防野兽撞门' : '';
+    hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}${nightBeast}`;
   } else if (p.action) {
     hint.innerHTML = `正在 ${p.action.label}……`;
   } else {

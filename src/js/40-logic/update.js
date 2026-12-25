@@ -8,6 +8,7 @@ function updateGame(dt) {
   const p = G.player;
   // 先记下本帧开始时的日期：睡觉会直接跳 G.gm 到次日清晨，若在动作结算后再取会漏掉 0 点的换日（天气/风就永远不刷新）
   const prevDay = dayOf(G);
+  if (G.beastFx && G.beastFx.t > 0) { G.beastFx.t -= dt; if (G.beastFx.t <= 0) G.beastFx = null; }
   if (p.eat > 0) p.eat = Math.max(0, p.eat - gdt);
 
   /* 视野与探索 */
@@ -66,6 +67,7 @@ function updateGame(dt) {
 
   /* 动作完成 */
   if (p.action && G.gm >= p.action.end) finishAction(p.action);
+  if (G.over) return; // 睡觉时被野兽咬死 / 结局已触发
 
   /* 目标选择（限频） */
   targetTimer -= dt;
@@ -109,6 +111,9 @@ function updateGame(dt) {
   respawnTick();
   /* 风损：按游戏分钟全局结算，风越大、庇护所等级越低掉耐久越快，归零即坍塌留废墟 */
   tickShelterWeather(dg);
+  /* 夜间野兽：醒着在屋外 / 附近无火时，每 15 游戏秒判定一次（暂停不走、倍速同步加快） */
+  beastTick(gdt);
+  if (G.over) return;
 
   /* 状态结算 */
   const nearFire = nearLitFire(p.x, p.y, 3.4);

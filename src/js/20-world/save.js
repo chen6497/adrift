@@ -5,7 +5,7 @@ function saveGame() {
   try {
     const s = {};
     for (const k in G) {
-      if (k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT') continue;
+      if (k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx') continue;
       s[k] = G[k];
     }
     s.map = Array.from(G.map); s.seen = Array.from(G.seen); s.tidal = Array.from(G.tidal);
@@ -36,6 +36,14 @@ function loadGame() {
   s.showMap = false; s.paused = false; s.speed = 1;
     if (s.player) { s.player.action = null; s.player.hasTorch = false; if (s.player.gender !== 'f') s.player.gender = (s.cfg && s.cfg.gender === 'f') ? 'f' : 'm'; }
     if (!Array.isArray(s.respawns)) s.respawns = [];
+    if (!s.beast || typeof s.beast !== 'object') s.beast = { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null };
+    if (!(s.beast.prob > 0 && s.beast.prob <= 1)) s.beast.prob = BEAST_START_CHANCE;
+    if (!(s.beast.timer >= 0)) s.beast.timer = 0;
+    if (s.beast.nightId === undefined) s.beast.nightId = 0;
+    if (s.beast.attacks === undefined) s.beast.attacks = 0;
+    if (s.beast.misses === undefined) s.beast.misses = 0;
+    if (s.beast.last === undefined) s.beast.last = null;
+    s.beastFx = null;
     s.daySec = (+s.daySec > 0) ? +s.daySec : ((s.cfg && +s.cfg.daySec > 0) ? +s.cfg.daySec : 240);
     if (s.cfg) s.cfg.daySec = s.daySec;
     s.target = null;

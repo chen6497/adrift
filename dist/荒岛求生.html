@@ -899,7 +899,7 @@ const ENDINGS = {
   sick:    { n: '病死',       sub: '一场没能熬过去的病。', bonus: 0,  hint: '生病未治愈' },
   insane:  { n: '精神崩塌',   sub: '黑暗和孤独，比饥饿更早把你吞没。', bonus: 0,  hint: '精神归零' },
   poison:  { n: '蛇毒发作',   sub: '花斑蛇的毒顺着血走到了心里，你没能撑到天亮。', bonus: 0, hint: '被蛇咬伤后没及时嚼清热草' },
-  beast:   { n: '死于野兽',   sub: '野猪的獠牙，比你想的还要快。', bonus: 0, hint: '没带竹矛就去招惹野猪' },
+  beast:   { n: '死于野兽',   sub: '黑夜里的獠牙，比你想的还要快。没火的夜，野兽真的会来。', bonus: 0, hint: '夜里不生火堆，或在没火的庇护所里硬睡' },
   rescued: { n: '获救 · 回家', sub: '直升机的轰鸣穿过海风——你点燃的那堆火，他们看见了。', bonus: 15, hint: '救援日当天在火堆旁' },
   missed:  { n: '错过救援',   sub: '飞机在岛上盘旋了一圈，然后飞走了。他们没看见你。', bonus: 3,  hint: '救援日当天附近没有燃烧的营火' },
   islander:{ n: '岛之主人',   sub: '一年又一年，你已经不需要救援，也不再计算日子。', bonus: 25, hint: '无限模式存活 60 天' },
@@ -1123,6 +1123,32 @@ const WIND_ANIM_RATE = [0, 0.55, 1.0, 1.45];
 /* 每档风力下飘叶 / 风线的数量（纯氛围） */
 const WIND_PARTICLE_CNT = [0, 10, 24, 46];
 
+/* ===== js/10-data/beasts.js (24 行) ===== */
+/* =========================================================
+ * 夜间野兽袭击（v0.20）
+ *   入夜（19:00–次日 05:00）后，若玩家附近 / 屋内没有燃着的火堆：
+ *     - 每 15 游戏秒判定一次；
+ *     - 初始概率 10%，没袭击则下次翻倍（10% → 20% → 40% → 80% → 100%）；
+ *     - 袭击发生后概率重置回 10%，新的一夜也重置回 10%。
+ *   野兽从 狼 / 野猪 / 豹 / 熊 / 虎 中按权重随机挑选。
+ *   人在庇护所里关门睡觉时：野兽先攻击庇护所（扣耐久），耐久归零被撞塌后，
+ *   同一只野兽立刻扑向玩家并把玩家惊醒；若屋里有火（3.4 格内燃着的营火/泥灶），
+ *   整夜安全、不做判定。玩家醒着在屋外：野兽直接咬人。
+ * ========================================================= */
+const BEASTS = {
+  wolf:    { n: '狼',   emoji: '🐺', weight: 30, dmg: 12, shelterDmg: 28, san: 6,  verb: '扑咬' },
+  boar:    { n: '野猪', emoji: '🐗', weight: 26, dmg: 16, shelterDmg: 38, san: 5,  verb: '用獠牙猛撞' },
+  leopard: { n: '豹',   emoji: '🐆', weight: 18, dmg: 18, shelterDmg: 30, san: 8,  verb: '从暗处扑抓' },
+  bear:    { n: '熊',   emoji: '🐻', weight: 16, dmg: 26, shelterDmg: 55, san: 10, verb: '一掌拍上' },
+  tiger:   { n: '虎',   emoji: '🐅', weight: 10, dmg: 32, shelterDmg: 65, san: 12, verb: '低吼着猛扑' },
+};
+const BEAST_ORDER = ['wolf', 'boar', 'leopard', 'bear', 'tiger'];
+const BEAST_CHECK_SEC = 15;          // 每 15 秒（游戏模拟时间，暂停不计）判定一次
+const BEAST_START_CHANCE = 0.10;     // 初始 10%，未袭击则翻倍
+const BEAST_NIGHT_START = 19;        // 19:00 入夜
+const BEAST_NIGHT_END = 5;           // 次日 05:00 天亮
+const BEAST_FIRE_RADIUS = 3.4;       // 营火 / 泥灶驱兽半径
+
 /* ===== js/20-world/meta.js (31 行) ===== */
 /* 元存档：生存点 / 解锁 / 图鉴 / 首次成就 */
 /* ---------- 元存档（生存点 / 解锁 / 图鉴） ---------- */
@@ -1206,7 +1232,7 @@ DENSITY[T.JUNGLE] = { tree: 0.046, banyan: 0.010, ironwood: 0.012, teak: 0.012, 
 DENSITY[T.HIGHLAND] = { rock: 0.022, flint: 0.010, grass: 0.012, fern: 0.008, fir: 0.018, oak: 0.014, birch: 0.014, bilberry: 0.014, willow: 0.006, moss: 0.020, lichen: 0.016, flower: 0.004, bamboo: 0.004, potato: 0.008, garlic: 0.006, herb: 0.006, lizard: 0.005 };
 DENSITY[T.ROCK] = { rock: 0.070, flint: 0.014, lichen: 0.030, moss: 0.026, gecko: 0.010 };
 
-/* ===== js/20-world/newgame.js (198 行) ===== */
+/* ===== js/20-world/newgame.js (200 行) ===== */
 /* 新开一局：初始化玩家、背包、世界物件、天气与潮汐 */
 function newGame(cfg) {
   const N = cfg.size, S = cfg.seedInt, rich = cfg.rich, diff = DIFFS[cfg.diffKey];
@@ -1393,6 +1419,8 @@ function newGame(cfg) {
     speed: 1, paused: false, over: false, showMap: false,
     weather: { type: 'clear', day: 1 },
     wind: 1,            // 风力 0 无风 / 1 小风 / 2 中风 / 3 大风（每天 0 点随天气重掷）
+    beast: { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null }, // 夜间野兽概率状态
+    beastFx: null,      // 被袭击时的红色暗角 + 爪痕特效（不存档）
     lightning: 0,
     flags: {},
     respawns: [],       // 消失型可再生资源的重生队列（按 G.gm 到点原地重生）
@@ -1446,7 +1474,7 @@ function blockedAt(G, x, y) {
   return false;
 }
 
-/* ===== js/20-world/save.js (47 行) ===== */
+/* ===== js/20-world/save.js (55 行) ===== */
 /* 存档读写（localStorage） */
 /* ---------- 存档序列化 ---------- */
 function saveGame() {
@@ -1454,7 +1482,7 @@ function saveGame() {
   try {
     const s = {};
     for (const k in G) {
-      if (k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT') continue;
+      if (k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx') continue;
       s[k] = G[k];
     }
     s.map = Array.from(G.map); s.seen = Array.from(G.seen); s.tidal = Array.from(G.tidal);
@@ -1485,6 +1513,14 @@ function loadGame() {
   s.showMap = false; s.paused = false; s.speed = 1;
     if (s.player) { s.player.action = null; s.player.hasTorch = false; if (s.player.gender !== 'f') s.player.gender = (s.cfg && s.cfg.gender === 'f') ? 'f' : 'm'; }
     if (!Array.isArray(s.respawns)) s.respawns = [];
+    if (!s.beast || typeof s.beast !== 'object') s.beast = { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null };
+    if (!(s.beast.prob > 0 && s.beast.prob <= 1)) s.beast.prob = BEAST_START_CHANCE;
+    if (!(s.beast.timer >= 0)) s.beast.timer = 0;
+    if (s.beast.nightId === undefined) s.beast.nightId = 0;
+    if (s.beast.attacks === undefined) s.beast.attacks = 0;
+    if (s.beast.misses === undefined) s.beast.misses = 0;
+    if (s.beast.last === undefined) s.beast.last = null;
+    s.beastFx = null;
     s.daySec = (+s.daySec > 0) ? +s.daySec : ((s.cfg && +s.cfg.daySec > 0) ? +s.cfg.daySec : 240);
     if (s.cfg) s.cfg.daySec = s.daySec;
     s.target = null;
@@ -5553,7 +5589,7 @@ function drawPlayerAt(sx, sy, p, time) {
   }
 }
 
-/* ===== js/30-render/scene.js (448 行) ===== */
+/* ===== js/30-render/scene.js (474 行) ===== */
 /* ---------- 主场景渲染 ---------- */
 let camSX = 0, camSY = 0, camSG = null, grainPat = null;
 /* 各物件从脚底锚点向上的绘制高度（同时用于：遮挡主角时半透明、F 标记位置、鼠标悬停命中框） */
@@ -5966,6 +6002,32 @@ function renderGame(G, time, dt) {
     ctx.fillStyle = g2; ctx.fillRect(pSx - 92, pSy - 126, 184, 184);
   }
   ctx.restore();
+  // 6c) 野兽袭击的瞬间反馈：血色暗角 + 三道爪痕 + 野兽名（由 G.beastFx.t 计时淡出）
+  if (G.beastFx && G.beastFx.t > 0) {
+    const fx = G.beastFx, k = clamp(fx.t / 1.25, 0, 1), beast = (typeof BEASTS !== 'undefined') ? BEASTS[fx.key] : null;
+    ctx.save();
+    const rg = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.24, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    rg.addColorStop(0, 'rgba(140,0,0,0)'); rg.addColorStop(1, `rgba(150,8,8,${0.48 * k})`);
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    ctx.lineCap = 'round'; ctx.lineWidth = 4;
+    for (let i = 0; i < 3; i++) {
+      const ox = W * 0.66 + i * 24, oy = H * 0.16;
+      ctx.strokeStyle = `rgba(255,232,214,${0.6 * k})`;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo(ox - 32, oy + 78, ox - 58, oy + 168); ctx.stroke();
+      ctx.strokeStyle = `rgba(120,10,10,${0.45 * k})`; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(ox + 4, oy + 4); ctx.quadraticCurveTo(ox - 26, oy + 80, ox - 50, oy + 166); ctx.stroke();
+    }
+    if (beast) {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '700 30px "Noto Serif SC","Songti SC",serif';
+      const t = `${beast.emoji} ${beast.n} 袭击！`;
+      ctx.fillStyle = `rgba(40,6,6,${0.8 * k})`; ctx.fillText(t, W / 2 + 2, 112 + 2);
+      ctx.fillStyle = `rgba(255,224,204,${0.95 * k})`; ctx.fillText(t, W / 2, 112);
+      ctx.font = '600 14px sans-serif'; ctx.fillStyle = `rgba(255,210,190,${0.85 * k})`;
+      ctx.fillText(beast.verb + '——没有火，它们就敢靠过来', W / 2, 140);
+    }
+    ctx.restore();
+  }
   // 细颗粒：整幅画面覆一层极淡的纸面颗粒，地表 / 物件 / 角色被同一层“画质”统一，不再是各自为政的贴图
   if (grainCv) {
     if (!grainPat) grainPat = ctx.createPattern(grainCv, 'repeat');
@@ -7609,7 +7671,7 @@ function respawnTick() {
   }
 }
 
-/* ===== js/40-logic/shelter.js (141 行) ===== */
+/* ===== js/40-logic/shelter.js (143 行) ===== */
 /* =========================================================
  * 庇护所与风灾系统（v0.19）
  *   - 风灾：G.wind = 0/1/2/3（无风 / 小风 / 中风 / 大风），每天 0 点按天气重掷；
@@ -7704,7 +7766,7 @@ function lootText(loot) {
   }
   return arr.length ? arr.join('、') : '什么都没有';
 }
-function destroyShelter(o, cause) {
+function destroyShelter(o, cause, byName) {
   const info = SHELTERS[o.t];
   if (!info || o.t === 'cavehome' || o.t === 'ruin') return false;
   const ratio = cause === 'demolish' ? 0.6 : 0.45;
@@ -7716,6 +7778,8 @@ function destroyShelter(o, cause) {
   }
   if (cause === 'demolish') {
     toast(`你拆掉了${nm}，还能用的材料堆在原地——按 F 回收（可得 ${lootText(loot)}）。`, 'good');
+  } else if (cause === 'beast') {
+    toast(`${nm}被${byName || '野兽'}撞塌了！废墟里还能捡回：${lootText(loot)}（按 F 回收）。`, 'warn');
   } else {
     toast(`${nm}被大风撕碎了！废墟里还能捡回：${lootText(loot)}（按 F 回收）。`, 'warn');
   }
@@ -7751,6 +7815,180 @@ function shelterDurText(o) {
   return `Lv.${info.lv} ${info.n} · 耐久 ${Math.ceil(o.dur)}/${o.maxDur}（${pct}%）· 抗风${info.lv <= 2 ? '较弱' : info.lv === 3 ? '中等' : '极强'}`;
 }
 function ruinLootText(o) { return '可回收：' + lootText(o.loot); }
+
+/* ===== js/40-logic/beasts.js (172 行) ===== */
+/* =========================================================
+ * 夜间野兽袭击逻辑（v0.20）
+ *   - 概率状态存在 G.beast：{ prob, timer, nightId, attacks, misses, last }
+ *   - 醒着在屋外：update.js 每帧调用 beastTick(gdt)，累计到 15 秒就判定一次
+ *   - 在庇护所里关门睡觉：sleep.js 调 simulateSleepNight()，按整夜时间轴逐次判定；
+ *     庇护所被打塌的瞬间把玩家惊醒，再结算同一只野兽对玩家的扑咬
+ * ========================================================= */
+function defaultBeastState() {
+  return { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null };
+}
+function ensureBeastState() {
+  if (!G.beast || typeof G.beast !== 'object') G.beast = defaultBeastState();
+  const b = G.beast;
+  if (!(b.prob > 0 && b.prob <= 1)) b.prob = BEAST_START_CHANCE;
+  if (!(b.timer >= 0)) b.timer = 0;
+  if (b.nightId === undefined) b.nightId = 0;
+  if (b.attacks === undefined) b.attacks = 0;
+  if (b.misses === undefined) b.misses = 0;
+  if (b.last === undefined) b.last = null;
+  return b;
+}
+
+/* 当前时刻属于哪一夜：19:00–24:00 属于当天，00:00–05:00 属于前一天开始的那一夜；白天为 0 */
+function beastNightIdOf(gm) {
+  const day = Math.floor(gm / 1440) + 1, hour = (gm % 1440) / 60;
+  if (hour >= BEAST_NIGHT_START) return day * 2;
+  if (hour < BEAST_NIGHT_END) return (day - 1) * 2;
+  return 0;
+}
+function isBeastNightNow() {
+  const hour = hourOf(G);
+  return hour >= BEAST_NIGHT_START || hour < BEAST_NIGHT_END;
+}
+
+/* 按权重随机挑一只野兽（roll ∈ [0,1)，测试可传确定值） */
+function pickBeast(roll) {
+  const r = (roll === undefined ? rnd() : roll) * 100;
+  let acc = 0;
+  for (const k of BEAST_ORDER) { acc += BEASTS[k].weight; if (r < acc) return k; }
+  return BEAST_ORDER[BEAST_ORDER.length - 1];
+}
+/* 单次概率判定：命中返回野兽 id 并把概率重置为 10%；未命中则概率翻倍（封顶 100%） */
+function beastCheckRoll(b, roll, pickRoll) {
+  const r = (roll === undefined ? rnd() : roll);
+  if (r < b.prob) {
+    const key = pickBeast(pickRoll);
+    b.prob = BEAST_START_CHANCE; b.attacks++; b.last = key;
+    return key;
+  }
+  b.prob = Math.min(1, b.prob * 2); b.misses++;
+  return null;
+}
+
+function beastHasFireNear(x, y) { return nearLitFire(x, y, BEAST_FIRE_RADIUS); }
+function playerProtectedByFire() { return beastHasFireNear(G.player.x, G.player.y); }
+function shelterHasFire(o) { return !!o && beastHasFireNear(o.x + 0.5, o.y + 0.5); }
+
+function showBeastFx(key) { G.beastFx = { key, t: 1.25 }; }
+function beastsSummary(list) {
+  const cnt = {};
+  for (const k of list) cnt[k] = (cnt[k] || 0) + 1;
+  return Object.keys(cnt).map(k => `${BEASTS[k].n}×${cnt[k]}`).join('、');
+}
+
+/* 野兽咬人（醒着被袭 / 撞塌庇护所后被咬）：有竹矛能挡掉大半伤害 */
+function beastBitePlayer(key, opts) {
+  const beast = BEASTS[key] || BEASTS.wolf;
+  const p = G.player;
+  let dmg = beast.dmg;
+  let how;
+  if (has('spear')) { dmg = Math.max(1, Math.ceil(dmg * 0.45)); how = '你横起竹矛顶住它，被撕开一道口子'; }
+  else how = '你手里没有长兵器，只能硬挨这一下';
+  p.hp = clamp(p.hp - dmg, 0, 100);
+  p.san = clamp(p.san - (beast.san || 6), 0, 100);
+  p.hurtBy = 'beast';
+  showBeastFx(key);
+  const lead = opts && opts.wake
+    ? `你被撞门声惊醒——${beast.emoji} ${beast.n}${beast.verb}过来！`
+    : `${beast.emoji} ${beast.n}从黑暗里扑出来，${beast.verb}你！`;
+  toast(`${lead}${how}（生命 -${Math.round(dmg)}，精神 -${beast.san || 6}）`, 'warn');
+  if (p.hp <= 0) { ending('beast'); return { dead: true, dmg }; }
+  return { dead: false, dmg };
+}
+
+/* 醒着在屋外时每帧调用（gdt = 扣掉暂停的模拟秒数，倍速会同步加快） */
+function beastTick(gdt) {
+  if (!G || G.over) return false;
+  const b = ensureBeastState();
+  if (!isBeastNightNow()) {
+    b.nightId = 0; b.timer = 0; b.prob = BEAST_START_CHANCE;
+    return false;
+  }
+  const nid = beastNightIdOf(G.gm);
+  const fresh = b.nightId !== nid;
+  if (fresh) {
+    b.nightId = nid; b.timer = 0; b.prob = BEAST_START_CHANCE;
+  }
+  // 附近有燃着的火堆 → 野兽不敢靠近：不累计判定并重置概率
+  if (playerProtectedByFire()) {
+    b.timer = 0; b.prob = BEAST_START_CHANCE;
+    return false;
+  }
+  const hour = hourOf(G);
+  if (fresh && hour >= BEAST_NIGHT_START && hour < BEAST_NIGHT_START + 0.5) {
+    toast('天黑了，四周传来野兽的低吼——生一堆火，或者回庇护所关好门。', 'warn');
+  }
+  b.timer += gdt;
+  let any = false;
+  while (b.timer >= BEAST_CHECK_SEC) {
+    b.timer -= BEAST_CHECK_SEC;
+    const key = beastCheckRoll(b);
+    if (key) {
+      any = true;
+      const r = beastBitePlayer(key, { wake: false });
+      if (r.dead || G.over) return true;
+    }
+  }
+  return any;
+}
+
+/* =========================================================
+ * 夜晚在庇护所内关门睡觉：按整夜时间轴模拟 15 秒一次的判定。
+ *   - 屋里（庇护所 3.4 格内）有燃着的营火/泥灶 → 整夜安全，不判定；
+ *   - 每命中一次：按野兽的 shelterDmg 扣庇护所耐久；耐久归零 → 记录破门时刻并停止模拟；
+ *   - 返回 { attacks:[野兽id...], broke, wakeGm, breakBeast }
+ *   forcedRoll 仅用于测试；正式调用不传。
+ * ========================================================= */
+function simulateSleepNight(o, startGm, endGm, forcedRoll) {
+  const b = ensureBeastState();
+  const res = { attacks: [], broke: false, wakeGm: 0, breakBeast: null };
+  if (!o || !SHELTERS[o.t]) return res;
+  const secPerGameMin = daySecOf(G) / 1440; // 1 游戏分钟 = 多少现实秒（按 1× 一天时长）
+  const intervals = [];
+  const d0 = Math.floor(startGm / 1440) * 1440;
+  for (let d = d0 - 1440; d <= endGm + 1440; d += 1440) {
+    const a = Math.max(startGm, d + BEAST_NIGHT_START * 60);
+    const e = Math.min(endGm, d + 1440 + BEAST_NIGHT_END * 60);
+    if (e > a) intervals.push([a, e]);
+  }
+  if (!intervals.length) return res;
+  const nid = beastNightIdOf(intervals[0][0]);
+  if (b.nightId !== nid) { b.nightId = nid; b.prob = BEAST_START_CHANCE; b.timer = 0; }
+  // 屋里有火：整夜安全
+  if (shelterHasFire(o)) { b.prob = BEAST_START_CHANCE; b.timer = 0; return res; }
+  outer:
+  for (const [a, e] of intervals) {
+    const simSec = (e - a) * secPerGameMin;
+    let elapsed = 0;
+    while (elapsed < simSec - 1e-9) {
+      const need = Math.max(0, BEAST_CHECK_SEC - b.timer);
+      if (simSec - elapsed < need - 1e-9) { b.timer += simSec - elapsed; elapsed = simSec; break; }
+      elapsed += need; b.timer = 0;
+      const key = beastCheckRoll(b, forcedRoll);
+      if (!key) continue;
+      res.attacks.push(key);
+      const beast = BEASTS[key];
+      if (o.t !== 'cavehome' && isFinite(o.maxDur)) {
+        ensureShelterFields(o);
+        o.dur = Math.max(0, o.dur - beast.shelterDmg);
+        const frac = o.dur / o.maxDur;
+        if (frac <= 0.25) o.warned = Math.max(o.warned, 2); else if (frac <= 0.5) o.warned = Math.max(o.warned, 1);
+        if (o.dur <= 0.0001) {
+          res.broke = true;
+          res.breakBeast = key;
+          res.wakeGm = a + elapsed / secPerGameMin; // elapsed 秒 → 游戏分钟
+          break outer;
+        }
+      }
+    }
+  }
+  return res;
+}
 
 /* ===== js/40-logic/tide.js (74 行) ===== */
 /* ---------- 潮汐：12 游戏小时一个周期；高潮约 01:30 / 13:30，低潮约 07:30 / 19:30 ---------- */
@@ -8025,17 +8263,17 @@ function finishAction(a) {
       break;
     }
     case 'shelter': {
-      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('shelter');
-      else toast('天还亮着，睡不着。Lv.1 窝棚能挡雨过夜，但小风就会磨损它；按 X 可拆除回收部分材料。');
+      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('shelter', o);
+      else toast('天还亮着，睡不着。Lv.1 窝棚能挡雨过夜，但小风就会磨损它、也挡不住夜里饿疯的野兽；按 X 可拆除回收部分材料。');
       break;
     }
     case 'bamboohut': {
-      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('bamboohut');
+      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('bamboohut', o);
       else toast('天还亮着，睡不着。Lv.2 竹棚比窝棚抗风；按 X 可拆除回收部分材料。');
       break;
     }
     case 'stonehouse': {
-      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('stonehouse');
+      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('stonehouse', o);
       else toast('天还亮着，睡不着。Lv.4 石木屋硬木石墙，只有大风才磨得动；按 X 可拆除回收部分材料。');
       break;
     }
@@ -8066,7 +8304,7 @@ function finishAction(a) {
       break;
     }
     case 'cavehome': {
-      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('cave');
+      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('cave', o);
       else toast('洞穴里干燥凉爽。可以避雨、过夜睡觉——永久属于你的庇护所。');
       break;
     }
@@ -8174,7 +8412,7 @@ function finishAction(a) {
       break;
     }
     case 'bamhouse': {
-      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('bamhouse');
+      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('bamhouse', o);
       else toast('天还亮着，睡不着。Lv.3 竹屋小风无损、中风慢磨，晚上回这里睡觉恢复更好；按 X 可拆除回收部分材料。');
       break;
     }
@@ -8484,29 +8722,58 @@ function tryLightFire(o) {
   toast('没有火源。需要：打火机 / 火把 / 燧石+干草 / 木材+树枝。', 'warn');
 }
 
-/* ===== js/40-logic/sleep.js (25 行) ===== */
-/* ---------- 睡觉 ---------- */
-function sleepInShelter(kind) {
+/* ===== js/40-logic/sleep.js (53 行) ===== */
+/* ---------- 睡觉 ----------
+ * v0.20：回庇护所睡觉 = 进屋把门关好过夜。
+ *   - 屋里 / 3.4 格内有燃着的营火或泥灶：野兽整夜不敢靠近，直接睡到天亮；
+ *   - 屋里没火：按 15 游戏秒一次模拟夜间野兽判定，野兽先撞庇护所扣耐久；
+ *     庇护所被撞塌的那一刻玩家惊醒，按已睡时长打折结算恢复，并立刻被同一只野兽扑咬；
+ *   - 每夜未中则概率翻倍（10%→20%→40%→80%→100%），命中后重置回 10%。
+ */
+function sleepInShelter(kind, o) {
   const p = G.player;
   const tod = G.gm % 1440;
   let toNext = tod < 360 ? (360 - tod) : (1440 - tod + 360);
   if (toNext < 30) { toast('还不算太晚，再撑一会儿。'); return; }
+  const startGm = G.gm, endGm = startGm + toNext;
+  ensureBeastState();
+  // 在庇护所里关好门：先按整夜时间轴模拟野兽判定（cavehome 不会破，只记录抓挠）
+  const sim = (o && SHELTERS[o.t]) ? simulateSleepNight(o, startGm, endGm) : { attacks: [], broke: false };
+  const woke = !!sim.broke;
+  const actualToNext = woke ? Math.max(1, Math.min(toNext, sim.wakeGm - startGm)) : toNext;
+  const rec = actualToNext / toNext;   // 被提前惊醒时，恢复 / 消耗都按睡着的比例算
   const f = 0.55;
   const inCave = kind === 'cave', inBam = kind === 'bamhouse', inHut = kind === 'bamboohut', inStone = kind === 'stonehouse';
-  p.hunger = clamp(p.hunger - 0.032 * f * toNext, 0, 100);
-  p.thirst = clamp(p.thirst - 0.042 * f * toNext, 0, 100);
-  p.san = clamp(p.san + (inCave ? 40 : inStone ? 48 : inBam ? 44 : inHut ? 38 : 34), 0, 100);
-  p.hp = clamp(p.hp + (inCave ? 20 : inStone ? 30 : inBam ? 26 : inHut ? 20 : 14), 0, 100);
-  p.temp = lerp(p.temp, 36.6, 0.6);
-  p.wet = clamp(p.wet - (inCave ? 45 : inStone ? 65 : inBam ? 55 : inHut ? 40 : 20), 0, 100);
-  G.gm += toNext;
-  // 睡觉跨过的时间同样结算风损（否则一觉醒来棚子还满耐久）
+  p.hunger = clamp(p.hunger - 0.032 * f * actualToNext, 0, 100);
+  p.thirst = clamp(p.thirst - 0.042 * f * actualToNext, 0, 100);
+  p.san = clamp(p.san + (inCave ? 40 : inStone ? 48 : inBam ? 44 : inHut ? 38 : 34) * rec, 0, 100);
+  p.hp = clamp(p.hp + (inCave ? 20 : inStone ? 30 : inBam ? 26 : inHut ? 20 : 14) * rec, 0, 100);
+  p.temp = lerp(p.temp, 36.6, 0.6 * Math.min(1, rec + 0.15));
+  p.wet = clamp(p.wet - (inCave ? 45 : inStone ? 65 : inBam ? 55 : inHut ? 40 : 20) * rec, 0, 100);
+  const nm = (o && SHELTERS[o.t]) ? SHELTERS[o.t].n : '窝棚';
+  const hadFire = !!(o && shelterHasFire(o));
+  G.gm += actualToNext;
+  if (woke) {
+    const beast = BEASTS[sim.breakBeast] || BEASTS.wolf;
+    // 先移走被撞塌的庇护所并留废墟，再结算这段时间的风损，避免同一座建筑被风再摧毁一次
+    destroyShelter(o, 'beast', beast.n);
+    tickShelterWeather(actualToNext);
+    toast(`${beast.emoji} ${beast.n}撞穿了${nm}！你在夜里被惊醒，门已经被撞开，连滚带爬钻了出来。`, 'warn');
+    beastBitePlayer(sim.breakBeast, { wake: true });
+    return;
+  }
+  // 没被撞塌：正常睡到天亮，结算这一觉跨过的风损
   tickShelterWeather(toNext);
-  const slMsg = kind === 'cave' ? '你缩进干燥的洞穴里睡了一觉，浑身暖烘烘的，醒来时天已经亮了。'
+  if (sim.attacks.length) {
+    const where = o && o.t === 'cavehome' ? '洞口外' : `${nm}外`;
+    toast(`夜里 ${beastsSummary(sim.attacks)} 摸到${where}使劲撞门，${nm}硬撑到了天亮——${hadFire ? '' : '屋里没生火，野兽才敢靠这么近。'}`, 'warn');
+  }
+  const fireTail = hadFire ? '屋里（附近）的火堆一直亮着，野兽没敢靠近。' : '';
+  const slMsg = (kind === 'cave' ? '你缩进干燥的洞穴里睡了一觉，浑身暖烘烘的，醒来时天已经亮了。'
     : kind === 'stonehouse' ? '你躺在石木屋厚实的墙里睡了一觉，外面的风再大也像隔了一层，醒来精神饱满。'
-    : kind === 'bamhouse' ? '你躺在竹屋的干草铺上，听着外面的海风睡了一觉——这是你在岛上最踏实的一夜。'
-    : kind === 'bamboohut' ? '你蜷在竹棚里睡了一觉，竹竿捆得紧实，风没怎么漏进来。'
-    : '你蜷在窝棚里睡了一觉，醒来时天已经亮了。';
+    : kind === 'bamhouse' ? '你躺在竹屋的干草铺上，把门闩好，听着外面的海风睡了一觉——这是你在岛上最踏实的一夜。'
+    : kind === 'bamboohut' ? '你钻进竹棚、把门关好，在竹竿吱呀声里睡了一觉，风没怎么漏进来。'
+    : '你钻进窝棚、把门关好，蜷着睡了一觉，醒来时天已经亮了。') + fireTail;
   toast(slMsg, 'good');
 }
 
@@ -8714,7 +8981,7 @@ function onNewDay() {
   }
 }
 
-/* ===== js/40-logic/update.js (222 行) ===== */
+/* ===== js/40-logic/update.js (227 行) ===== */
 /* ---------- 主更新 ---------- */
 let targetTimer = 0;
 function updateGame(dt) {
@@ -8725,6 +8992,7 @@ function updateGame(dt) {
   const p = G.player;
   // 先记下本帧开始时的日期：睡觉会直接跳 G.gm 到次日清晨，若在动作结算后再取会漏掉 0 点的换日（天气/风就永远不刷新）
   const prevDay = dayOf(G);
+  if (G.beastFx && G.beastFx.t > 0) { G.beastFx.t -= dt; if (G.beastFx.t <= 0) G.beastFx = null; }
   if (p.eat > 0) p.eat = Math.max(0, p.eat - gdt);
 
   /* 视野与探索 */
@@ -8783,6 +9051,7 @@ function updateGame(dt) {
 
   /* 动作完成 */
   if (p.action && G.gm >= p.action.end) finishAction(p.action);
+  if (G.over) return; // 睡觉时被野兽咬死 / 结局已触发
 
   /* 目标选择（限频） */
   targetTimer -= dt;
@@ -8826,6 +9095,9 @@ function updateGame(dt) {
   respawnTick();
   /* 风损：按游戏分钟全局结算，风越大、庇护所等级越低掉耐久越快，归零即坍塌留废墟 */
   tickShelterWeather(dg);
+  /* 夜间野兽：醒着在屋外 / 附近无火时，每 15 游戏秒判定一次（暂停不走、倍速同步加快） */
+  beastTick(gdt);
+  if (G.over) return;
 
   /* 状态结算 */
   const nearFire = nearLitFire(p.x, p.y, 3.4);
@@ -9272,7 +9544,7 @@ function showEnding(info) {
   refreshMenu();
 }
 
-/* ===== js/50-ui/hud.js (149 行) ===== */
+/* ===== js/50-ui/hud.js (157 行) ===== */
 /* 游戏内 HUD：状态条 / 环境信息 / 物品栏 / 提示 / 刻日 */
 /* =========================================================
  * HUD
@@ -9354,6 +9626,13 @@ function updateHUD(force) {
   if (nearFire) tags.push('<span class="tag ok">火堆取暖</span>');
   if (shel) tags.push('<span class="tag ok">庇护所避雨</span>');
   if (G.wind > 0) tags.push(`<span class="tag ${G.wind >= 2 ? '' : 'info'}">${windName(G.wind)}</span>`);
+  if (typeof isBeastNightNow === 'function' && isBeastNightNow()) {
+    if (nearFire) tags.push('<span class="tag ok">火堆驱兽</span>');
+    else {
+      const bp = Math.round((G.beast && G.beast.prob ? G.beast.prob : BEAST_START_CHANCE) * 100);
+      tags.push(`<span class="tag">夜·无火 · 野兽 ${bp}%</span>`);
+    }
+  }
   if (G.objs.some(o => SHELTERS[o.t] && o.t !== 'cavehome' && o.maxDur && o.dur / o.maxDur <= 0.35)) tags.push('<span class="tag">庇护所耐久告急</span>');
   if (G.tideExposed && G.tidal && G.tidal[Math.floor(p.y) * G.size + Math.floor(p.x)]) tags.push('<span class="tag info">滩涂赶海</span>');
   const wx = G.weather.type;
@@ -9395,7 +9674,8 @@ function updateHUD(force) {
     const info = actionInfo(G.target);
     const extra = ((G.target.t === 'campfire' || G.target.t === 'stove') && !G.target.lit && !(G.lighterFuel > 0) && !has('torch')) ? '（需火源：镁棒+引火物 / 燧石+干草 / 木材+树枝）' : '';
     const dem = (SHELTERS[G.target.t] && G.target.t !== 'cavehome') ? ' · <b>X</b> 拆除回收部分材料' : '';
-    hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}`;
+    const nightBeast = (SHELTERS[G.target.t] && typeof isBeastNightNow === 'function' && isBeastNightNow() && !shelterHasFire(G.target)) ? ' · 屋里没火，睡觉得防野兽撞门' : '';
+    hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}${nightBeast}`;
   } else if (p.action) {
     hint.innerHTML = `正在 ${p.action.label}……`;
   } else {
@@ -9422,7 +9702,7 @@ function doTally() {
   toast(`你在木签上郑重划下一道刻痕：已刻 ${G.tally} 天。`, 'good');
 }
 
-/* ===== js/50-ui/hover.js (119 行) ===== */
+/* ===== js/50-ui/hover.js (121 行) ===== */
 /* =========================================================
  * 悬停提示：鼠标指向场景物件 / 物品栏格子时，即时浮出名称
  *   - 场景物件：按绘制高度做椭圆命中，优先小物件（燧石 / 贝壳不会被身后的大树抢走）
@@ -9466,10 +9746,12 @@ function objSubLabel(o) {
   if (o.t === 'cave') return has('pick') ? '带着镐，可以凿开' : '需要石镐才能凿开';
   if (SHELTERS[o.t]) {
     const info = SHELTERS[o.t];
-    if (o.t === 'cavehome') return shelterDurText(o) + ((hourOf(G) >= 18.5 || hourOf(G) < 5) ? ' · 夜里可以在这里过夜' : '');
+    const nightNow = (typeof isBeastNightNow === 'function' && isBeastNightNow());
+    const beastTail = nightNow ? (shelterHasFire(o) ? ' · 屋里有火，野兽不敢靠近' : ' · 屋里没火：关门睡觉也会被野兽撞门，耐久先掉、塌了再咬人') : '';
+    if (o.t === 'cavehome') return shelterDurText(o) + ((hourOf(G) >= 18.5 || hourOf(G) < 5) ? ' · 夜里可以在这里过夜' : '') + beastTail;
     const wn = windName(G.wind || 0);
     const hurt = (G.wind || 0) >= info.minWind ? `当前${wn}会磨损它` : `当前${wn}伤不到它`;
-    return shelterDurText(o) + ' · ' + hurt;
+    return shelterDurText(o) + ' · ' + hurt + beastTail;
   }
   if (o.t === 'ruin') return ruinLootText(o);
   /* 通用：采空等待刷新的物件，直接显示还要多久长回来 */

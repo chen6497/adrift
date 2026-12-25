@@ -184,6 +184,8 @@ function newGame(cfg) {
     speed: 1, paused: false, over: false, showMap: false,
     weather: { type: 'clear', day: 1 },
     wind: 1,            // 风力 0 无风 / 1 小风 / 2 中风 / 3 大风（每天 0 点随天气重掷）
+    beast: { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null }, // 夜间野兽概率状态
+    beastFx: null,      // 被袭击时的红色暗角 + 爪痕特效（不存档）
     lightning: 0,
     flags: {},
     respawns: [],       // 消失型可再生资源的重生队列（按 G.gm 到点原地重生）

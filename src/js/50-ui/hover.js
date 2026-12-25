@@ -41,10 +41,12 @@ function objSubLabel(o) {
   if (o.t === 'cave') return has('pick') ? '带着镐，可以凿开' : '需要石镐才能凿开';
   if (SHELTERS[o.t]) {
     const info = SHELTERS[o.t];
-    if (o.t === 'cavehome') return shelterDurText(o) + ((hourOf(G) >= 18.5 || hourOf(G) < 5) ? ' · 夜里可以在这里过夜' : '');
+    const nightNow = (typeof isBeastNightNow === 'function' && isBeastNightNow());
+    const beastTail = nightNow ? (shelterHasFire(o) ? ' · 屋里有火，野兽不敢靠近' : ' · 屋里没火：关门睡觉也会被野兽撞门，耐久先掉、塌了再咬人') : '';
+    if (o.t === 'cavehome') return shelterDurText(o) + ((hourOf(G) >= 18.5 || hourOf(G) < 5) ? ' · 夜里可以在这里过夜' : '') + beastTail;
     const wn = windName(G.wind || 0);
     const hurt = (G.wind || 0) >= info.minWind ? `当前${wn}会磨损它` : `当前${wn}伤不到它`;
-    return shelterDurText(o) + ' · ' + hurt;
+    return shelterDurText(o) + ' · ' + hurt + beastTail;
   }
   if (o.t === 'ruin') return ruinLootText(o);
   /* 通用：采空等待刷新的物件，直接显示还要多久长回来 */
