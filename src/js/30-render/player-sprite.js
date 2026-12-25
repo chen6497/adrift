@@ -3,7 +3,8 @@
  *   每人 73 帧：待机五视图 / 侧走 8 / 正走 8 / 背走 8 / 跑 8 /
  *              冲刺 4 / 出拳 4 / 受伤 4 / 跳跃 4 / 砍树 4 /
  *              采集 4 / 烹饪 4 / 吃东西 4 / 生病 4
- *   帧图统一 130x210、脚底贴底、同组统一比例，下蹲自然矮下来
+ *   帧图统一 210px 高、脚底贴底、同组统一比例，下蹲自然矮下来
+ *   v0.28 起侧视 walk/run 8 帧按真实步态重制，改用 170x210 宽画布（躯干居中，大步幅不截脚）
  *   接口：drawPlayerSprite(sx, sy, p, time)，由 drawPlayerAt 分流调用
  * ========================================================= */
 
@@ -106,9 +107,6 @@ function drawPlayerSprite(sx, sy, p, time) {
   const dir = p.dirv === undefined ? 0 : p.dirv;   // 0 侧面 / 1 正面 / -1 背面
   const moving = !!p.moving;
   const running = moving && !!p.running;
-  const ph = p.anim * 11;
-  const amp = p.ampS === undefined ? (moving ? 1 : 0) : p.ampS;
-  const amp1 = Math.min(1.25, amp);
   const at = p.action && p.action.o ? p.action.o.t : '';
   const st = (!at && p.strike && p.strike.t < p.strike.dur) ? p.strike : null;
   const stU = st ? clamp(st.t / st.dur, 0, 1) : 0;
@@ -173,23 +171,24 @@ function drawPlayerSprite(sx, sy, p, time) {
     }
   }
 
-  // ---------- 4) 走 / 跑 / 冲刺 / 待机 ----------
+  // ---------- 4) 走 / 跑 / 待机 ----------
+  // v0.28 步态节奏：8 帧 = 一个完整步态周期（左右脚各迈一步）。
+  //   p.anim 每秒增量 = (移速/2.55)*1.12，直接用它驱动帧号：
+  //   走路 1.12×8.4 ≈ 9.4 帧/秒（周期 0.85s，约 140 步/分）；
+  //   跑步 1.89×7.4 ≈ 14 帧/秒（周期 0.57s，约 210 步/分）。
+  //   帧率随移速自动变化（加减速 / 顶墙时同步变慢），脚底与地面基本不打滑；
+  //   帧图本身已包含步态带来的头肩起伏与跑步腾空相，不再整人上下 bob（会连支撑脚一起离地），
+  //   也不再整人前倾旋转（会把落地脚转斜）、不再切 4 帧冲刺图（原先 25 帧/秒闪成残影）。
   if (!seq && !key) {
-    if (dir === 0 && moving) {
-      // 侧面：走路 8 帧 / 跑步 8 帧（冲刺更快时切 4 式）
-      seq = running ? (amp1 > 1.12 ? F_SEQ.sprint : F_SEQ.run) : F_SEQ.walk;
-      const rate = running ? 13.5 : 11;
-      const f = ((Math.floor(ph * (rate / 11)) % seq.length) + seq.length) % seq.length;
-      idx = f;
-      lean = (running ? 0.10 : 0.03) * amp1;
-      bob = -Math.abs(Math.sin(ph * (rate / 11))) * (running ? 2.6 : 1.4) * amp1;
-    } else if (moving) {
-      // 正面 / 背面走路：专用 8 帧步态（跑步时加快播放）
-      seq = dir === 1 ? F_SEQ.frontwalk : F_SEQ.backwalk;
-      const rate = running ? 14 : 11;
-      idx = ((Math.floor(ph * (rate / 11)) % seq.length) + seq.length) % seq.length;
-      lean = (running ? 0.05 : 0.02) * amp1;
-      bob = -Math.abs(Math.sin(ph * (rate / 11))) * (running ? 2.2 : 1.2) * amp1;
+    if (moving) {
+      if (dir === 0) {
+        seq = running ? F_SEQ.run : F_SEQ.walk;
+      } else {
+        // 正面 / 背面暂用 8 帧正 / 背步态（跑步时同样按跑频播放）
+        seq = dir === 1 ? F_SEQ.frontwalk : F_SEQ.backwalk;
+      }
+      const strideK = running ? 7.4 : 8.4;
+      idx = ((Math.floor(p.anim * strideK) % seq.length) + seq.length) % seq.length;
     } else {
       key = F_IDLE[dir];
       bob = Math.sin(time * 1.8) * 0.45;
