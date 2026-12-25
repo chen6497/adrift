@@ -214,7 +214,7 @@ function renderGame(G, time, dt) {
     const hgt = OBJ_HOFF[e.o.t] || 40;
     // 物件包围盒（宽约 0.6×高）与主角包围盒相交、且物件在前方 → 半透明
     const bw = hgt * 0.3;
-    const cover = e.d > p.x + p.y && hgt >= 30 && e.sx + bw > pSx - 14 && e.sx - bw < pSx + 14 && e.sy > pSy - 80 && e.sy - hgt < pSy;
+    const cover = e.d > p.x + p.y && hgt >= 30 && e.sx + bw > pSx - 15 && e.sx - bw < pSx + 15 && e.sy > pSy - 102 && e.sy - hgt < pSy;
     if (cover) ctx.globalAlpha = 0.38;
     drawObjShape(e.o, e.sx, e.sy, time);
     if (typeof drawAnimalHpBar === 'function' && WILD_ANIMALS[e.o.t]) drawAnimalHpBar(e.o, e.sx, e.sy);

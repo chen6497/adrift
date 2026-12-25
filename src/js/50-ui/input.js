@@ -6,8 +6,9 @@ window.addEventListener('keydown', e => {
   if (curScreen === 'cg') { if (k === 'escape' || k === ' ' || k === 'enter') startGame(cg.pending); return; }
   if (curScreen !== 'game' || !G) return;
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
-  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) { KEYS[k] = true; return; }
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { KEYS[k] = true; return; }
   if (e.repeat) return;
+  if (k === 'shift') { toggleRunMode(); return; }
   if (k === 'f') tryInteract();
   else if (k === 'j') tryStrike('hand');
   else if (k === 'k') tryStrike('kick');
@@ -31,11 +32,27 @@ window.addEventListener('keydown', e => {
     if (ids[n]) useItem(ids[n]);
   }
 });
-window.addEventListener('keyup', e => { KEYS[e.key.toLowerCase()] = false; });
+window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k === 'shift') return; KEYS[k] = false; });   // Shift 是切换键，松手不改变走/跑模式
 window.addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; if (curScreen === 'game' && G && !G.over) saveGame(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && curScreen === 'game' && G && !G.over) saveGame(); });
 window.addEventListener('beforeunload', () => { if (curScreen === 'game' && G && !G.over) saveGame(); });
 
 function syncSpeedBtns() {
   document.querySelectorAll('#speedBtns button').forEach(b => b.classList.toggle('on', +b.dataset.sp === G.speed));
+}
+
+/* v0.24：Shift 不再是按住奔跑，而是切换「走路 ↔ 跑步」模式（松手保持，再按切回） */
+function updateRunModeUI() {
+  const b = $('hbRun'); if (!b || !G || !G.player) return;
+  const run = !!G.player.runMode;
+  b.textContent = run ? '跑步模式 Shift' : '走路模式 Shift';
+  b.classList.toggle('on', run);
+  const tip = document.getElementById('keysTip'); if (tip) tip.dataset.run = run ? '1' : '0';
+}
+function toggleRunMode() {
+  if (!G || !G.player) return;
+  G.player.runMode = !G.player.runMode;
+  updateRunModeUI();
+  updateHUD(true);
+  toast(G.player.runMode ? '已切换为跑步模式（再按 Shift 切回走路）' : '已切换为走路模式（再按 Shift 切换跑步）', 'good');
 }

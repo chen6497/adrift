@@ -97,6 +97,7 @@ function updateHUD(force) {
 
   // 状态标签
   const tags = [];
+  if (p.runMode) tags.push('<span class="tag info">跑步模式</span>');
   if (p.sick) tags.push('<span class="tag">生病</span>');
   if (p.poison) tags.push('<span class="tag">蛇毒</span>');
   if (p.temp < 35) tags.push('<span class="tag">失温</span>');
@@ -117,6 +118,7 @@ function updateHUD(force) {
   const wx = G.weather.type;
   if (wx === 'rain' || wx === 'storm') tags.push('<span class="tag info">' + wxName[wx] + '</span>');
   $('statusTags').innerHTML = tags.join('');
+  updateRunModeUI();
 
   // 时钟
   const day = dayOf(G), hour = hourOf(G), mins = G.gm % 1440;

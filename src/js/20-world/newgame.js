@@ -228,7 +228,7 @@ function newGame(cfg) {
     player: {
       x: sx + 0.5, y: sy + 0.5, gender: cfg.gender === 'f' ? 'f' : 'm', hp: 100, hunger: 85, thirst: 80, san: 100,
       temp: 36.6, wet: 0, sick: false, sickUntil: 0, face: 1, dirv: 0, eat: 0, moving: false, anim: 0,
-      action: null, hurtBy: '', strike: null
+      action: null, hurtBy: '', strike: null, runMode: false   // v0.24：Shift 切换走路/跑步，默认走路
     },
     gm: 420,           // 第 1 天 07:00
     speed: 1, paused: false, over: false, showMap: false,

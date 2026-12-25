@@ -1,11 +1,10 @@
-/* ---------- 主角：漫剧风手绘 · 三向视图 · 两段关节 IK 步态 · 走 / 跑 · 男 / 女两套形象 ----------
- * 画法要点（区别于“木偶感”的关键）：
- *   1) 四肢用「收腰的整条轮廓」画（根部粗、关节略收、末端细），一条路径描边一次、填色一次，关节处没有接缝；
- *   2) 细的暖棕描边（约 1.2px）代替粗黑线，赛璐璐两段式明暗（暗部一条色带 + 少量高光）；
- *   3) 头部是「宽颅 + 收下颌」的漫剧脸型，眼睛只画上睫毛线 + 虹膜 + 高光，不画眼圈；
- *   4) 头发分「后发 / 前发」两层，带发簇、高光带和发丝线，走跑时发梢与衣摆有次级摆动。
- *   男：蓬松黑碎发（偏分碎刘海）、敞开的灰紫旧衬衫（袖卷到肘上、胸袋）、脏米白背心、橄榄棕多口袋工装长裤、棕色系带军靴
- *   女：暖棕齐肩微卷短发（八字刘海）、黑色高领无袖背心、腰间系一件黑皮夹克、黑色多口袋工装长裤、黑色系带军靴、手腕缠黑带
+/* ---------- 主角 v0.24：漫画厚涂风 · 成年修长比例 · 三向视图 · 两段 IK 步态 · 走 / 跑 · 男 / 女两套形象 ----------
+ * 美术参考：用户提供的男女主角图 + AI 三视图设定稿（同一套造型的正面 / 侧面 / 背面细节）。
+ * 建模要点：
+ *   1) 比例：约 6 头身，肩窄腰细腿长，头小肩线自然，不再是 Q 版大头短腿；
+ *   2) 服装分层建模：男「旧衬衫敞开 + 背心 + 工装裤 + 军靴」；女「高领无袖背心 + 系腰皮夹克 + 工装裤 + 军靴」；
+ *   3) 布料：主色块 + 受光面 + 暗部色带 + 褶皱 / 缝线 / 口袋 / 扣子 / 泥渍，四肢仍画成整条收腰轮廓（关节无缝）；
+ *   4) 动作：走 / 跑（腿有摆幅与提膝、手有前后摆、躯干前倾、衣摆头发跟摆）、砍伐 / 摇树 / 蹲采 / 烹饪、J 手击 / K 脚踢。
  */
 function drawPlayerAt(sx, sy, p, time) {
   const FEM = p.gender === 'f';
@@ -13,8 +12,8 @@ function drawPlayerAt(sx, sy, p, time) {
   const moving = !!p.moving;
   const ph = p.anim * 11;
   const amp = p.ampS === undefined ? (moving ? 1 : 0) : p.ampS;   // 步幅（0 站立 → 1 走 → 1.56 跑）
-  const amp1 = Math.min(1, amp);
-  const sw = moving ? Math.sin(ph) * amp1 : 0;
+  const amp1 = Math.min(1.25, amp);
+  const sw = moving ? Math.sin(ph) * Math.min(1, amp) : 0;
   const at = p.action && p.action.o ? p.action.o.t : '';
   let kind = '';
   if (at) {
@@ -32,11 +31,9 @@ function drawPlayerAt(sx, sy, p, time) {
   const sinT = Math.sin(time * 10);
   const easeOut3 = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
   const easeInOut2 = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-  // 手击：0-0.24 收拳蓄力 → 0.24-0.68 出拳并停顿 → 0.68-1 收招
   const handExt = stKind === 'hand'
     ? (stU < 0.24 ? 0 : stU < 0.68 ? easeOut3((stU - 0.24) / 0.28) : 1 - easeInOut2((stU - 0.68) / 0.32))
     : 0;
-  // 踢腿：0-0.26 提膝蓄力 → 0.26-0.68 踹出并停顿 → 0.68-1 收腿
   const kickCh = stKind === 'kick'
     ? (stU < 0.26 ? easeOut3(stU / 0.26) : stU < 0.68 ? 1 : 1 - easeOut3((stU - 0.68) / 0.32))
     : 0;
@@ -45,70 +42,72 @@ function drawPlayerAt(sx, sy, p, time) {
     : 0;
 
   // ---------- 姿态 ----------
-  let lean = 0, crouch = 0, toolA = null, modeF = 'rest', modeB = 'rest';
-  if (kind === 'chop') { crouch = 2; lean = 0.09 + sinT * 0.035; toolA = -2.4 + (sinT * 0.5 + 0.5) * 2.7; modeF = 'up'; }
-  else if (kind === 'shake') { lean = 0.03 + sinT * 0.02; modeF = 'shake'; modeB = 'shake'; }
-  else if (kind === 'crouch') { crouch = 15 + sinT * 1.6; lean = 0.30; modeF = 'reach'; modeB = dir === 0 ? 'rest' : 'reach'; }
-  else if (kind === 'cook') { lean = 0.11; modeF = sinT > 0.1 ? 'reach' : 'fwd'; modeB = dir === 0 ? 'rest' : 'fwd'; }
-  else if (moving) lean = (running ? 0.19 : 0.05) * amp1;
+  let lean = 0, crouch = 0, toolA = null, modeF = 'rest', modeB = 'rest', g = null;
+  if (kind === 'chop') { crouch = 3; lean = 0.08 + sinT * 0.035; toolA = -2.4 + (sinT * 0.5 + 0.5) * 2.8; modeF = 'up'; }
+  else if (kind === 'shake') { lean = 0.03 + sinT * 0.018; modeF = 'shake'; modeB = 'shake'; }
+  else if (kind === 'crouch') { crouch = 17 + sinT * 1.6; lean = 0.27; modeF = 'reach'; modeB = dir === 0 ? 'rest' : 'reach'; }
+  else if (kind === 'cook') { lean = 0.10; modeF = sinT > 0.1 ? 'reach' : 'fwd'; modeB = dir === 0 ? 'rest' : 'fwd'; }
+  else if (moving) lean = (running ? 0.17 : 0.045) * amp1;
   else lean = Math.sin(time * 1.5) * 0.012;
   if (eating) modeF = 'mouth';
   if (p.sick) lean += 0.05;
-  if (stKind === 'hand') { modeF = 'punch'; modeB = 'guard'; lean += 0.10 * handExt; }
-  else if (stKind === 'kick') { modeF = 'guard'; modeB = 'guard'; lean -= 0.13 * kickExt; }
+  if (stKind === 'hand') { modeF = 'punch'; modeB = 'guard'; lean += 0.09 * handExt; }
+  else if (stKind === 'kick') { modeF = 'guard'; modeB = 'guard'; lean -= 0.11 * kickExt; }
   if (moving && modeF === 'rest') { modeF = 'swing'; modeB = 'swing'; }
 
-  // ---------- 配色 ----------
-  const OUTC = '#2a1c15';
-  const SKIN = FEM ? '#ffd7b5' : '#f2bf90';
-  const SKIN_S = FEM ? '#ebae88' : '#d79866';
-  const SKIN_H = FEM ? '#ffeede' : '#fbd8b2';
-  const SKIN_FAR = FEM ? '#f0b894' : '#d9a273';
-  const HAIR = FEM ? '#43281a' : '#1c1a1e';
-  const HAIR_M = FEM ? '#744729' : '#35323c';
-  const HAIR_H = FEM ? '#b17a46' : '#605c6e';
-  const BROW = FEM ? '#5a3620' : '#1d140e';
-  const IRIS = FEM ? '#7a4c2a' : '#5f4024';
-  const IRIS_L = FEM ? '#c48e52' : '#a87840';
-  const LIP = '#c96a62', LIP_S = '#9c4a46', LIP_H = '#f3b6ae';
-  // 男装（参考图：灰紫旧衬衫 / 米白脏背心 / 橄榄棕工装裤）
-  const SHIRT = '#8e869e', SHIRT_S = '#6a637c', SHIRT_H = '#bcb3cc', SHIRT_D = '#4b4458';
-  const TANK = '#ece2cc', TANK_S = '#c4b79c';
-  const PANT = '#6f6a48', PANT_S = '#4e4a32', PANT_H = '#8f8760', PANT_T = '#a3936a', PANT_G = '#58533a';
-  const PANT_FAR = '#5a563a', PANT_FAR_S = '#403d2a';
-  const PANT_FAR_H = '#716c4e';
-  // 女装（参考图：黑背心 / 系腰黑皮衣 / 黑工装裤 / 黑军靴）
-  const TOP = '#26252c', TOP_S = '#101015', TOP_H = '#565870';
-  const JKT = '#26262d', JKT_S = '#0d0d12', JKT_H = '#6d6f80';
-  const SHORT = '#1f1f27', SHORT_S = '#0c0c11';
+  // ---------- 配色（参考图：男旧灰蓝衬衫 / 脏米白背心 / 橄榄棕工装裤 / 棕军靴；女黑高领背心 / 系腰皮衣 / 黑工装裤 / 黑军靴） ----------
+  const OUTC = '#2b1d16';
+  const SOFT = 'rgba(43,29,22,.48)';
+  const SKIN = FEM ? '#f7cfab' : '#e7b387';
+  const SKIN_S = FEM ? '#dca17c' : '#c58c5e';
+  const SKIN_H = FEM ? '#fff0df' : '#f8d8b6';
+  const SKIN_FAR = FEM ? '#e4b38f' : '#cf9a6e';
+  const HAIR = FEM ? '#4c2d1c' : '#19181d';
+  const HAIR_M = FEM ? '#784a2a' : '#302e3a';
+  const HAIR_H = FEM ? '#b37b47' : '#555169';
+  const BROW = FEM ? '#5b3721' : '#1d140e';
+  const IRIS = FEM ? '#704526' : '#5a3c22';
+  const IRIS_L = FEM ? '#c28c4e' : '#a1723c';
+  const LIP = '#c56c63', LIP_S = '#964642', LIP_H = '#f1b4ac';
+  // 男装
+  const SHIRT = '#8789a0', SHIRT_S = '#5f6178', SHIRT_H = '#b6b8cb', SHIRT_D = '#404258';
+  const TANK = '#ece1cb', TANK_S = '#c6b699', TANK_D = '#9d8d70';
+  const PANT = '#6f6747', PANT_S = '#4a452f', PANT_H = '#918762', PANT_D = '#35311f';
+  const PANT_FAR = '#5b553b', PANT_FAR_S = '#3d3928', PANT_FAR_H = '#797150';
+  const BOOT = '#755134', BOOT_S = '#4a2f1c', BOOT_D = '#2c1a10', BOOT_H = '#ad8258', LACE = '#d8ba8f';
+  // 女装
+  const TOP = '#23232b', TOP_S = '#0f0f15', TOP_H = '#4d5064';
+  const JKT = '#1c1c23', JKT_S = '#0b0b10', JKT_H = '#5d6076', JKT_M = '#343646';
+  const FPANT = '#202028', FPANT_S = '#0c0c12', FPANT_H = '#3d4052';
+  const FBOOT = '#18181f', FBOOT_S = '#09090d', FBOOT_H = '#565a70', FLACE = '#7c8097';
 
   // ---------- 骨架 ----------
-  const L_TH = 22.4, L_SH = 22.4;             // 大腿 / 小腿
-  const L_UA = 11.2, L_FA = 11.4;             // 上臂 / 前臂
-  const ANK_Y = -3.6;                          // 脚踝离地
-  const HIP0 = -48.4;                          // 站立髋高
-  const SH_Y = -24;                            // 肩（躯干局部坐标）
-  const RXH = FEM ? 8.0 : 8.2, RYH = FEM ? 8.8 : 9.0;
-  const HCY = SH_Y - 3.0 - RYH * 0.9;          // 头心
-  const TW = FEM ? 8.6 : 10.4;                 // 肩 / 胸半宽
-  const HW = FEM ? 6.6 : 8.2;                  // 腰半宽
-  const HPW = FEM ? 8.2 : 8.4;                 // 胯半宽
-  const SHX = FEM ? 8.8 : 10.2;                // 正 / 背面肩关节 X
-  const SHX_N = FEM ? -0.6 : -0.8;             // 侧面近侧肩 X
-  const SHX_F = FEM ? -2.6 : -3.2;             // 侧面远侧肩 X
-  const HIP_X = FEM ? 4.8 : 5.0;
-  const ANK_X = FEM ? 6.0 : 6.8;
-  const FS = FEM ? 0.70 : 0.76;                // 脚的大小
-  const bobAmp = FEM ? 0.86 : 1;
-  const KS = 0.82;                            // 头部整体缩放（漫剧比例：头略小、腿偏长）
-  const headXform = () => { ctx.translate(0, SH_Y - 2.4); ctx.scale(KS, KS); ctx.translate(0, -(SH_Y - 2.4)); };
+  const L_TH = 25.2, L_SH = 24.8;             // 大腿 / 小腿
+  const L_UA = 13.6, L_FA = 13.9;             // 上臂 / 前臂
+  const ANK_Y = -4.4;                          // 脚踝离地
+  const HIP0 = -54.0;                          // 站立髋高
+  const SH_Y = -27.4;                          // 肩（躯干局部坐标）
+  const RXH = FEM ? 6.1 : 6.3, RYH = FEM ? 6.9 : 7.1;
+  const KS = 0.82;
+  const HCY = SH_Y - 2.4 - RYH * 0.92;         // 头心
+  const TW = FEM ? 7.4 : 8.9;                  // 肩 / 胸半宽
+  const HW = FEM ? 5.9 : 7.1;                  // 腰半宽
+  const HPW = FEM ? 8.5 : 8.2;                 // 胯半宽
+  const SHX = FEM ? 8.2 : 9.4;                 // 正 / 背面肩关节 X
+  const SHX_N = FEM ? 0.1 : 0.2;               // 侧面近侧肩 X
+  const SHX_F = FEM ? -2.0 : -2.2;             // 侧面远侧肩 X
+  const HIP_X = FEM ? 4.6 : 4.7;
+  const ANK_X = FEM ? 5.0 : 5.4;
+  const FS = FEM ? 0.70 : 0.77;                // 脚的大小
+  const bobAmp = FEM ? 0.88 : 1;
+  const headXform = () => { ctx.translate(0, SH_Y - 1.0); ctx.scale(KS, KS); ctx.translate(0, -(SH_Y - 1.0)); };
 
-  const bob = moving ? Math.abs(Math.sin(ph - 0.35)) * (running ? 3.4 : 1.9) * amp1 * bobAmp : Math.sin(time * 1.6) * 0.5 * bobAmp;
+  const bob = moving ? Math.abs(Math.sin(ph - 0.35)) * (running ? 3.1 : 1.65) * amp1 * bobAmp : Math.sin(time * 1.6) * 0.45 * bobAmp;
   const hipY = HIP0 + crouch * 0.62 + bob * 0.55;
-  const hipSway = (dir !== 0 && moving) ? Math.sin(ph) * 1.0 : 0;
+  const hipSway = (dir !== 0 && moving) ? Math.sin(ph) * (FEM ? 1.15 : 0.85) : 0;
   const hipX = dir === 0 ? 0 : hipSway;
-  const swayH = moving ? Math.sin(ph * 0.9 + 0.6) * (running ? 2.6 : 1.3) * amp1 : Math.sin(time * 1.3) * 0.6;
-  const swayCloth = moving ? Math.sin(ph * 2 + 0.4) * (running ? 2.0 : 0.9) * amp1 : Math.sin(time * 1.7) * 0.4;
+  const swayH = moving ? Math.sin(ph * 0.9 + 0.6) * (running ? 2.8 : 1.4) * amp1 : Math.sin(time * 1.3) * 0.55;
+  const swayCloth = moving ? Math.sin(ph * 2 + 0.4) * (running ? 2.1 : 0.9) * amp1 : Math.sin(time * 1.7) * 0.35;
 
   // ---------- 通用工具 ----------
   const IK = (hx, hy, ax, ay, l1, l2, sign) => {
@@ -122,7 +121,7 @@ function drawPlayerAt(sx, sy, p, time) {
     return { ax, ay, kx: hx + Math.cos(ka) * l1, ky: hy + Math.sin(ka) * l1 };
   };
   const perp = (x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
-  // 收腰肢体：一条轮廓（两端带圆头），先描边后填色，再沿背光侧铺一条暗部色带
+  // 收腰肢体：整条轮廓，先描边后填色，再沿背光侧铺一条暗部色带
   const limbPath = (pts, ws, open) => {
     const n = pts.length, L = [], R = [];
     for (let i = 0; i < n; i++) {
@@ -138,10 +137,9 @@ function drawPlayerAt(sx, sy, p, time) {
     ctx.closePath();
     for (const i of (open ? [n - 1] : [0, n - 1])) { ctx.moveTo(pts[i][0] + ws[i] / 2, pts[i][1]); ctx.arc(pts[i][0], pts[i][1], ws[i] / 2, 0, 6.2832); }
   };
-  // open=true：根部不描边（肩膀处和衣服连成一体，不出现“球状肩”）
   const limb = (pts, ws, fill, shade, lw, open) => {
     limbPath(pts, ws, open);
-    ctx.strokeStyle = OUTC; ctx.lineWidth = (lw || 1.15) * 2; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.strokeStyle = OUTC; ctx.lineWidth = (lw || 1.08) * 2; ctx.lineJoin = 'round'; ctx.stroke();
     ctx.fillStyle = fill; ctx.fill();
     if (open) { ctx.beginPath(); ctx.arc(pts[0][0], pts[0][1], ws[0] / 2, 0, 6.2832); ctx.fill(); }
     if (shade) {
@@ -151,24 +149,43 @@ function drawPlayerAt(sx, sy, p, time) {
         const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
         let [nx, ny] = perp(a[0], a[1], b[0], b[1]);
         if (nx < 0) { nx = -nx; ny = -ny; }
-        const w = ws[i] * 0.66;
+        const w = ws[i] * 0.68;
         const x = pts[i][0] + nx * w, y = pts[i][1] + ny * w;
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
-      ctx.strokeStyle = shade; ctx.lineWidth = 3.0; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.strokeStyle = shade; ctx.lineWidth = 2.8; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
       ctx.restore();
     }
   };
-  // 任意路径：细描边 + 填色
   const ink = (fill, lw) => {
-    ctx.strokeStyle = OUTC; ctx.lineWidth = (lw || 1.15) * 2; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.strokeStyle = OUTC; ctx.lineWidth = (lw || 1.08) * 2; ctx.lineJoin = 'round'; ctx.stroke();
     if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  };
+  // 软褶 / 缝线
+  const fold = (x1, y1, cx, cy, x2, y2, col, w, a) => {
+    ctx.save(); ctx.globalAlpha = a === undefined ? 0.8 : a;
+    ctx.strokeStyle = col; ctx.lineWidth = w || 1.0; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, x2, y2); ctx.stroke();
+    ctx.restore();
+  };
+  const stitch = (x1, y1, x2, y2, col, w, dash) => {
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 0.8; ctx.setLineDash(dash || [1.4, 1.6]); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+  };
+  const dab = (x, y, rx, ry, col, rot) => { ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  // 沿躯干轮廓铺一层暗部 / 受光（clip 后画柔和色带）
+  const vshade = (path, x0, x1, col, a) => {
+    ctx.save(); path(); ctx.clip();
+    const g = ctx.createLinearGradient(x0, 0, x1, 0);
+    g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = a === undefined ? 1 : a; ctx.fillStyle = g; ctx.fillRect(x0 - 2, -40, Math.abs(x1 - x0) + 4, 64);
+    ctx.restore();
   };
 
   // ---------- 地面软阴影 ----------
-  ell(sx, sy + 1.5, 19 - crouch * 0.2 + (running ? 2 : 0), 6.6 - crouch * 0.12, 'rgba(0,0,0,.11)');
-  ell(sx, sy + 1.2, 13 - crouch * 0.16, 4.5 - crouch * 0.08, 'rgba(0,0,0,.16)');
-  ell(sx, sy + 1.0, 7.6, 2.7, 'rgba(0,0,0,.2)');
+  ell(sx, sy + 1.6, 17 - crouch * 0.18 + (running ? 2 : 0), 5.8 - crouch * 0.1, 'rgba(0,0,0,.11)');
+  ell(sx, sy + 1.3, 11.6 - crouch * 0.14, 4.0 - crouch * 0.07, 'rgba(0,0,0,.16)');
+  ell(sx, sy + 1.0, 6.6, 2.4, 'rgba(0,0,0,.2)');
 
   ctx.save();
   ctx.translate(sx, sy);
@@ -179,20 +196,18 @@ function drawPlayerAt(sx, sy, p, time) {
   const legs = [];
   if (dir === 0) {
     if (stKind === 'kick') {
-      // 支撑腿站直；近侧腿：提膝 → 向前踹出（脚踝抬到腰高）→ 收回
-      legs.push({ R: IK(0, hipY, -3.0, ANK_Y, L_TH, L_SH, -1), dx: -1, far: true, rot: 0 });
-      const kax = 2.4 + (12 - 2.4) * kickCh + (34 - 12) * kickExt;
-      const kay = ANK_Y - 25.4 * kickCh + 7.0 * kickExt;
-      const Rk = IK(0, hipY, kax, kay, L_TH, L_SH, -1);
-      legs.push({ R: Rk, dx: 1, far: false, rot: -0.12 - 0.5 * kickExt });
+      legs.push({ R: IK(0, hipY, -2.8, ANK_Y, L_TH, L_SH, -1), dx: -1, far: true, rot: 0 });
+      const kax = 2.2 + (12.5 - 2.2) * kickCh + (31.0 - 12.5) * kickExt;
+      const kay = ANK_Y - 25.5 * kickCh + 7.5 * kickExt;
+      legs.push({ R: IK(0, hipY, kax, kay, L_TH, L_SH, -1), dx: 1, far: false, rot: -0.12 - 0.5 * kickExt });
     } else {
-      const A = 10.6 * amp, LH = 6.0 * amp;
+      const A = 11.8 * amp, LH = 6.6 * amp;
       const mk = (phi, dx, far) => {
         let fx = Math.sin(phi) * A + (running ? 1.8 * amp1 : 0);
-        if (!moving) fx = dx > 0 ? 2.4 : -3.2;
-        const lift = moving ? LH * Math.pow(Math.max(0, Math.cos(phi)), 1.15) : 0;
+        if (!moving) fx = dx > 0 ? 2.2 : -2.8;
+        const lift = moving ? LH * Math.pow(Math.max(0, Math.cos(phi)), 1.12) : 0;
         const R = IK(0, hipY, fx, ANK_Y - lift, L_TH, L_SH, -1);
-        legs.push({ R, dx, far, rot: moving ? (running ? -0.55 : -0.4) * Math.sin(phi + (running ? 0.5 : 0.55)) * amp1 : 0 });
+        legs.push({ R, dx, far, rot: moving ? (running ? -0.52 : -0.36) * Math.sin(phi + (running ? 0.5 : 0.55)) * Math.min(1, amp) : 0 });
       };
       mk(ph + Math.PI, -1, true);
       mk(ph, 1, false);
@@ -201,12 +216,11 @@ function drawPlayerAt(sx, sy, p, time) {
     const LH2 = 5.8 * amp;
     for (const dx of [-1, 1]) {
       if (stKind === 'kick' && dx === 1) {
-        // 正面 / 背面：右腿提膝向前踹出（朝镜头方向抬脚）
         const hx = hipX + dx * HIP_X;
-        const ax = hipX + dx * (ANK_X + 1.4 * kickCh + 2.6 * kickExt);
+        const ax = hipX + dx * (ANK_X + 1.3 * kickCh + 2.6 * kickExt);
         const ay = ANK_Y - 16.5 * kickCh - 3.0 * kickExt;
-        const kx = (hx + ax) / 2 + dx * (3.2 + 2.8 * kickExt);
-        const ky = (hipY + ay) / 2 - 4.0 * kickCh - 2.5 * kickExt;
+        const kx = (hx + ax) / 2 + dx * (2.8 + 2.6 * kickExt);
+        const ky = (hipY + ay) / 2 - 3.8 * kickCh - 2.4 * kickExt;
         legs.push({ R: { kx, ky, ax, ay }, dx, far: false, rot: dx * (0.18 + 0.25 * kickExt) });
       } else if (stKind === 'kick') {
         const hx = hipX + dx * HIP_X, ax = hipX + dx * ANK_X, ay = ANK_Y;
@@ -214,145 +228,137 @@ function drawPlayerAt(sx, sy, p, time) {
       } else {
         const phi = dx > 0 ? ph : ph + Math.PI;
         const lift = moving ? LH2 * Math.pow(Math.max(0, Math.sin(phi)), 1.05) : 0;
-        const hx = hipX + dx * HIP_X, ax = hipX + dx * ANK_X + (moving ? Math.sin(phi) * 0.5 : 0), ay = ANK_Y - lift;
-        const kx = (hx + ax) / 2 + dx * (running ? 1.6 : 0.5), ky = (hipY + ay) / 2 - lift * 0.25;
+        const hx = hipX + dx * HIP_X, ax = hipX + dx * ANK_X + (moving ? Math.sin(phi) * 0.45 : 0), ay = ANK_Y - lift;
+        const kx = (hx + ax) / 2 + dx * (running ? 1.5 : 0.45), ky = (hipY + ay) / 2 - lift * 0.24;
         legs.push({ R: { kx, ky, ax, ay }, dx, far: false, rot: 0 });
       }
     }
   }
 
-  // ---------- 军靴（侧面：鞋面 + 鞋底 + 系带；正面/背面：圆鞋尖 + 鞋底） ----------
+  // ---------- 军靴（侧面：鞋面 + 鞋头 + 鞋底 + 系带；正面 / 背面：圆鞋尖 + 鞋底） ----------
   const drawFoot = (ax, ay, L, far) => {
-    const bootC = FEM ? (far ? '#15151b' : '#20202a') : (far ? '#54381f' : '#6e4c31');
-    const bootS = FEM ? '#0a0a0f' : '#3a2616';
-    const bootH = FEM ? '#4e5064' : '#a37c54';
-    ctx.save(); ctx.translate(ax, ay + 1.2); ctx.rotate(L.rot); ctx.scale(FS, FS);
+    const c = FEM ? (far ? '#121218' : FBOOT) : (far ? '#5b3d25' : BOOT);
+    const cd = FEM ? FBOOT_S : (far ? '#2f1c11' : BOOT_D);
+    const ch = FEM ? (far ? '#33354a' : FBOOT_H) : (far ? '#7d5c3c' : BOOT_H);
+    const lc = FEM ? (far ? '#4e5064' : FLACE) : (far ? '#a58b68' : LACE);
+    ctx.save(); ctx.translate(ax, ay + 1.3); ctx.rotate(L.rot); ctx.scale(FS, FS);
     if (dir === 0) {
-      // 鞋面（鞋头略翘）
+      // 靴筒口 / 鞋帮
       ctx.beginPath();
-      ctx.moveTo(-4.4, -3.0);
-      ctx.quadraticCurveTo(-4.8, -5.0, -0.6, -4.8);
-      ctx.quadraticCurveTo(4.4, -4.4, 8.2, -0.8);
-      ctx.quadraticCurveTo(10.6, 0.6, 9.4, 2.2);
-      ctx.lineTo(-4.6, 2.2);
-      ctx.closePath(); ink(bootC, 0.95);
+      ctx.moveTo(-4.2, -4.0);
+      ctx.quadraticCurveTo(-5.0, -6.2, -1.0, -5.8);
+      ctx.quadraticCurveTo(3.6, -5.0, 7.4, -1.8);
+      ctx.quadraticCurveTo(10.2, -0.2, 10.4, 1.6);
+      ctx.quadraticCurveTo(10.4, 2.8, 9.0, 2.9);
+      ctx.lineTo(-4.6, 2.9);
+      ctx.quadraticCurveTo(-5.2, -0.4, -4.2, -4.0);
+      ctx.closePath(); ink(c, 0.95);
       // 鞋头受光
-      ctx.beginPath(); ctx.moveTo(2.0, -3.4); ctx.quadraticCurveTo(6.0, -2.6, 8.4, 0.0); ctx.strokeStyle = far ? 'rgba(150,124,100,.32)' : bootH; ctx.lineWidth = 1.3; ctx.stroke();
-      if (!far) { ctx.strokeStyle = FEM ? '#55586e' : '#cdb086'; ctx.lineWidth = 1.0; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(1.2 + k * 1.9, -3.8 + k * 1.15); ctx.lineTo(3.5 + k * 1.9, -3.2 + k * 1.15); ctx.stroke(); } }
-      // 鞋底（深色一整条）
-      ctx.beginPath(); ctx.moveTo(-4.9, 1.9); ctx.lineTo(9.8, 1.9); ctx.quadraticCurveTo(10.6, 2.8, 9.5, 3.9); ctx.lineTo(-4.9, 3.9); ctx.closePath(); ink(bootS, 0.9);
+      ctx.save(); ctx.clip();
+      ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.moveTo(-5, 3); ctx.lineTo(11, 3); ctx.lineTo(11, -1); ctx.quadraticCurveTo(2, -2.6, -5, -1.6); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = far ? 'rgba(160,132,104,.28)' : ch; ctx.lineWidth = 1.25; ctx.beginPath(); ctx.moveTo(2.4, -2.8); ctx.quadraticCurveTo(6.6, -2.2, 8.8, 0.1); ctx.stroke();
+      ctx.restore();
+      // 鞋带
+      if (!far) {
+        ctx.strokeStyle = lc; ctx.lineWidth = 0.95;
+        for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(0.1 + k * 1.35, -4.7 + k * 1.15); ctx.lineTo(2.7 + k * 1.35, -4.1 + k * 1.15); ctx.stroke(); }
+        ctx.beginPath(); ctx.moveTo(-0.6, -4.9); ctx.lineTo(-2.0, -6.6); ctx.moveTo(-0.2, -4.9); ctx.lineTo(-1.2, -6.8); ctx.stroke();
+      }
+      // 鞋底 + 鞋跟
+      ctx.beginPath(); ctx.moveTo(-4.9, 2.2); ctx.lineTo(10.3, 2.2); ctx.quadraticCurveTo(11.0, 3.0, 10.0, 4.0); ctx.lineTo(2.2, 4.0); ctx.lineTo(1.2, 3.5); ctx.lineTo(-4.9, 3.5); ctx.closePath(); ink(cd, 0.85);
+      ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(-4.2, 2.6); ctx.lineTo(9.8, 2.6); ctx.stroke();
     } else {
-      ctx.beginPath(); ctx.ellipse(L.dx * 0.6, 0.9, 4.5, 3.1, 0, 0, 6.2832); ink(bootC, 0.95);
-      if (!far) { ctx.beginPath(); ctx.ellipse(L.dx * 0.6 - 0.8, 0.2, 2.4, 1.4, 0, Math.PI, Math.PI * 1.75); ctx.strokeStyle = bootH; ctx.lineWidth = 1.0; ctx.stroke(); }
-      ctx.beginPath(); ctx.ellipse(L.dx * 0.6, 2.5, 4.4, 1.6, 0, 0, 6.2832); ink(bootS, 0.8);
+      ctx.beginPath(); ctx.ellipse(L.dx * 0.55, 0.9, 4.2, 2.9, 0, 0, 6.2832); ink(c, 0.95);
+      if (!far) {
+        ctx.beginPath(); ctx.ellipse(L.dx * 0.55 - 0.75, 0.1, 2.2, 1.3, 0, Math.PI, Math.PI * 1.78); ctx.strokeStyle = ch; ctx.lineWidth = 0.95; ctx.stroke();
+        // 正面鞋带 / 鞋舌
+        ctx.strokeStyle = lc; ctx.lineWidth = 0.85; ctx.beginPath(); ctx.moveTo(L.dx * 0.55 - 1.1, -0.7); ctx.lineTo(L.dx * 0.55 + 0.1, 0.4); ctx.moveTo(L.dx * 0.55 + 1.1, -0.7); ctx.lineTo(L.dx * 0.55 - 0.1, 0.4); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.ellipse(L.dx * 0.55, 2.5, 4.3, 1.5, 0, 0, 6.2832); ink(cd, 0.8);
     }
     ctx.restore();
   };
 
   const drawLeg = (L) => {
     const { kx, ky, ax, ay } = L.R;
-    const hx = dir === 0 ? 0 : hipX + L.dx * HIP_X, hy = hipY + 1.0;
+    const hx = dir === 0 ? 0 : hipX + L.dx * HIP_X, hy = hipY + 1.2;
     const far = dir === 0 && L.far;
-    // 靴筒配色（女黑 / 男棕）
-    const bootC = FEM ? (far ? '#15151b' : '#1f1f28') : (far ? '#54381f' : '#6b4a30');
-    const bootS = FEM ? '#0a0a0f' : '#3a2616';
-    const bootH = FEM ? '#4f5166' : '#a37c54';
-    const laceC = FEM ? '#5a5d76' : '#cfb188';
-    // 工装大口袋（正面 / 背面：口袋贴在大腿外侧）
-    const sidePocket = (hi, sh, w, h, off, capY) => {
-      const px = L.dx * (HIP_X + off), py = hy + (ky - hy) * 0.40;
-      ctx.fillStyle = hi; ctx.beginPath(); ctx.roundRect(px - w / 2, py - h / 2, w, h, 1.0); ctx.fill();
-      ctx.strokeStyle = sh; ctx.lineWidth = 1.0; ctx.beginPath(); ctx.moveTo(px - w / 2, py - capY); ctx.lineTo(px + w / 2, py - capY); ctx.stroke();
-    };
-    // 靴筒（裤脚以下到脚踝）+ 受光条 + 鞋带横纹
-    const bootShaft = (cx, cy, w0, w1) => {
-      limb([[cx + (ax - cx) * 0.08, cy + (ay - cy) * 0.08], [ax, ay + 0.9]], [w0, w1], bootC, bootS, 1.1);
-      if (!far) {
-        line(cx + (ax - cx) * 0.26 + 2.3, cy + (ay - cy) * 0.26, ax + 2.0, ay - 0.8, bootH, 1.2);
-        for (let k = 0; k < 2; k++) {
-          const t = 0.40 + k * 0.28;
-          line(cx + (ax - cx) * t - 1.7, cy + (ay - cy) * t, cx + (ax - cx) * t + 1.7, cy + (ay - cy) * t - 0.3, laceC, 1.0);
-        }
-      }
-    };
-    if (FEM) {
-      // 女：黑色多口袋工装长裤 + 黑色军靴
-      const base = far ? '#16161c' : '#23232c', sh = far ? '#0b0b10' : '#101016', hi = far ? '#2a2a36' : '#3d4052';
-      const cx = kx + (ax - kx) * 0.70, cy = ky + (ay - ky) * 0.70;
-      limb([[hx, hy], [kx, ky], [cx, cy]], [9.8, 7.9, 7.4], base, sh, 1.15);
-      if (!far) {
+    const bootC = FEM ? (far ? '#121218' : FBOOT) : (far ? '#5b3d25' : BOOT);
+    const bootS = FEM ? FBOOT_S : (far ? '#2f1c11' : BOOT_D);
+    const bootH = FEM ? (far ? '#33354a' : FBOOT_H) : (far ? '#7d5c3c' : BOOT_H);
+    const laceC = FEM ? (far ? '#4e5064' : FLACE) : (far ? '#a58b68' : LACE);
+    const cx = kx + (ax - kx) * 0.74, cy = ky + (ay - ky) * 0.74;
+    // 工装裤主轮廓
+    let base, sh, hi, lw0;
+    if (FEM) { base = far ? '#14141a' : FPANT; sh = far ? '#08080c' : FPANT_S; hi = far ? '#262835' : FPANT_H; lw0 = [8.2, 6.7, 5.9]; }
+    else { base = far ? PANT_FAR : PANT; sh = far ? PANT_FAR_S : PANT_S; hi = far ? PANT_FAR_H : PANT_H; lw0 = [8.9, 7.5, 6.5]; }
+    limb([[hx, hy], [kx, ky], [cx, cy]], lw0, base, sh, 1.1);
+    if (!far) {
+      if (FEM) {
+        // 大腿外侧工装口袋 / 缝线 / 膝褶
         if (dir === 0) {
           const [nx2, ny2] = perp(hx, hy, kx, ky);
-          ctx.save(); ctx.translate(hx + (kx - hx) * 0.46 + nx2 * 3.5, hy + (ky - hy) * 0.46 + ny2 * 3.5); ctx.rotate(Math.atan2(ky - hy, kx - hx) - 0.06);
-          ctx.fillStyle = hi; ctx.strokeStyle = sh; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.rect(-2.4, -2.9, 4.8, 5.8); ctx.fill(); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(-2.4, -1.2); ctx.lineTo(2.4, -1.2); ctx.stroke();
-          ctx.restore();
-        } else sidePocket(hi, sh, 4.6, 6.0, 2.8, -1.4);
-        line(kx - 1.6, ky + 0.8, kx + 1.4, ky + 0.4, sh, 1.2);   // 膝部褶皱
-        line(hx + (kx - hx) * 0.2, hy + (ky - hy) * 0.2, hx + (kx - hx) * 0.58, hy + (ky - hy) * 0.58, hi, 1.1);
+          ctx.save(); ctx.translate(hx + (kx - hx) * 0.44 + nx2 * 2.9, hy + (ky - hy) * 0.44 + ny2 * 2.9); ctx.rotate(Math.atan2(ky - hy, kx - hx) - 0.05);
+          ctx.fillStyle = hi; ctx.strokeStyle = sh; ctx.lineWidth = 1.0; ctx.beginPath(); ctx.roundRect(-2.2, -3.0, 4.4, 6.0, 0.8); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-2.2, -1.4); ctx.lineTo(2.2, -1.4); ctx.stroke(); ctx.restore();
+        } else {
+          const px = L.dx * (HIP_X + 2.9), py = hy + (ky - hy) * 0.42;
+          ctx.fillStyle = hi; ctx.beginPath(); ctx.roundRect(px - 2.1, py - 2.8, 4.2, 5.6, 0.8); ctx.fill();
+          ctx.strokeStyle = sh; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(px - 2.1, py - 1.1); ctx.lineTo(px + 2.1, py - 1.1); ctx.stroke();
+          circ(px, py - 1.1, 0.55, sh, null, 0);
+        }
+        fold(kx - 1.5, ky + 0.7, kx, ky + 1.5, kx + 1.3, ky + 0.4, sh, 1.05, 0.9);
+        fold(hx + (kx - hx) * 0.18, hy + (ky - hy) * 0.18, hx + (kx - hx) * 0.34 + 1.2, hy + (ky - hy) * 0.34, hx + (kx - hx) * 0.52, hy + (ky - hy) * 0.52, hi, 0.95, 0.7);
+        line(cx - 1.6, cy - 0.6, cx + 1.7, cy - 0.9, hi, 1.25);
+      } else {
+        // 泥渍 / 磨旧 / 口袋 / 膝褶 / 裤脚堆叠
+        dab(hx + (kx - hx) * 0.36 + 1.0, hy + (ky - hy) * 0.36, 2.7, 1.35, 'rgba(170,150,104,.34)', 0.35);
+        dab(hx + (kx - hx) * 0.68 - 0.9, hy + (ky - hy) * 0.68, 2.2, 1.1, 'rgba(49,44,28,.36)', -0.3);
+        dab(kx + 0.8, ky + 3.6, 2.0, 1.0, 'rgba(160,140,98,.28)', 0.2);
+        if (dir === 0) {
+          const [nx2, ny2] = perp(hx, hy, kx, ky);
+          ctx.save(); ctx.translate(hx + (kx - hx) * 0.43 + nx2 * 3.1, hy + (ky - hy) * 0.43 + ny2 * 3.1); ctx.rotate(Math.atan2(ky - hy, kx - hx) - 0.05);
+          ctx.fillStyle = hi; ctx.strokeStyle = sh; ctx.lineWidth = 1.0; ctx.beginPath(); ctx.roundRect(-2.4, -3.1, 4.8, 6.2, 0.8); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-2.4, -1.4); ctx.lineTo(2.4, -1.4); ctx.stroke(); ctx.restore();
+        } else {
+          const px = L.dx * (HIP_X + 3.2), py = hy + (ky - hy) * 0.42;
+          ctx.fillStyle = hi; ctx.beginPath(); ctx.roundRect(px - 2.4, py - 3.0, 4.8, 6.0, 0.8); ctx.fill();
+          ctx.strokeStyle = sh; ctx.lineWidth = 0.95; ctx.beginPath(); ctx.moveTo(px - 2.4, py - 1.2); ctx.lineTo(px + 2.4, py - 1.2); ctx.stroke();
+          circ(px, py - 1.2, 0.6, sh, null, 0);
+        }
+        fold(kx - 1.7, ky + 0.8, kx, ky + 1.6, kx + 1.4, ky + 0.4, sh, 1.1, 0.9);
+        fold(hx + (kx - hx) * 0.16, hy + (ky - hy) * 0.16, hx + (kx - hx) * 0.36 + 1.4, hy + (ky - hy) * 0.36, hx + (kx - hx) * 0.56, hy + (ky - hy) * 0.56, hi, 1.0, 0.7);
+        line(cx - 1.8, cy - 0.7, cx + 1.9, cy - 1.0, hi, 1.3);
       }
-      const [nx, ny] = perp(kx, ky, cx, cy);
-      line(cx - nx * 3.3, cy - ny * 3.3, cx + nx * 3.3, cy + ny * 3.3, far ? sh : hi, 2.0);
-      bootShaft(cx, cy, 6.8, 6.2);
-      drawFoot(ax, ay, L, far);
-      return;
     }
-    // 男：橄榄棕多口袋工装长裤（沾泥）+ 棕色军靴
-    const base = far ? PANT_FAR : PANT, sh = far ? PANT_FAR_S : PANT_S, hi = far ? PANT_FAR_H : PANT_H;
-    const cx = kx + (ax - kx) * 0.74, cy = ky + (ay - ky) * 0.74;
-    limb([[hx, hy], [kx, ky], [cx, cy]], [10.0, 8.7, 8.0], base, sh, 1.15);
-    if (!far) {
-      // 泥渍 / 磨旧色斑
-      const dirt = (t, o, rx, ry, col, r) => { const [nx, ny] = perp(hx, hy, kx, ky), ux = kx - hx, uy = ky - hy; ctx.save(); ctx.translate(hx + ux * t + nx * o, hy + uy * t + ny * o); ctx.rotate(Math.atan2(uy, ux) + r); ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.2832); ctx.fillStyle = col; ctx.fill(); ctx.restore(); };
-      dirt(0.38, 1.2, 3.0, 1.5, 'rgba(164,144,100,.32)', 0.3); dirt(0.72, -1.2, 2.4, 1.2, 'rgba(62,56,36,.34)', -0.3);
-      if (dir === 0) {
-        const [nx2, ny2] = perp(hx, hy, kx, ky);
-        ctx.save(); ctx.translate(hx + (kx - hx) * 0.44 + nx2 * 3.9, hy + (ky - hy) * 0.44 + ny2 * 3.9); ctx.rotate(Math.atan2(ky - hy, kx - hx) - 0.06);
-        ctx.fillStyle = hi; ctx.strokeStyle = sh; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.rect(-2.6, -3.0, 5.2, 6.2); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(-2.6, -1.3); ctx.lineTo(2.6, -1.3); ctx.stroke();
-        ctx.restore();
-      } else sidePocket(hi, sh, 5.0, 6.4, 2.9, -1.5);
-      line(kx - 1.8, ky + 0.8, kx + 1.4, ky + 0.4, sh, 1.2);   // 膝部褶皱
-    }
+    // 裤脚收边 + 靴筒 + 鞋
     const [nx, ny] = perp(kx, ky, cx, cy);
-    line(cx - nx * 3.5, cy - ny * 3.5, cx + nx * 3.5, cy + ny * 3.5, far ? PANT_FAR_S : PANT_H, 2.1);   // 裤脚收边
-    bootShaft(cx, cy, 7.6, 6.9);
+    const cuffW = FEM ? 2.9 : 3.2;
+    line(cx - nx * cuffW, cy - ny * cuffW, cx + nx * cuffW, cy + ny * cuffW, far ? sh : hi, 1.9);
+    const shaftW0 = FEM ? 5.8 : 6.6, shaftW1 = FEM ? 5.2 : 5.9;
+    const scx = cx + (ax - cx) * 0.10, scy = cy + (ay - cy) * 0.10;
+    limb([[scx, scy], [ax, ay + 1.0]], [shaftW0, shaftW1], bootC, bootS, 1.08);
+    if (!far) {
+      line(scx + (ax - scx) * 0.22 + 1.9, scy + (ay - scy) * 0.22, ax + 1.6, ay - 0.8, bootH, 1.15);
+      // 靴筒系带
+      for (let k = 0; k < 3; k++) {
+        const t = 0.32 + k * 0.22;
+        line(scx + (ax - scx) * t - 1.5, scy + (ay - scy) * t, scx + (ax - scx) * t + 1.5, scy + (ay - scy) * t - 0.35, laceC, 0.9);
+      }
+      // 靴口折边
+      fold(scx - 1.6, scy - 0.4, scx, scy + 0.9, scx + 1.7, scy - 0.2, bootH, 1.0, 0.6);
+    }
     drawFoot(ax, ay, L, far);
   };
   legs.forEach(drawLeg);
 
-  // ================= 躯干组（髋为原点，随前倾旋转） =================
-  ctx.save();
-  ctx.translate(hipX, hipY);
-  const rot = lean * (dir === 0 ? 1 : 0.55);
-  ctx.rotate(rot);
-
-  // ---- 女：肩后的披发（在衣服后面） ----
-  if (FEM && dir === 1) {
-    const sw2 = swayH * 0.5;
-    ctx.save(); headXform();
-    ctx.beginPath();
-    ctx.moveTo(-RXH - 2.4, HCY - 2);
-    ctx.bezierCurveTo(-RXH - 4.6, HCY + 6, -RXH - 3.6, HCY + 14, -RXH - 4.6 + sw2, HCY + 20);
-    ctx.quadraticCurveTo(-RXH - 3.2 + sw2, HCY + 23.6, -RXH - 1.2 + sw2, HCY + 21.6);
-    ctx.quadraticCurveTo(-3, HCY + 23.8, sw2 * 0.6, HCY + 21.8);
-    ctx.quadraticCurveTo(3, HCY + 23.8, RXH + 1.2 + sw2, HCY + 21.6);
-    ctx.quadraticCurveTo(RXH + 3.2 + sw2, HCY + 23.6, RXH + 4.6 + sw2, HCY + 20);
-    ctx.bezierCurveTo(RXH + 3.6, HCY + 14, RXH + 4.6, HCY + 6, RXH + 2.4, HCY - 2);
-    ctx.bezierCurveTo(RXH + 2, HCY - 10, -RXH - 2, HCY - 10, -RXH - 2.4, HCY - 2);
-    ctx.closePath(); ink(HAIR, 1.15);
-    line(-RXH - 2.6, HCY + 6, -RXH - 2.8 + sw2, HCY + 18, HAIR_M, 1.6);
-    line(RXH + 2.6, HCY + 6, RXH + 2.8 + sw2, HCY + 18, HAIR_M, 1.6);
-    ctx.restore();
-  }
-
   // ---- 手臂目标点（躯干局部坐标） ----
+  const restArmX = (dx, side) => side ? (dx > 0 ? 1.8 : -2.4) : dx * (HPW + (FEM ? 0.45 : 0.55));
   const armTarget = (dx, mode, side) => {
     if (mode === 'punch') {
-      // 出拳 / 持械手击：收拳（蓄力）→ 打出 → 收招
-      const windP = side ? [-6.0, -11.5] : [dx * (SHX - 0.8), -10.0];
-      const restP = side ? [dx > 0 ? 0.4 : -1.6, dx > 0 ? -0.4 : 1.0] : [dx * (SHX + 0.8), FEM ? 2.0 : 1.0];
-      const extP = side ? [26.0, -22.5] : (dir === 1 ? [dx * (SHX - 2.8), 4.2] : [dx * (SHX - 2.0), -34.0]);
+      const windP = side ? [-3.2, -13.6] : [dx * (TW - 3.0), -10.8];
+      const restP = [restArmX(dx, side), 3.2];
+      const extP = side ? [26.5, -23.6] : (dir === 1 ? [dx * (TW - 2.8), -17.0] : [dx * (TW - 1.8), -36.0]);
       let tx, ty;
       if (stU < 0.24) {
         const k = easeOut3(stU / 0.24);
@@ -367,504 +373,810 @@ function drawPlayerAt(sx, sy, p, time) {
       return [tx, ty];
     }
     if (mode === 'guard') {
-      if (side) return [dx > 0 ? 8.2 : 1.5, dx > 0 ? -12.0 : -8.5];
-      return [dx * (SHX - 4.0), -11.5];
+      if (side) return [dx > 0 ? 6.4 : 0.4, dx > 0 ? -14.4 : -10.8];
+      return [dx * (TW - 2.6), -11.2];
     }
     if (mode === 'swing') {
       if (side) {
-        const ar = dx < 0 ? sw : -sw, bx = dx > 0 ? 0.4 : -2.0;
-        if (running) return [bx + ar * 12.4 + 1.4, -9.4 - Math.abs(ar) * 1.0];
-        return [bx + ar * 7.2 + 0.4, -1.6 - Math.abs(ar) * 1.4];
+        const ar = dx < 0 ? sw : -sw;
+        if (dx > 0) {
+          if (running) return [1.6 + ar * 12.8, 3.0 - Math.abs(ar) * 6.0 - 1.6];
+          return [1.8 + ar * 8.0, 3.0 - Math.abs(ar) * 2.6];
+        }
+        if (running) return [-2.4 + ar * 11.6, 2.2 - Math.abs(ar) * 5.4 - 1.2];
+        return [-2.4 + ar * 7.2, 2.2 - Math.abs(ar) * 2.2];
       }
       const ar = dx > 0 ? -sw : sw;
-      if (running) return [dx * (SHX + 3.2) + dx * ar * 0.8, -7.0 + ar * 5.8];
-      return [dx * (SHX + 0.8) + ar * 1.2, 0.8 + ar * 3.0];
+      const bx = restArmX(dx, false);
+      if (running) return [bx + dx * ar * 0.5, 3.2 + ar * 9.0 - 1.4];
+      return [bx + dx * ar * 0.3, 3.2 + ar * 4.6];
     }
     if (side) {
-      if (mode === 'up') return [dx * 1.4 + 2.4 + sinT * 1.0, -40.0 + sinT * 2.4];
-      if (mode === 'shake') return [8.6 + sinT * 0.6, -15.0 + sinT * 3.0];
-      if (mode === 'mouth') return [5.4, HCY + 6.4 + Math.sin(time * 24) * 1.0];
-      if (mode === 'reach') return [12.8, 4.4 - sinT * 2.2];
-      if (mode === 'fwd') return [13.4, -10.0 + sinT * 1.8];
-      return [dx > 0 ? 0.4 : -1.6, dx > 0 ? -0.4 : 1.0];
+      if (mode === 'up') return [dx * 1.2 + 2.2 + sinT * 1.0, -46.5 + sinT * 2.4];
+      if (mode === 'shake') return [8.4 + sinT * 0.6, -19.0 + sinT * 3.0];
+      if (mode === 'mouth') return [5.2, HCY + 7.4 + Math.sin(time * 24) * 1.0];
+      if (mode === 'reach') return [13.6, 5.2 - sinT * 2.2];
+      if (mode === 'fwd') return [13.8, -11.5 + sinT * 1.8];
+      return [restArmX(dx, true), 3.2];
     }
-    if (mode === 'up') return [dx * (SHX + 1.6), -41.0 + sinT * 2.8];
-    if (mode === 'shake') return [dx * 5.6, -16.0 + dx * sinT * 3.2];
-    if (mode === 'mouth') return [dx * 1.2, HCY + 7.0 + Math.sin(time * 24) * 1.0];
-    if (mode === 'reach') return [dx * 8.0, 5.0 - sinT * 2.0];
-    if (mode === 'fwd') return [dx * 7.8, -9.0 + sinT * 1.8];
-    return [dx * (SHX + 0.8), FEM ? 2.0 : 1.0];
+    if (mode === 'up') return [dx * (SHX + 1.2), -46.0 + sinT * 2.8];
+    if (mode === 'shake') return [dx * 5.2, -19.0 + dx * sinT * 3.0];
+    if (mode === 'mouth') return [dx * 1.2, HCY + 7.8 + Math.sin(time * 24) * 1.0];
+    if (mode === 'reach') return [dx * 7.4, 5.6 - sinT * 2.0];
+    if (mode === 'fwd') return [dx * 7.2, -10.4 + sinT * 1.8];
+    return [restArmX(dx, false), 3.2];
   };
-  // 手：填色盖住前臂末端的圆头，再只描「朝外的一半」轮廓 —— 手和手腕连成一体，不再是圆球
-  const handShape = (x, y, rx, ry, cS, rot) => {
-    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, 6.2832);
-    ctx.fillStyle = cS; ctx.fill();
-    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0.05, Math.PI - 0.05);
-    ctx.strokeStyle = OUTC; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.stroke();
+  // 手：手掌 + 并拢手指 + 拇指（不再是一个圆球）
+  const handShape = (x, y, rx, ry, cS, rot, far) => {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.2832); ctx.fillStyle = cS; ctx.fill();
+    ctx.strokeStyle = OUTC; ctx.lineWidth = 1.0; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0.12, Math.PI - 0.12); ctx.stroke();
+    // 手指并拢的指缝
+    ctx.strokeStyle = 'rgba(64,38,24,.55)'; ctx.lineWidth = 0.65;
+    for (const k of [-0.45, 0.0, 0.45]) {
+      ctx.beginPath(); ctx.moveTo(k * rx * 0.7, ry * 0.25); ctx.lineTo(k * rx * 0.8, ry * 0.95); ctx.stroke();
+    }
+    // 拇指
+    ctx.beginPath(); ctx.ellipse(-rx * 0.78, -ry * 0.15, rx * 0.42, ry * 0.36, -0.5, 0, 6.2832); ctx.fillStyle = cS; ctx.fill();
+    ctx.strokeStyle = OUTC; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.ellipse(-rx * 0.78, -ry * 0.15, rx * 0.42, ry * 0.36, -0.5, Math.PI * 0.6, Math.PI * 1.7); ctx.stroke();
+    ctx.restore();
   };
   const armDraw = (dx, mode, front) => {
     const side = dir === 0;
     const hand = armTarget(dx, mode, side);
-    const shx = side ? (dx > 0 ? SHX_N : SHX_F) : dx * (SHX - (FEM ? 1.4 : 1.0)), shy = SH_Y + (side ? 2.8 : (FEM ? 4.2 : 3.0));
+    const shx = side ? (dx > 0 ? (FEM ? -0.6 : 0.0) : SHX_F) : dx * (TW - (FEM ? 1.5 : 1.9)), shy = SH_Y + 4.2;
     const R = IK(shx, shy, hand[0], hand[1], L_UA, L_FA, side ? 1 : -dx);
     const cS = front ? SKIN : SKIN_FAR;
     const fl = Math.hypot(R.ax - R.kx, R.ay - R.ky) || 1, ux = (R.ax - R.kx) / fl, uy = (R.ay - R.ky) / fl;
-    const wx = R.kx + (R.ax - R.kx) * 0.78, wy = R.ky + (R.ay - R.ky) * 0.78;   // 手腕
+    const wx = R.kx + (R.ax - R.kx) * 0.80, wy = R.ky + (R.ay - R.ky) * 0.80;
     const fa = Math.atan2(uy, ux) - 1.5708;
-    // 正 / 背面朝镜头出拳时，近身透视让拳头变大，补足前伸的冲击感
-    const handScale = (mode === 'punch') ? (dir === 1 ? 1 + 0.72 * handExt : dir === -1 ? 1 + 0.28 * handExt : 1) : 1;
+    const handScale = (mode === 'punch') ? (dir === 1 ? 1 + 0.72 * handExt : dir === -1 ? 1 + 0.28 * handExt : 1.0) : 1;
     if (FEM) {
-      limb([[shx, shy], [R.kx, R.ky], [wx, wy]], [4.8, 4.3, 3.5], cS, front ? SKIN_S : null, 1.05, true);
-      // 手腕上的黑色缠带（参考图细节）
-      limb([[R.kx + (R.ax - R.kx) * 0.60, R.ky + (R.ay - R.ky) * 0.60], [R.kx + (R.ax - R.kx) * 0.85, R.ky + (R.ay - R.ky) * 0.85]], [5.2, 4.8], front ? '#24242e' : '#15151c', '#09090d', 0.9);
-      line(R.kx + (R.ax - R.kx) * 0.70 - 1.8, R.ky + (R.ay - R.ky) * 0.70, R.kx + (R.ax - R.kx) * 0.84 - 1.6, R.ky + (R.ay - R.ky) * 0.84, front ? '#5a5d76' : '#2c2c38', 1.0);
-      handShape(R.ax + ux * 1.0, R.ay + uy * 1.0, 1.9 * handScale, 3.0 * handScale, cS, fa);
+      // 裸露手臂：细长、三角肌处略宽
+      limb([[shx, shy], [R.kx, R.ky], [wx, wy]], [4.2, 3.7, 3.1], cS, front ? SKIN_S : 'rgba(120,72,46,.32)', 1.0, true);
+      // 手腕黑色缠带（参考图）
+      const t0 = 0.58, t1 = 0.86;
+      limb([[R.kx + (R.ax - R.kx) * t0, R.ky + (R.ay - R.ky) * t0], [R.kx + (R.ax - R.kx) * t1, R.ky + (R.ay - R.ky) * t1]], [4.7, 4.3], front ? '#23232d' : '#13131a', '#08080c', 0.85);
+      const lx = R.kx + (R.ax - R.kx) * 0.68, ly = R.ky + (R.ay - R.ky) * 0.68;
+      const [pnx, pny] = perp(R.kx, R.ky, R.ax, R.ay);
+      line(lx - pnx * 1.5 + ux * 0.8, ly - pny * 1.5 + uy * 0.8, lx + pnx * 1.5 + ux * 0.8, ly + pny * 1.5 + uy * 0.8, front ? '#5c6078' : '#2c2e3e', 0.85);
+      // 手指露出的半指手套腕边
+      line(R.ax - ux * 1.0 - pnx * 1.6, R.ay - uy * 1.0 - pny * 1.6, R.ax - ux * 1.0 + pnx * 1.6, R.ay - uy * 1.0 + pny * 1.6, '#0c0c12', 1.3);
+      handShape(R.ax + ux * 0.9, R.ay + uy * 0.9, 1.65 * handScale, 2.55 * handScale, cS, fa, !front);
     } else {
       const cSh = front ? SHIRT : SHIRT_S;
-      const tx = shx + (R.kx - shx) * 0.58, ty = shy + (R.ky - shy) * 0.58;
-      // 整条手臂一条轮廓（肘部没有接缝），再把卷起的袖子盖在上面
-      limb([[shx, shy], [R.kx, R.ky], [wx, wy]], [5.2, 4.6, 3.8], cS, front ? SKIN_S : null, 1.05);
-      handShape(R.ax + ux * 1.0, R.ay + uy * 1.0, 2.1 * handScale, 3.3 * handScale, cS, fa);
-      limb([[shx, shy], [tx, ty]], [6.4, 6.6], cSh, front ? SHIRT_S : null, 1.15, true);
-      const [nx, ny] = perp(shx, shy, tx, ty);
-      line(tx - nx * 2.7, ty - ny * 2.7, tx + nx * 2.7, ty + ny * 2.7, front ? SHIRT_H : SHIRT_D, 2.0);
+      const tx = shx + (R.kx - shx) * 0.72, ty = shy + (R.ky - shy) * 0.72;
+      // 整条手臂：手下垂时露出小臂肌肉线条
+      limb([[shx, shy], [R.kx, R.ky], [wx, wy]], [5.0, 4.5, 3.7], cS, front ? SKIN_S : 'rgba(120,72,46,.36)', 1.0, true);
+      handShape(R.ax + ux * 1.0, R.ay + uy * 1.0, 1.9 * handScale, 2.95 * handScale, cS, fa, !front);
+      // 卷起的旧衬衫袖子：肩到手肘，袖口用折叠圆角袖边收口（避免圆球感）
+      const mx = shx + (R.kx - shx) * 0.86, my = shy + (R.ky - shy) * 0.86;
+      limb([[shx, shy], [mx, my]], [5.35, 4.95], cSh, front ? SHIRT_S : 'rgba(40,36,48,.45)', 1.06, true);
+      const [nx, ny] = perp(shx, shy, mx, my);
+      const cx = shx + (R.kx - shx) * 0.87, cy = shy + (R.ky - shy) * 0.87;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.atan2(R.ky - shy, R.kx - shx));
+      ctx.beginPath(); ctx.roundRect(-1.45, -2.85, 2.9, 5.7, 0.95); ink(front ? SHIRT_H : SHIRT_S, 1.0);
+      ctx.strokeStyle = front ? SHIRT_S : '#2f2b3a'; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(-0.2, -2.1); ctx.lineTo(-0.85, 0); ctx.lineTo(-0.2, 2.1); ctx.stroke();
+      ctx.restore();
+      // 袖褶
+      fold(shx + (R.kx - shx) * 0.24, shy + (R.ky - shy) * 0.24 + 1.4, shx + (R.kx - shx) * 0.44, shy + (R.ky - shy) * 0.44, shx + (R.kx - shx) * 0.62, shy + (R.ky - shy) * 0.62, SHIRT_D, 0.9, 0.6);
+      fold(shx - nx * 2.4 + (R.kx - shx) * 0.16, shy - ny * 2.4 + (R.ky - shy) * 0.16, shx - nx * 1.2 + (R.kx - shx) * 0.34, shy - ny * 1.2 + (R.ky - shy) * 0.34, shx + (R.kx - shx) * 0.48 - nx * 2.6, shy + (R.ky - shy) * 0.48 - ny * 2.6, SHIRT_H, 0.95, 0.6);
+      // 袖口污渍
+      dab(cx + nx * 1.6, cy + ny * 1.6, 1.5, 0.8, 'rgba(186,170,148,.3)', 0.4);
     }
     return R;
   };
 
-  // 侧面：远侧手臂在躯干之后
+  // ================= 躯干组（髋为原点，随前倾旋转） =================
+  ctx.save();
+  ctx.translate(hipX, hipY);
+  const rot = lean * (dir === 0 ? 1 : 0.55);
+  ctx.rotate(rot);
+
+  // 侧面：远侧手臂在躯干之后（先画，被身体挡住）
   if (dir === 0) armDraw(-1, modeB, false);
 
-  // ================= 服装：躯干 =================
-  if (FEM) {
-    // ---------- 女：黑色高领无袖上衣 + 黑短裤 + 腰间系皮夹克 ----------
+  // 躯干轮廓函数（局部坐标；dir=1/ -1 用 TW / HW，dir=0 侧面朝右）
+  const topY = SH_Y + 1.8;          // 肩线上沿 ≈ -25.6
+  const waistY = -5.4;              // 腰线
+  const torsoPath = () => {
     ctx.beginPath();
     if (dir === 0) {
-      ctx.moveTo(-6.8, -4.8); ctx.lineTo(7.4, -4.8);
-      ctx.quadraticCurveTo(8.6, 0.0, 8.0, 4.2);
-      ctx.quadraticCurveTo(4.4, 6.2, 0.8, 4.4);
-      ctx.quadraticCurveTo(-3.4, 6.2, -7.2, 4.0);
-      ctx.quadraticCurveTo(-8.2, 0.0, -6.8, -4.8);
+      ctx.moveTo(-5.2, topY + 0.8);
+      ctx.quadraticCurveTo(-1.4, topY - 1.3, 3.0, topY + 0.2);
+      ctx.quadraticCurveTo(6.3, topY + 2.4, 7.2, -19.4);
+      ctx.quadraticCurveTo(7.9, -14.6, 6.0, -10.0);
+      ctx.quadraticCurveTo(5.3, -7.2, 5.8, waistY);
+      ctx.lineTo(-5.6, waistY);
+      ctx.quadraticCurveTo(-6.7, -12.5, -6.3, -17.5);
+      ctx.quadraticCurveTo(-6.0, -22.8, -5.2, topY + 0.8);
     } else {
-      ctx.moveTo(-HPW + 0.2, -4.8); ctx.lineTo(HPW - 0.2, -4.8);
-      ctx.quadraticCurveTo(HPW + 0.8, 0, HPW + 0.2, 4.6);
-      ctx.quadraticCurveTo(HIP_X + 2.6, 6.4, 1.0, 4.6); ctx.lineTo(0, 2.6); ctx.lineTo(-1.0, 4.6);
-      ctx.quadraticCurveTo(-HIP_X - 2.6, 6.4, -HPW - 0.2, 4.6);
-      ctx.quadraticCurveTo(-HPW - 0.8, 0, -HPW + 0.2, -4.8);
+      ctx.moveTo(-2.3, topY - 1.5);
+      ctx.quadraticCurveTo(-TW * 0.7, topY - 0.3, -TW, topY + 3.2);
+      ctx.quadraticCurveTo(-TW - 0.5, -18.5, -HW - 0.3, waistY);
+      ctx.lineTo(HW + 0.3, waistY);
+      ctx.quadraticCurveTo(TW + 0.5, -18.5, TW, topY + 3.2);
+      ctx.quadraticCurveTo(TW * 0.7, topY - 0.3, 2.3, topY - 1.5);
+      ctx.quadraticCurveTo(0, topY - 0.2, -2.3, topY - 1.5);
     }
-    ctx.closePath(); ink(SHORT, 1.15);
-    if (dir !== 0) line(0, -4.6, 0, 2.4, SHORT_S, 1.2);
-    // 上衣
+    ctx.closePath();
+  };
+  const hipPath = () => {
     ctx.beginPath();
     if (dir === 0) {
-      ctx.moveTo(-5.6, -22.6);
-      ctx.quadraticCurveTo(-1.0, -25.0, 3.6, -24.2);
-      ctx.quadraticCurveTo(7.6, -22.4, 8.6, -17.6);
-      ctx.quadraticCurveTo(8.8, -13.4, 6.4, -9.6);
-      ctx.quadraticCurveTo(6.2, -6.6, 7.0, -4.4);
-      ctx.lineTo(-6.2, -4.4);
-      ctx.quadraticCurveTo(-6.6, -10.0, -7.0, -15.0);
-      ctx.quadraticCurveTo(-7.4, -20.0, -5.6, -22.6);
+      ctx.moveTo(-4.8, -6.0); ctx.lineTo(5.5, -6.0);
+      ctx.quadraticCurveTo(6.2, -1.6, 4.8, 1.6);
+      ctx.quadraticCurveTo(2.0, 3.6, -0.4, 2.2);
+      ctx.quadraticCurveTo(-3.8, 3.4, -5.4, 1.8);
+      ctx.quadraticCurveTo(-6.2, -2.0, -4.8, -6.0);
     } else {
-      ctx.moveTo(-5.4, -23.8);
-      ctx.quadraticCurveTo(-TW + 0.4, -23.4, -TW + 0.2, -19.6);
-      ctx.quadraticCurveTo(-TW - 0.4, -13, -HW - 0.2, -4.4);
-      ctx.lineTo(HW + 0.2, -4.4);
-      ctx.quadraticCurveTo(TW + 0.4, -13, TW - 0.2, -19.6);
-      ctx.quadraticCurveTo(TW - 0.4, -23.4, 5.4, -23.8);
-      ctx.quadraticCurveTo(0, -22.6, -5.4, -23.8);
+      ctx.moveTo(-HPW - 0.2, -6.0); ctx.lineTo(HPW + 0.2, -6.0);
+      ctx.quadraticCurveTo(HPW + 0.7, -0.8, HPW - 0.4, 2.2);
+      ctx.quadraticCurveTo(HIP_X + 2.0, 3.7, 1.2, 2.4); ctx.lineTo(0, 1.1); ctx.lineTo(-1.2, 2.4);
+      ctx.quadraticCurveTo(-HIP_X - 2.0, 3.7, -HPW + 0.4, 2.2);
+      ctx.quadraticCurveTo(-HPW - 0.7, -0.8, -HPW - 0.2, -6.0);
     }
-    ctx.closePath(); ink(TOP, 1.15);
-    ctx.save(); ctx.clip();
-    ctx.fillStyle = TOP_S; ctx.beginPath();
-    if (dir === 0) { ctx.moveTo(2.6, -26); ctx.lineTo(11, -26); ctx.lineTo(11, -3); ctx.lineTo(2.0, -3); ctx.quadraticCurveTo(5.4, -12, 2.6, -26); }
-    else { ctx.moveTo(3.6, -26); ctx.lineTo(TW + 2, -26); ctx.lineTo(TW + 2, -3); ctx.lineTo(2.6, -3); ctx.quadraticCurveTo(6.0, -13, 3.6, -26); }
-    ctx.closePath(); ctx.fill();
-    if (dir !== -1) {
-      ctx.strokeStyle = TOP_H; ctx.lineWidth = 1.5;
-      if (dir === 1) { ctx.beginPath(); ctx.moveTo(-6.4, -20.6); ctx.quadraticCurveTo(-5.0, -14.4, -3.8, -7.4); ctx.stroke(); }
-      else { ctx.beginPath(); ctx.moveTo(-2.6, -19.6); ctx.quadraticCurveTo(-1.0, -14.0, -1.6, -8.0); ctx.stroke(); }
-    }
+    ctx.closePath();
+  };
+
+  // ---- 髋部 / 裤腰 / 皮带（男女共用基底，女在皮衣下） ----
+  const drawHips = (base, shade, hi) => {
+    hipPath(); ink(base, 1.08);
+    ctx.save(); hipPath(); ctx.clip();
+    const g = ctx.createLinearGradient(-HPW, 0, HPW, 0);
+    g.addColorStop(0, 'rgba(255,255,255,.08)'); g.addColorStop(0.55, 'rgba(0,0,0,0)'); g.addColorStop(1, shade);
+    ctx.globalAlpha = 0.85; ctx.fillStyle = g; ctx.fillRect(-HPW - 2, -7, HPW * 2 + 4, 12);
     ctx.restore();
-    if (dir !== -1) {
-      ctx.beginPath(); ctx.moveTo(-3.6, -23.2); ctx.quadraticCurveTo(0, -21.8, 3.6, -23.2); ctx.strokeStyle = TOP_H; ctx.lineWidth = 1.5; ctx.stroke();
-      if (dir === 1) {
-        ctx.beginPath(); ctx.moveTo(-5.6, -12.4); ctx.quadraticCurveTo(-3.4, -10.6, -1.0, -11.8); ctx.strokeStyle = 'rgba(96,100,126,.75)'; ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(5.6, -12.4); ctx.quadraticCurveTo(3.4, -10.6, 1.0, -11.8); ctx.stroke();
-      }
+    if (dir === 0) {
+      fold(-2.6, -3.4, -1.2, -1.0, -2.0, 1.4, shade, 1.0, 0.8);
+      line(1.2, -2.8, 2.6, 1.8, hi, 1.1);
+    } else {
+      line(0, -2.8, 0, 1.6, shade, 1.0);
+      fold(-3.6, -2.4, -2.6, -0.4, -3.4, 1.6, shade, 0.95, 0.7);
+      fold(3.6, -2.4, 2.6, -0.4, 3.4, 1.6, shade, 0.95, 0.7);
     }
-    // 腰间系着的皮夹克
-    {
-      const kx = dir === 0 ? 3.0 : 4.0;
+    // 皮带
+    const by = -6.6, bh = 2.3;
+    ctx.beginPath();
+    if (dir === 0) ctx.rect(-5.0, by, 10.7, bh); else ctx.rect(-HPW - 0.1, by, HPW * 2 + 0.2, bh);
+    ink(FEM ? '#15151b' : '#3a2a1e', 0.95);
+    // 皮带高光 / 扣
+    line(-HPW + 1.0, by + 0.5, HPW - 1.5, by + 0.5, FEM ? '#45485c' : '#6b5239', 0.75);
+    if (dir !== -1) {
+      const bx = dir === 0 ? 2.0 : 0.4, bw = dir === 0 ? 2.4 : 3.0;
+      ctx.beginPath(); ctx.roundRect(bx - bw / 2, by - 0.2, bw, bh + 0.4, 0.6); ink('#c7b17c', 0.85);
+      ctx.fillStyle = 'rgba(60,42,22,.55)'; ctx.fillRect(bx - bw * 0.22, by + 0.45, bw * 0.44, bh - 0.9);
+    }
+    // 裤袢
+    if (dir !== -1) {
+      const loops = dir === 0 ? [-3.4, 4.1] : [-HPW + 2.2, HPW - 2.2];
+      for (const lx of loops) { ctx.fillStyle = FEM ? '#2b2d3a' : '#5a4832'; ctx.fillRect(lx - 0.45, by - 0.35, 0.9, bh + 0.7); }
+    }
+  };
+
+  // ================= 女装：高领无袖上衣 + 系腰黑皮夹克 =================
+  if (FEM) {
+    drawHips(FPANT, FPANT_S, FPANT_H);
+
+    // 上衣主体（贴身剪裁：肩窄、胸线、收腰）
+    torsoPath(); ink(TOP, 1.1);
+    ctx.save(); torsoPath(); ctx.clip();
+    // 右侧暗部
+    let g = ctx.createLinearGradient(dir === 0 ? -7 : -TW, 0, dir === 0 ? 8 : TW, 0);
+    g.addColorStop(0, 'rgba(255,255,255,.1)'); g.addColorStop(0.42, 'rgba(0,0,0,0)'); g.addColorStop(1, TOP_S);
+    ctx.fillStyle = g; ctx.fillRect(-TW - 2, topY - 2, TW * 2 + 4, Math.abs(waistY - topY) + 4);
+    // 胸下 / 腰部结构暗面
+    ctx.fillStyle = 'rgba(7,7,12,.42)';
+    if (dir === 0) { ctx.beginPath(); ctx.moveTo(1.2, -20.2); ctx.quadraticCurveTo(4.6, -16.0, 2.8, -11.4); ctx.quadraticCurveTo(1.0, -13.0, 0.4, waistY); ctx.lineTo(-4.6, waistY); ctx.lineTo(-4.6, -20.0); ctx.closePath(); ctx.fill(); }
+    else { ctx.beginPath(); ctx.moveTo(dir === 1 ? 3.8 : -TW, -20.4); ctx.quadraticCurveTo(dir === 1 ? 5.6 : -5.6, -15, dir === 1 ? 3.4 : -3.4, -10.8); ctx.lineTo(dir === 1 ? 3.8 : -3.8, waistY); ctx.lineTo(TW + 1, waistY); ctx.lineTo(TW + 1, topY - 2); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    // 受光高光边（左侧）
+    if (dir === 0) { fold(-4.0, -23.0, -5.4, -16.0, -4.0, -8.0, TOP_H, 1.3, 0.85); fold(4.8, -19.6, 5.7, -14.0, 4.6, -9.0, 'rgba(120,124,155,.4)', 1.0, 0.7); }
+    else { const s = dir === 1 ? -1 : 1; fold(s * (TW - 1.2), -22.2, s * (TW - 1.6), -16.0, s * (HW + 0.4), -7.0, TOP_H, 1.25, 0.8); }
+    // 布料褶皱与胸线
+    if (dir === 1) {
+      fold(-4.6, -11.2, -2.6, -9.8, -0.5, -10.8, 'rgba(108,112,142,.62)', 1.05, 0.85);
+      fold(4.6, -11.2, 2.6, -9.8, 0.5, -10.8, 'rgba(108,112,142,.62)', 1.05, 0.85);
+      fold(-3.2, -8.8, -1.6, -7.6, -0.2, -8.4, SOFT, 0.9, 0.7);
+      fold(3.6, -7.6, 2.2, -6.4, 1.0, -6.8, 'rgba(92,96,122,.55)', 0.9, 0.65);
+      // 领口包边
+      ctx.beginPath(); ctx.moveTo(-3.3, -25.4); ctx.quadraticCurveTo(0, -24.6, 3.3, -25.4); ctx.strokeStyle = TOP_H; ctx.lineWidth = 1.15; ctx.stroke();
+    } else if (dir === 0) {
+      fold(-0.4, -24.0, 1.0, -19.0, 1.4, -13.0, 'rgba(100,104,134,.55)', 1.0, 0.75);
+      fold(2.8, -10.4, 4.2, -8.6, 4.6, -6.2, SOFT, 0.9, 0.7);
+    } else {
+      // 背面：肩胛骨之间一条中缝 + 腰部收褶
+      line(0, -24.4, 0, -7.0, 'rgba(92,96,122,.55)', 0.9);
+      fold(-4.2, -19.0, -2.2, -16.0, -3.8, -12.4, 'rgba(92,96,122,.42)', 0.9, 0.65);
+      fold(4.2, -19.0, 2.2, -16.0, 3.8, -12.4, 'rgba(92,96,122,.42)', 0.9, 0.65);
+    }
+    // 腰部露肤（短上衣与裤腰之间若隐若现的皮肤）
+    if (dir !== -1) {
       ctx.beginPath();
-      if (dir === -1) {
-        ctx.moveTo(-HW - 1.6, -6.0); ctx.lineTo(HW + 1.6, -6.0);
-        ctx.quadraticCurveTo(TW - 1.4, -1.0, HW + 2.2, 3.4 + swayCloth * 0.22);
-        ctx.quadraticCurveTo(4.0, 5.6, 1.0, 4.0); ctx.lineTo(-0.4, 1.4); ctx.lineTo(-1.8, 4.2 + swayCloth * 0.22);
-        ctx.quadraticCurveTo(-5.2, 5.6, -HW - 2.2, 3.4 + swayCloth * 0.22);
-        ctx.quadraticCurveTo(-TW + 1.4, -1.0, -HW - 1.6, -6.0);
+      if (dir === 0) { ctx.moveTo(-5.4, waistY - 0.2); ctx.lineTo(5.6, waistY - 0.2); ctx.lineTo(5.4, -4.2); ctx.quadraticCurveTo(0, -3.4, -5.4, -4.2); ctx.closePath(); }
+      else { ctx.moveTo(-HW, waistY - 0.2); ctx.lineTo(HW, waistY - 0.2); ctx.lineTo(HW + 0.2, -3.9); ctx.quadraticCurveTo(0, -3.1, -HW - 0.2, -3.9); ctx.closePath(); }
+      ink(SKIN, 0.85);
+      ctx.save(); ctx.clip(); ctx.fillStyle = SKIN_S; ctx.globalAlpha = 0.45; ctx.fillRect(dir === 0 ? 1.6 : 1.2, -6, 8, 4); ctx.restore();
+      fold(dir === 0 ? -2.6 : -2.0, -4.8, dir === 0 ? -1.4 : 0, -4.4, dir === 0 ? 2.4 : 2.0, -4.8, SKIN_S, 0.85, 0.7);
+    }
+    // 腰间系着的黑皮夹克：主体包裹 + 前/侧打结 + 两条垂下的袖子
+    {
+      const bandTop = -4.8, bandBot = 2.4;
+      ctx.beginPath();
+      if (dir === 0) {
+        ctx.moveTo(-5.6, bandTop); ctx.lineTo(6.0, bandTop);
+        ctx.quadraticCurveTo(7.1, -2.6, 6.2, bandBot);
+        ctx.quadraticCurveTo(2.2, bandBot + 2.2 + swayCloth * 0.25, -1.8, bandBot + 0.8);
+        ctx.quadraticCurveTo(-5.0, bandBot + 1.8, -6.0, -1.6);
+        ctx.closePath();
       } else {
-        ctx.moveTo(-HW - 1.6, -6.2);
-        ctx.quadraticCurveTo(-TW + 0.6, -2.4, -HW - 1.2, 0.6);
-        ctx.quadraticCurveTo(0, 2.2, HW + 1.2, 0.6);
-        ctx.quadraticCurveTo(TW - 1.0, -2.4, HW + 1.6, -6.2);
-        ctx.quadraticCurveTo(0, -4.8, -HW - 1.6, -6.2);
+        ctx.moveTo(-HPW - 0.8, bandTop); ctx.lineTo(HPW + 0.8, bandTop);
+        ctx.quadraticCurveTo(HPW + 1.6, -2.0, HPW + 0.4, bandBot + 0.4 + swayCloth * 0.16);
+        ctx.quadraticCurveTo(HPW * 0.45, bandBot + 2.4 + swayCloth * 0.3, 1.0, bandBot + 0.8);
+        ctx.lineTo(0, bandBot - 0.6); ctx.lineTo(-1.0, bandBot + 0.8);
+        ctx.quadraticCurveTo(-HPW * 0.45, bandBot + 2.4 - swayCloth * 0.3, -HPW - 0.4, bandBot + 0.4 - swayCloth * 0.16);
+        ctx.quadraticCurveTo(-HPW - 1.6, -2.0, -HPW - 0.8, bandTop);
       }
-      ctx.closePath(); ink(JKT, 1.15);
+      ctx.closePath(); ink(JKT, 1.12);
       ctx.save(); ctx.clip();
-      ctx.fillStyle = JKT_S; ctx.fillRect(2.4, -7, 12, 9);
-      ctx.strokeStyle = JKT_H; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(-HW + 0.6, -4.8); ctx.quadraticCurveTo(0, -3.4, HW - 0.4, -4.8); ctx.stroke();
-      ctx.restore();
+      g = ctx.createLinearGradient(-HPW, 0, HPW, 0);
+      g.addColorStop(0, 'rgba(255,255,255,.13)'); g.addColorStop(0.45, 'rgba(0,0,0,0)'); g.addColorStop(1, JKT_S);
+      ctx.fillStyle = g; ctx.fillRect(-HPW - 3, bandTop - 1, HPW * 2 + 6, 12);
+      // 皮面折痕 / 拉链
       if (dir !== -1) {
-        const s1 = Math.sin(ph * 2) * (moving ? 1.5 : 0.35), s2 = Math.sin(ph * 2 + 1.1) * (moving ? 1.7 : 0.45);
-        const tail = (x0, y0, x1, y1, x2, y2, w) => limb([[x0, y0], [x1, y1], [x2, y2]], [w, w * 0.92, w * 0.78], JKT, JKT_S, 1.05);
-        tail(kx + 0.8, -3.4, kx + 2.8 + s1, 1.0, kx + 1.0 + s1 * 1.2, 6.4 + Math.abs(s1) * 0.3, 4.4);
-        tail(kx - 1.4, -3.6, kx - 2.6 + s2, 0.6, kx - 1.8 + s2 * 1.2, 5.2 + Math.abs(s2) * 0.3, 4.0);
-        ctx.beginPath(); ctx.ellipse(kx, -4.0, 2.8, 2.4, 0, 0, 6.2832); ink(JKT, 1.05);
-        circ(kx - 0.6, -4.6, 0.9, JKT_H, null, 0);
+        fold(dir === 0 ? 2.8 : -HPW + 2.4, bandTop + 1.2, dir === 0 ? 4.2 : -2.6, -2.2, dir === 0 ? 3.6 : -HPW + 3.0, bandBot - 0.6, JKT_H, 1.05, 0.6);
+        fold(dir === 0 ? -2.8 : HPW - 2.6, bandTop + 1.0, dir === 0 ? -3.8 : 2.6, -1.6, dir === 0 ? -3.0 : HPW - 3.2, bandBot - 0.4, JKT_M, 1.0, 0.65);
+        stitch(dir === 0 ? -4.4 : -HPW + 1.2, bandTop + 1.8, dir === 0 ? -4.8 : -HPW + 1.8, bandBot - 0.6, JKT_H, 0.7, [1.2, 1.4]);
+      } else {
+        fold(-3.2, bandTop + 1.1, -1.0, -1.4, -3.6, bandBot - 0.2, JKT_H, 1.05, 0.55);
+        fold(3.2, bandTop + 1.1, 1.0, -1.4, 3.6, bandBot - 0.2, JKT_H, 1.05, 0.45);
+        line(0, bandTop + 0.8, 0, bandBot - 0.4, JKT_S, 1.2);
+      }
+      ctx.restore();
+      // 打结处 + 两条垂下的袖子
+      const knotX = dir === 0 ? 4.2 : (dir === 1 ? 0.2 : 0.0), knotY = -2.8;
+      if (dir !== -1) {
+        const s1 = Math.sin(ph * 2 + 0.2) * (moving ? 1.3 : 0.3), s2 = Math.sin(ph * 2 + 1.2) * (moving ? 1.5 : 0.35);
+        const tail = (x0, y0, x1, y1, x2, y2, w) => limb([[x0, y0], [x1, y1], [x2, y2]], [w, w * 0.95, w * 0.82], JKT, JKT_S, 1.05);
+        tail(knotX + 0.6, knotY + 0.4, knotX + 2.4 + s1 * 0.7, knotY + 5.6, knotX + 1.6 + s1, knotY + 10.6 + Math.abs(s1) * 0.3, 3.9);
+        tail(knotX - 1.2, knotY + 0.4, knotX - 2.2 + s2 * 0.7, knotY + 5.0, knotX - 1.8 + s2, knotY + 9.4 + Math.abs(s2) * 0.3, 3.6);
+        // 袖口拉链 / 高光
+        fold(knotX + 1.2, knotY + 3.2, knotX + 2.4 + s1 * 0.5, knotY + 6.4, knotX + 1.8 + s1, knotY + 9.6, JKT_H, 0.95, 0.55);
+        fold(knotX - 1.6, knotY + 3.0, knotX - 2.2 + s2 * 0.5, knotY + 5.8, knotX - 1.8 + s2, knotY + 8.6, JKT_M, 0.9, 0.55);
+        ctx.beginPath(); ctx.ellipse(knotX, knotY, 2.7, 2.3, 0.1, 0, 6.2832); ink(JKT, 1.05);
+        fold(knotX - 1.1, knotY - 0.8, knotX, knotY + 0.2, knotX + 1.2, knotY - 0.4, JKT_H, 1.0, 0.75);
+        circ(knotX - 0.7, knotY - 0.9, 0.75, JKT_H, null, 0);
+      } else {
+        // 背面：皮衣在腰后打结的下摆与两侧垂袖
+        const s1 = Math.sin(ph * 2 + 0.2) * (moving ? 1.2 : 0.3);
+        limb([[4.6, -5.0], [6.3 + s1 * 0.6, 0.2], [5.6 + s1, 5.6]], [3.6, 3.5, 3.0], JKT, JKT_S, 1.0);
+        limb([[-4.6, -5.0], [-6.3 - s1 * 0.6, 0.0], [-5.6 - s1, 5.2]], [3.6, 3.5, 3.0], JKT, JKT_S, 1.0);
+        fold(4.7, -2.8, 6.0 + s1 * 0.4, 0.8, 5.6 + s1 * 0.8, 4.6, JKT_M, 0.9, 0.6);
+        fold(-4.7, -2.8, -6.0 - s1 * 0.4, 0.8, -5.6 - s1 * 0.8, 4.6, JKT_M, 0.9, 0.6);
+        ctx.beginPath(); ctx.ellipse(0, -4.6, 3.1, 2.5, 0, 0, 6.2832); ink(JKT, 1.05);
+        fold(-1.3, -5.4, 0, -4.3, 1.4, -5.0, JKT_H, 1.0, 0.65);
       }
     }
   } else {
-    // ---------- 男：白背心 + 敞开的灰蓝旧衬衫（袖子卷起） ----------
-    ctx.beginPath();
-    ctx.moveTo(-HPW + 0.4, -5.0); ctx.lineTo(HPW - 0.4, -5.0);
-    ctx.quadraticCurveTo(HPW + 0.4, -0.6, HPW - 0.6, 2.4);
-    ctx.quadraticCurveTo(0, 4.0, -HPW + 0.6, 2.4);
-    ctx.quadraticCurveTo(-HPW - 0.4, -0.6, -HPW + 0.4, -5.0);
-    ctx.closePath(); ink(PANT_S, 1.1);
+    // ================= 男装：工装裤髋部 + 米白背心 + 敞开的旧灰蓝衬衫 =================
+    drawHips(PANT, PANT_S, PANT_H);
+
+    // 1) 衬衫整体（领口到腰下一点，后摆略长、下摆有破边）
     ctx.beginPath();
     if (dir === 0) {
-      ctx.moveTo(-6.4, -22.0);
-      ctx.quadraticCurveTo(-3.0, -25.2, 2.4, -24.8);
-      ctx.quadraticCurveTo(7.4, -23.6, 9.0, -18.6);
-      ctx.quadraticCurveTo(9.8, -11.0, 7.8, -2.6);
-      ctx.lineTo(7.0, 0.6); ctx.lineTo(5.0, -1.6); ctx.lineTo(3.0, 0.8); ctx.lineTo(1.0, -1.6); ctx.lineTo(-1.0, 0.6); ctx.lineTo(-3.0, -1.6); ctx.lineTo(-5.0, 0.6); ctx.lineTo(-6.8, -2.6);
-      ctx.quadraticCurveTo(-7.8, -12.0, -6.4, -22.0);
+      ctx.moveTo(-5.6, topY + 0.9);
+      ctx.quadraticCurveTo(-1.4, topY - 1.4, 3.2, topY + 0.1);
+      ctx.quadraticCurveTo(6.6, topY + 2.2, 7.4, -19.4);
+      ctx.quadraticCurveTo(8.1, -14.4, 6.2, -9.6);
+      ctx.quadraticCurveTo(5.8, -6.6, 6.4, -2.6);
+      ctx.lineTo(4.2, -1.4); ctx.lineTo(1.2, -2.8); ctx.lineTo(-1.6, -1.2); ctx.lineTo(-4.4, -2.4); ctx.lineTo(-6.0, -1.6);
+      ctx.quadraticCurveTo(-6.9, -10.0, -6.5, -16.0);
+      ctx.quadraticCurveTo(-6.1, -22.0, -5.6, topY + 0.9);
     } else {
-      ctx.moveTo(-TW + 0.6, -20.2);
-      ctx.quadraticCurveTo(-TW + 2.0, -23.6, -4.4, -24.8);
-      ctx.lineTo(4.4, -24.8);
-      ctx.quadraticCurveTo(TW - 2.0, -23.6, TW - 0.6, -20.2);
-      ctx.quadraticCurveTo(TW + 0.8, -12.0, HW + 0.8, -2.4);
-      ctx.lineTo(HW - 0.6, 0.6); ctx.lineTo(HW - 2.8, -1.6); ctx.lineTo(2.2, 0.8); ctx.lineTo(0.6, -1.4); ctx.lineTo(-1.4, 0.8); ctx.lineTo(-3.0, -1.6); ctx.lineTo(-HW + 1.0, 0.6);
-      ctx.lineTo(-HW - 0.8, -2.4);
-      ctx.quadraticCurveTo(-TW - 0.8, -12.0, -TW + 0.6, -20.2);
+      ctx.moveTo(-2.4, topY - 1.6);
+      ctx.quadraticCurveTo(-TW * 0.7, topY - 0.4, -TW, topY + 3.2);
+      ctx.quadraticCurveTo(-TW - 0.6, -18.4, -HW - 0.6, -2.2);
+      ctx.lineTo(-HW + 0.4, -0.8); ctx.lineTo(-HW + 2.8, -2.2); ctx.lineTo(-2.6, -0.9); ctx.lineTo(-0.8, -2.4); ctx.lineTo(1.0, -0.9); ctx.lineTo(3.0, -2.2); ctx.lineTo(HW - 0.6, -0.8); ctx.lineTo(HW + 0.6, -2.2);
+      ctx.quadraticCurveTo(TW + 0.6, -18.4, TW, topY + 3.2);
+      ctx.quadraticCurveTo(TW * 0.7, topY - 0.4, 2.4, topY - 1.6);
+      ctx.quadraticCurveTo(0, topY - 0.3, -2.4, topY - 1.6);
     }
-    ctx.closePath(); ink(SHIRT, 1.15);
+    ctx.closePath(); ink(SHIRT, 1.12);
+    // 衬衫大面明暗（左亮右暗）+ 布料褶皱
     ctx.save(); ctx.clip();
-    ctx.fillStyle = SHIRT_S; ctx.beginPath();
-    if (dir === 0) { ctx.moveTo(0.6, -27); ctx.lineTo(12, -27); ctx.lineTo(12, 3); ctx.lineTo(-0.6, 3); ctx.quadraticCurveTo(3.4, -12, 0.6, -27); }
-    else { ctx.moveTo(3.4, -27); ctx.lineTo(TW + 2, -27); ctx.lineTo(TW + 2, 3); ctx.lineTo(2.4, 3); ctx.quadraticCurveTo(6.0, -12, 3.4, -27); }
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(214,226,244,.38)'; ctx.beginPath();
-    if (dir === 0) { ctx.moveTo(-6.6, -22); ctx.lineTo(-3.6, -23); ctx.quadraticCurveTo(-5.0, -12, -4.0, -2); ctx.lineTo(-7.4, -2); ctx.closePath(); }
-    else { ctx.moveTo(-TW, -21); ctx.lineTo(-TW + 3.0, -22); ctx.quadraticCurveTo(-TW + 2.6, -11, -HW + 2.4, -2); ctx.lineTo(-HW - 1, -2); ctx.closePath(); }
-    ctx.fill();
+    g = ctx.createLinearGradient(dir === 0 ? -7 : -TW, 0, dir === 0 ? 8 : TW, 0);
+    g.addColorStop(0, 'rgba(255,255,255,.14)'); g.addColorStop(0.4, 'rgba(0,0,0,0)'); g.addColorStop(1, SHIRT_S);
+    ctx.fillStyle = g; ctx.fillRect(-TW - 3, topY - 3, TW * 2 + 6, Math.abs(waistY - topY) + 12);
+    // 旧污渍 / 磨白
+    dab(dir === 0 ? 0.6 : -TW + 2.6, -9.2, 2.5, 1.6, 'rgba(196,180,158,.22)', 0.3);
+    dab(dir === 0 ? -3.6 : -TW + 2.2, -16.8, 2.2, 1.3, 'rgba(72,64,72,.25)', -0.4);
+    dab(dir === 0 ? 1.6 : TW - 2.2, -5.4, 2.6, 1.4, 'rgba(190,172,146,.2)', 0.2);
     ctx.restore();
 
-    if (dir === 1) {
+    // 2) 背面：完整衬衫 + 后过肩 / 中褶 / 后领
+    if (dir === -1) {
+      fold(-TW + 1.0, -21.8, 0, -20.4, TW - 1.0, -21.8, SHIRT_D, 1.15, 0.7);
+      line(-TW + 1.4, -21.2, TW - 1.4, -21.2, 'rgba(184,186,204,.32)', 0.8);
+      // 后背箱褶
+      ctx.beginPath(); ctx.moveTo(-1.4, -20.8); ctx.lineTo(-2.0, -1.8); ctx.lineTo(0, -0.8); ctx.lineTo(2.0, -1.8); ctx.lineTo(1.4, -20.8); ctx.closePath(); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fill();
+      line(0, -20.6, 0, -1.0, SHIRT_D, 1.0);
+      fold(-TW + 1.6, -16.2, -3.4, -13.6, -TW + 2.8, -8.2, SHIRT_D, 1.0, 0.62);
+      fold(TW - 1.8, -15.8, 3.8, -12.8, TW - 2.6, -7.8, SHIRT_D, 1.0, 0.62);
+      fold(-4.8, -7.8, -2.0, -6.0, -4.2, -3.6, SHIRT_D, 0.95, 0.55);
+      fold(4.4, -7.4, 2.0, -5.6, 4.0, -3.2, SHIRT_D, 0.95, 0.55);
+      // 后领
+      ctx.beginPath(); ctx.moveTo(-3.0, topY - 1.0); ctx.quadraticCurveTo(0, topY - 2.4, 3.0, topY - 1.0); ctx.lineTo(2.7, topY + 1.0); ctx.quadraticCurveTo(0, topY - 0.2, -2.7, topY + 1.0); ctx.closePath(); ink(SHIRT_H, 0.95);
+    } else if (dir === 1) {
+      // 3) 正面：敞开衬衫露出背心
+      // 背心主体
       ctx.beginPath();
-      ctx.moveTo(-4.6, -24.6); ctx.quadraticCurveTo(-3.4, -13, -3.0, -2.6); ctx.lineTo(3.0, -2.6); ctx.quadraticCurveTo(3.4, -13, 4.6, -24.6);
-      ctx.closePath(); ink(TANK, 0.9);
-      ctx.fillStyle = TANK_S; ctx.beginPath(); ctx.moveTo(1.2, -18); ctx.quadraticCurveTo(2.2, -10, 2.0, -3); ctx.lineTo(2.9, -3); ctx.quadraticCurveTo(3.3, -13, 4.2, -24); ctx.lineTo(2.6, -24); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(-4.4, -24.7); ctx.lineTo(0, -17.6); ctx.lineTo(4.4, -24.7); ctx.closePath(); ink(SKIN, 0.9);
-      line(-2.6, -22.6, -0.9, -21.9, 'rgba(176,108,70,.5)', 1.2); line(2.6, -22.6, 0.9, -21.9, 'rgba(176,108,70,.5)', 1.2);
-      line(0.2, -21.2, 0.3, -19.2, 'rgba(176,108,70,.45)', 1.1);
-      for (const s of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(s * 6.0, -24.6); ctx.lineTo(s * 4.3, -24.2); ctx.lineTo(s * 4.9, -19.6); ctx.lineTo(s * 7.4, -21.6);
-        ctx.closePath(); ctx.fillStyle = s > 0 ? SHIRT_H : '#93a8c9'; ctx.fill();
-        ctx.strokeStyle = SHIRT_D; ctx.lineWidth = 0.9; ctx.stroke();
-      }
-      line(-8.0, -8.6, -4.8, -9.8, SHIRT_D, 1.3); line(-8.4, -14.2, -5.4, -15.0, SHIRT_D, 1.2);
-      line(6.0, -12.6, 9.0, -12.0, SHIRT_D, 1.2); line(6.4, -8.2, 8.8, -8.8, SHIRT_D, 1.2);
-      ctx.save(); ctx.translate(-7.2, -15.4); ctx.rotate(-0.04);
-      ctx.fillStyle = SHIRT_H; ctx.strokeStyle = SHIRT_D; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.rect(-2.2, -2.2, 4.6, 4.6); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-2.2, -2.2); ctx.lineTo(0, 0.1); ctx.lineTo(2.4, -2.2); ctx.stroke();
+      ctx.moveTo(-4.3, topY - 0.4);
+      ctx.quadraticCurveTo(-2.4, topY + 0.8, -1.9, -22.2);
+      ctx.quadraticCurveTo(0, -20.6, 1.9, -22.2);
+      ctx.quadraticCurveTo(2.4, topY + 0.8, 4.3, topY - 0.4);
+      ctx.quadraticCurveTo(4.8, -16.0, 4.0, -10.0);
+      ctx.quadraticCurveTo(3.8, -7.0, 4.4, waistY);
+      ctx.lineTo(-4.4, waistY);
+      ctx.quadraticCurveTo(-3.8, -7.0, -4.0, -10.0);
+      ctx.quadraticCurveTo(-4.8, -16.0, -4.3, topY - 0.4);
+      ctx.closePath(); ink(TANK, 0.95);
+      ctx.save(); ctx.clip();
+      // 背心明暗 + 汗渍 / 污渍 + 褶皱
+      g = ctx.createLinearGradient(-4.4, 0, 4.6, 0);
+      g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(0.45, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(124,108,84,.32)');
+      ctx.fillStyle = g; ctx.fillRect(-5, topY - 1, 10, 24);
+      dab(1.8, -14.6, 1.8, 2.4, 'rgba(126,110,86,.24)', 0.2);
+      dab(-1.6, -8.2, 2.2, 1.3, 'rgba(126,110,86,.2)', -0.2);
       ctx.restore();
-    } else if (dir === 0) {
-      ctx.beginPath();
-      ctx.moveTo(4.6, -24.4); ctx.quadraticCurveTo(8.2, -22.8, 9.4, -18.0); ctx.quadraticCurveTo(10.0, -11.0, 8.0, -2.6);
-      ctx.lineTo(5.6, -2.6); ctx.quadraticCurveTo(6.4, -11.0, 5.8, -17.0); ctx.quadraticCurveTo(5.4, -21.0, 4.6, -24.4);
-      ctx.closePath(); ink(TANK, 0.9);
-      poly([[4.4, -24.7], [8.0, -23.2], [9.6, -19.6], [7.6, -17.8], [5.6, -19.4]], SKIN, OUTC, 0.9);
-      ctx.beginPath();
-      ctx.moveTo(4.2, -24.8); ctx.lineTo(6.8, -24.0); ctx.lineTo(8.0, -21.4); ctx.lineTo(5.6, -20.2); ctx.lineTo(4.2, -22.0);
-      ctx.closePath(); ctx.fillStyle = SHIRT_H; ctx.fill(); ctx.strokeStyle = SHIRT_D; ctx.lineWidth = 0.9; ctx.stroke();
-      line(-5.6, -8.6, -1.4, -10.0, SHIRT_D, 1.3); line(-6.6, -14.0, -3.0, -15.0, SHIRT_D, 1.2);
-      ctx.save(); ctx.translate(0.6, -15.0); ctx.rotate(0.04);
-      ctx.fillStyle = SHIRT_H; ctx.strokeStyle = SHIRT_D; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.rect(-2.4, -2.2, 4.8, 4.6); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-2.4, -2.2); ctx.lineTo(0, 0.1); ctx.lineTo(2.4, -2.2); ctx.stroke();
+      fold(-2.7, -17.6, -1.2, -16.2, -0.6, -14.8, 'rgba(150,128,96,.5)', 0.9, 0.7);
+      fold(2.6, -16.8, 1.4, -15.0, 0.8, -13.4, 'rgba(150,128,96,.5)', 0.9, 0.7);
+      fold(-2.0, -7.8, -0.6, -6.4, -2.2, -4.8, 'rgba(136,116,86,.5)', 0.9, 0.7);
+      fold(1.6, -24.4, 0.8, -23.0, 0.2, -22.0, TANK_D, 0.8, 0.65);
+      // 锁骨 / 胸口皮肤
+      ctx.beginPath(); ctx.moveTo(-3.1, topY - 0.6); ctx.quadraticCurveTo(0, topY + 1.6, 3.1, topY - 0.6); ctx.lineTo(2.4, -22.0); ctx.quadraticCurveTo(0, -20.4, -2.4, -22.0); ctx.closePath(); ink(SKIN, 0.85);
+      fold(-2.8, topY + 0.4, -1.8, topY + 1.0, -0.8, topY + 1.4, 'rgba(160,98,62,.5)', 0.8, 0.75);
+      fold(2.8, topY + 0.4, 1.8, topY + 1.0, 0.8, topY + 1.4, 'rgba(160,98,62,.5)', 0.8, 0.75);
+      // 衬衫领子 / 两片前襟边缘 / 扣眼 / 胸袋 / 泥渍
+      // 左前襟（画面左）
+      ctx.beginPath(); ctx.moveTo(-2.6, topY - 1.4); ctx.quadraticCurveTo(-4.6, topY - 1.8, -TW + 0.6, topY + 2.4); ctx.lineTo(-TW + 1.2, topY + 4.6); ctx.quadraticCurveTo(-5.6, topY + 1.8, -3.4, topY + 0.8); ctx.closePath(); ink(SHIRT_H, 0.95);
+      fold(-5.2, topY + 1.4, -4.0, topY - 0.2, -2.8, topY - 0.6, SHIRT_H, 0.9, 0.8);
+      // 右前襟（画面右）
+      ctx.beginPath(); ctx.moveTo(2.6, topY - 1.4); ctx.quadraticCurveTo(4.6, topY - 1.8, TW - 0.6, topY + 2.4); ctx.lineTo(TW - 1.2, topY + 4.6); ctx.quadraticCurveTo(5.6, topY + 1.8, 3.4, topY + 0.8); ctx.closePath(); ink(SHIRT, 0.95);
+      fold(5.2, topY + 1.4, 4.0, topY - 0.2, 2.8, topY - 0.6, SHIRT_H, 0.9, 0.7);
+      // 前襟边条（从领口到裤腰）
+      fold(-4.5, -22.8, -4.9, -14.0, -4.2, -5.4, SHIRT_D, 1.05, 0.75);
+      fold(4.5, -22.8, 4.9, -14.0, 4.2, -5.4, SHIRT_D, 1.05, 0.75);
+      stitch(-4.9, -22.2, -4.6, -5.8, 'rgba(214,216,232,.4)', 0.65, [1.2, 1.5]);
+      stitch(4.9, -22.2, 4.6, -5.8, 'rgba(214,216,232,.4)', 0.65, [1.2, 1.5]);
+      // 扣子（画面左襟）
+      for (let k = 0; k < 5; k++) circ(-4.85 - k * 0.04, -21.6 + k * 3.5, 0.52, SHIRT_D, null, 0);
+      // 胸袋（他的左胸 = 画面右）
+      ctx.save(); ctx.translate(5.5, -18.3); ctx.rotate(0.025);
+      ctx.fillStyle = SHIRT; ctx.strokeStyle = SHIRT_D; ctx.lineWidth = 0.95; ctx.beginPath(); ctx.rect(-2.0, -2.1, 4.0, 4.4); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-2.0, -2.1); ctx.lineTo(0, -0.3); ctx.lineTo(2.0, -2.1); ctx.stroke();
+      ctx.fillStyle = SHIRT_H; ctx.beginPath(); ctx.moveTo(-2.0, -2.1); ctx.lineTo(0, -0.3); ctx.lineTo(2.0, -2.1); ctx.lineTo(1.5, -2.6); ctx.lineTo(-1.5, -2.6); ctx.closePath(); ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1;
+      circ(0, -0.7, 0.45, SHIRT_D, null, 0);
       ctx.restore();
+      // 衬衫下摆 / 腰侧褶皱 / 泥渍
+      fold(-TW + 1.4, -15.4, -5.8, -12.4, -TW + 1.9, -7.4, SHIRT_D, 0.95, 0.65);
+      fold(TW - 1.4, -13.4, 5.8, -10.4, TW - 2.0, -6.4, SHIRT_D, 0.95, 0.65);
+      fold(-5.8, -8.2, -4.2, -6.4, -5.6, -4.2, SHIRT_D, 0.9, 0.55);
+      dab(5.8, -8.2, 2.0, 1.2, 'rgba(176,158,136,.28)', 0.25);
+      dab(-6.6, -6.6, 1.8, 1.0, 'rgba(70,60,68,.3)', -0.2);
     } else {
-      ctx.beginPath(); ctx.moveTo(-6.6, -18.8); ctx.quadraticCurveTo(0, -16.8, 6.6, -18.8); ctx.strokeStyle = SHIRT_D; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0.2, -19.4); ctx.quadraticCurveTo(1.0, -12.0, 0, -4.0); ctx.stroke();
-      line(-7.4, -9.4, -3.4, -10.4, SHIRT_D, 1.3); line(4.0, -8.4, 7.6, -9.8, SHIRT_D, 1.3);
+      // 侧面：敞开衬衫，前方露出背心 + 锁骨
+      ctx.beginPath();
+      ctx.moveTo(3.0, topY + 0.2);
+      ctx.quadraticCurveTo(6.4, topY + 2.2, 7.3, -19.4);
+      ctx.quadraticCurveTo(7.8, -14.8, 6.2, -10.2);
+      ctx.quadraticCurveTo(5.8, -7.6, 6.3, -5.2);
+      ctx.lineTo(2.6, -4.8);
+      ctx.quadraticCurveTo(4.0, -11.0, 4.4, -17.0);
+      ctx.quadraticCurveTo(4.8, -22.0, 3.0, topY + 0.2);
+      ctx.closePath(); ink(TANK, 0.9);
+      ctx.save(); ctx.clip();
+      ctx.fillStyle = 'rgba(126,110,86,.24)'; ctx.beginPath(); ctx.moveTo(4.6, -15.0); ctx.quadraticCurveTo(6.6, -12.0, 5.4, -8.0); ctx.lineTo(3.0, -8.0); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      // 胸前皮肤 / 锁骨
+      ctx.beginPath(); ctx.moveTo(2.6, topY + 0.4); ctx.quadraticCurveTo(5.2, topY + 1.6, 6.0, topY + 4.2); ctx.quadraticCurveTo(5.0, -21.8, 3.2, -22.6); ctx.closePath(); ink(SKIN, 0.85);
+      fold(2.2, topY + 1.2, 3.4, topY + 2.2, 4.8, topY + 2.2, 'rgba(160,98,62,.5)', 0.8, 0.75);
+      // 前襟边 / 领子 / 纽扣 / 污渍 / 侧口袋
+      fold(2.9, -24.8, 3.8, -15.8, 2.8, -5.8, SHIRT_D, 1.0, 0.8);
+      stitch(3.5, -23.6, 3.0, -6.4, 'rgba(214,216,232,.4)', 0.65, [1.2, 1.5]);
+      for (let k = 0; k < 4; k++) circ(3.2 - k * 0.14, -21.4 + k * 4.0, 0.5, SHIRT_D, null, 0);
+      ctx.beginPath(); ctx.moveTo(1.8, topY - 0.6); ctx.quadraticCurveTo(4.0, topY - 1.0, 5.8, topY + 1.6); ctx.lineTo(5.0, topY + 3.4); ctx.quadraticCurveTo(3.8, topY + 1.2, 1.8, topY + 1.0); ctx.closePath(); ink(SHIRT_H, 0.95);
+      // 侧面胸袋
+      ctx.save(); ctx.translate(0.2, -18.4); ctx.rotate(-0.03);
+      ctx.fillStyle = SHIRT; ctx.strokeStyle = SHIRT_D; ctx.lineWidth = 0.95; ctx.beginPath(); ctx.rect(-2.0, -2.0, 4.0, 4.2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-2.0, -2.0); ctx.lineTo(0, -0.2); ctx.lineTo(2.0, -2.0); ctx.stroke(); ctx.restore();
+      fold(-TW + 1.0, -17.2, -4.4, -14.0, -TW + 1.8, -9.8, SHIRT_D, 1.0, 0.65);
+      fold(-4.8, -8.4, -3.4, -6.4, -4.4, -4.0, SHIRT_D, 0.9, 0.55);
+      dab(-1.2, -12.2, 2.2, 1.4, 'rgba(70,60,68,.28)', -0.3);
+      dab(-5.0, -7.0, 1.8, 1.0, 'rgba(188,170,146,.24)', 0.2);
     }
   }
 
-  // ---- 脖子 ----
-  limb([[0.2, SH_Y + 1.6], [0.2, SH_Y - 3.4]], [FEM ? 4.6 : 5.6, FEM ? 4.2 : 5.0], SKIN, null, 1.0);
+  // ---- 脖子（手绘梯形，不用圆头肢体，避免颈根出现环状描边） ----
+  ctx.beginPath();
   if (FEM) {
+    ctx.moveTo(-1.9, SH_Y - 2.8); ctx.lineTo(2.2, SH_Y - 2.8);
+    ctx.lineTo(2.4, SH_Y + 2.6); ctx.quadraticCurveTo(0.2, SH_Y + 3.4, -2.0, SH_Y + 2.6);
+  } else {
+    ctx.moveTo(-2.1, SH_Y - 2.8); ctx.lineTo(2.5, SH_Y - 2.8);
+    ctx.lineTo(2.7, SH_Y + 2.4); ctx.quadraticCurveTo(0.2, SH_Y + 3.6, -2.3, SH_Y + 2.4);
+  }
+  ctx.closePath(); ink(SKIN, 0.8);
+  ctx.save(); ctx.clip();
+  ctx.fillStyle = FEM ? 'rgba(215,150,112,.55)' : 'rgba(176,118,74,.55)';
+  ctx.beginPath(); ctx.moveTo(0.4, SH_Y - 3.2); ctx.lineTo(3.4, SH_Y - 3.2); ctx.lineTo(3.4, SH_Y + 3.8); ctx.lineTo(0.8, SH_Y + 3.8); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  if (FEM) {
+    // 黑色高领（包住颈根，上缘收进下巴下方）
     ctx.beginPath();
-    ctx.moveTo(-2.7, SH_Y - 1.5); ctx.quadraticCurveTo(0.2, SH_Y - 0.6, 2.9, SH_Y - 1.5);
-    ctx.lineTo(3.3, SH_Y + 1.9); ctx.quadraticCurveTo(0.2, SH_Y + 2.9, -3.1, SH_Y + 1.9);
-    ctx.closePath(); ink(TOP, 1.0);
-    ctx.beginPath(); ctx.moveTo(-2.4, SH_Y + 0.2); ctx.quadraticCurveTo(0.2, SH_Y + 1.1, 2.6, SH_Y + 0.2); ctx.strokeStyle = TOP_H; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.moveTo(-3.0, SH_Y - 3.0); ctx.quadraticCurveTo(0.2, SH_Y - 4.0, 3.2, SH_Y - 3.0);
+    ctx.lineTo(3.4, SH_Y + 2.2); ctx.quadraticCurveTo(0.2, SH_Y + 3.2, -3.2, SH_Y + 2.2);
+    ctx.closePath(); ink(TOP, 0.95);
+    ctx.beginPath(); ctx.moveTo(-2.7, SH_Y - 1.9); ctx.quadraticCurveTo(0.2, SH_Y - 1.1, 2.9, SH_Y - 1.9); ctx.strokeStyle = TOP_H; ctx.lineWidth = 1.0; ctx.stroke();
+    fold(-1.8, SH_Y + 0.5, 0.2, SH_Y + 1.1, 2.2, SH_Y + 0.5, 'rgba(92,96,122,.5)', 0.8, 0.65);
+  } else if (dir !== -1) {
+    // 喉结 / 锁骨阴影
+    if (dir === 0) fold(2.0, SH_Y - 1.2, 2.6, SH_Y - 0.3, 2.0, SH_Y + 0.6, 'rgba(150,92,58,.45)', 0.85, 0.65);
+    else fold(-2.2, SH_Y + 0.6, 0, SH_Y + 1.5, 2.2, SH_Y + 0.6, 'rgba(150,92,58,.45)', 0.9, 0.65);
   }
 
   // ---- 头部整体缩放 ----
   ctx.save(); headXform();
 
-  // ---- 男：后脑发量（画在脸后面） ----
-  if (!FEM && dir !== -1) {
-    ctx.beginPath(); ctx.ellipse(0, HCY - 1.6, RXH + 1.6, RYH + 0.8, 0, 0, 6.2832); ink(HAIR, 1.1);
+  // ---- 后发（在脸后面） ----
+  if (FEM) {
+    const sw2 = swayH;
     if (dir === 1) {
+      // 正面：齐肩微卷波波头后层（发尾到颈侧，不压胸口）
       ctx.beginPath();
-      ctx.moveTo(-RXH + 0.4, HCY + 5.6); ctx.lineTo(-RXH - 1.2, HCY + 7.8); ctx.lineTo(-RXH + 2.6, HCY + 7.4);
-      ctx.lineTo(-4.2, HCY + 9.6); ctx.lineTo(-2.6, HCY + 7.4); ctx.lineTo(0, HCY + 9.4); ctx.lineTo(1.4, HCY + 7.4);
-      ctx.lineTo(4.4, HCY + 9.4); ctx.lineTo(4.6, HCY + 7.2); ctx.lineTo(RXH - 1.2, HCY + 7.8); ctx.lineTo(RXH + 0.2, HCY + 5.4);
-      ctx.closePath(); ink(HAIR, 1.0);
+      ctx.moveTo(-RXH - 1.4, HCY - 1.0);
+      ctx.bezierCurveTo(-RXH - 2.6, HCY + 3.4, -RXH - 3.0, HCY + 8.0, -RXH - 2.2 + sw2 * 0.4, HCY + 11.6);
+      ctx.quadraticCurveTo(-RXH - 3.4 + sw2, HCY + 13.8, -RXH - 1.6 + sw2, HCY + 13.0);
+      ctx.quadraticCurveTo(-RXH - 0.6 + sw2, HCY + 14.6, RXH - 2.6 + sw2 * 0.8, HCY + 12.6);
+      ctx.quadraticCurveTo(RXH + 0.6 + sw2, HCY + 14.2, RXH + 2.0 + sw2, HCY + 12.2);
+      ctx.quadraticCurveTo(RXH + 3.4 + sw2, HCY + 13.0, RXH + 2.6 + sw2 * 0.4, HCY + 10.8);
+      ctx.bezierCurveTo(RXH + 3.0, HCY + 7.0, RXH + 2.6, HCY + 3.0, RXH + 1.4, HCY - 1.0);
+      ctx.bezierCurveTo(RXH + 1.2, HCY - 8.8, -RXH - 1.2, HCY - 8.8, -RXH - 1.4, HCY - 1.0);
+      ctx.closePath(); ink(HAIR, 1.1);
+      fold(-RXH - 1.8, HCY + 3.0, -RXH - 1.8 + sw2 * 0.3, HCY + 7.6, -RXH - 1.4 + sw2 * 0.4, HCY + 11.4, HAIR_M, 1.15, 0.78);
+      fold(RXH + 1.8, HCY + 3.0, RXH + 1.7 + sw2 * 0.3, HCY + 7.4, RXH + 1.3 + sw2 * 0.4, HCY + 11.2, HAIR_M, 1.15, 0.72);
+    } else if (dir === 0) {
+      // 侧面：脑后波波头到肩颈，发梢微翘
+      ctx.beginPath();
+      ctx.moveTo(RXH + 0.2, HCY - 3.4);
+      ctx.bezierCurveTo(-1.8, HCY - 10.0, -RXH - 2.6, HCY - 8.6, -RXH - 2.8, HCY - 1.8);
+      ctx.bezierCurveTo(-RXH - 3.4, HCY + 3.4, -RXH - 3.8, HCY + 8.6, -RXH - 2.0 + sw2, HCY + 12.0);
+      ctx.quadraticCurveTo(-RXH - 3.6 + sw2, HCY + 14.4, -RXH - 0.8 + sw2, HCY + 13.2);
+      ctx.quadraticCurveTo(RXH - 1.2 + sw2 * 0.5, HCY + 15.0, RXH - 0.8 + sw2 * 0.5, HCY + 11.8);
+      ctx.quadraticCurveTo(RXH - 1.2, HCY + 8.4, RXH - 1.2, HCY + 4.6);
+      ctx.bezierCurveTo(RXH - 1.4, HCY + 1.0, RXH - 0.8, HCY - 1.8, RXH + 0.2, HCY - 3.4);
+      ctx.closePath(); ink(HAIR, 1.1);
+      fold(-RXH - 1.4, HCY + 1.4, -RXH - 1.8 + sw2 * 0.3, HCY + 6.6, -RXH - 1.0 + sw2 * 0.5, HCY + 11.8, HAIR_M, 1.15, 0.75);
+      fold(-RXH + 0.6, HCY + 4.0, -RXH - 0.2 + sw2 * 0.2, HCY + 8.0, 0.8 + sw2 * 0.3, HCY + 11.0, HAIR_H, 0.95, 0.5);
     }
+  } else if (dir !== -1) {
+    // 男生后脑勺头发（贴头，只比头轮廓大一点）
+    ctx.beginPath();
+    ctx.ellipse(0, HCY - 1.4, RXH + 0.5, RYH + 0.1, 0, 0, 6.2832); ink(HAIR, 1.05);
   }
 
   // ================= 头 =================
   const blink = ((time + 0.4) % 3.7) < 0.12;
+  // 耳朵
   if (dir === 0) {
-    ctx.beginPath(); ctx.ellipse(-2.6, HCY + 1.8, 1.7, 2.4, 0, 0, 6.2832); ink(SKIN_S, 1.0);
+    ctx.beginPath(); ctx.ellipse(-1.6, HCY + 1.7, 1.25, 1.95, -0.12, 0, 6.2832); ink(SKIN_S, 0.95);
+    fold(-1.9, HCY + 0.8, -1.2, HCY + 1.6, -1.8, HCY + 2.5, 'rgba(140,84,56,.55)', 0.8, 0.7);
   } else if (dir === 1 || !FEM) {
-    for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * (RXH - 0.2), HCY + 1.4, 1.6, 2.3, 0, 0, 6.2832); ink(SKIN_S, 1.0); }
-  }
-  if (dir === -1 && !FEM) {
-    ctx.beginPath(); ctx.ellipse(0, HCY, RXH, RYH, 0, 0, 6.2832); ink(HAIR, 1.1);
-  } else {
-    ctx.beginPath();
-    if (dir === 0) {
-      ctx.moveTo(-RXH * 0.95, HCY - 2.5);
-      ctx.bezierCurveTo(-RXH * 0.95, HCY - RYH * 1.28, RXH * 0.9, HCY - RYH * 1.28, RXH * 0.92, HCY - 2.5);
-      ctx.quadraticCurveTo(RXH * 1.0, HCY + 0.4, RXH * 0.96, HCY + 1.2);
-      ctx.lineTo(RXH + 1.5, HCY + 3.4);
-      ctx.lineTo(RXH * 0.86, HCY + 4.4);
-      ctx.quadraticCurveTo(RXH * 0.98, HCY + 5.6, RXH * 0.84, HCY + 6.6);
-      ctx.quadraticCurveTo(RXH * 0.9, HCY + RYH * 0.9, RXH * 0.36, HCY + RYH);
-      ctx.quadraticCurveTo(-RXH * 0.3, HCY + RYH * 0.98, -RXH * 0.5, HCY + 5.4);
-      ctx.quadraticCurveTo(-RXH * 0.98, HCY + 3.6, -RXH * 0.95, HCY - 2.5);
-    } else {
-      ctx.moveTo(-RXH, HCY - 1.5);
-      ctx.bezierCurveTo(-RXH, HCY - RYH * 1.3, RXH, HCY - RYH * 1.3, RXH, HCY - 1.5);
-      ctx.bezierCurveTo(RXH, HCY + 3.6, RXH * 0.62, HCY + RYH * 0.92, 0, HCY + RYH);
-      ctx.bezierCurveTo(-RXH * 0.62, HCY + RYH * 0.92, -RXH, HCY + 3.6, -RXH, HCY - 1.5);
+    const es = dir === 1 ? 1 : -1;
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.ellipse(s * (RXH + 0.1), HCY + 1.4, 1.22, 1.9, 0, 0, 6.2832); ink(SKIN_S, 0.95);
+      fold(s * (RXH + 0.4), HCY + 0.7, s * (RXH - 0.1), HCY + 1.4, s * (RXH + 0.2), HCY + 2.2, 'rgba(140,84,56,.5)', 0.75, 0.65);
     }
-    ctx.closePath(); ink(SKIN, 1.1);
-    ctx.save(); ctx.clip();
-    ctx.fillStyle = FEM ? 'rgba(235,174,136,.5)' : 'rgba(215,152,102,.5)';
-    ctx.beginPath();
-    if (dir === 0) { ctx.moveTo(-RXH, HCY - 4); ctx.lineTo(-RXH + 5.4, HCY - 4); ctx.quadraticCurveTo(-1.6, HCY + 2, -RXH + 3.4, HCY + RYH + 1); ctx.lineTo(-RXH - 1, HCY + RYH + 1); }
-    else { ctx.moveTo(RXH * 0.6, HCY - RYH - 1); ctx.lineTo(RXH + 2, HCY - RYH - 1); ctx.lineTo(RXH + 2, HCY + RYH + 1); ctx.lineTo(RXH * 0.18, HCY + RYH + 1); ctx.quadraticCurveTo(RXH * 0.66, HCY + 4, RXH * 0.6, HCY - RYH - 1); }
-    ctx.closePath(); ctx.fill();
+  }
+
+  // 脸型 / 后脑（背面是头发）
+  if (dir === -1) {
+    ctx.beginPath(); ctx.ellipse(0, HCY - 0.2, RXH + 0.2, RYH + 0.7, 0, 0, 6.2832); ink(FEM ? HAIR : HAIR, 1.05);
+  } else {
+    const facePath = () => {
+      ctx.beginPath();
+      if (dir === 0) {
+        ctx.moveTo(-RXH * 0.96, HCY - 1.2);
+        ctx.bezierCurveTo(-RXH * 0.96, HCY - RYH * 1.28, RXH * 0.72, HCY - RYH * 1.32, RXH * 0.90, HCY - 2.2);
+        ctx.quadraticCurveTo(RXH * 1.02, HCY - 1.2, RXH * 0.93, HCY + 0.2);
+        ctx.quadraticCurveTo(RXH * 1.06, HCY + 1.0, RXH * 1.20, HCY + 2.15);
+        ctx.quadraticCurveTo(RXH * 1.28, HCY + 2.7, RXH * 1.02, HCY + 2.85);
+        ctx.quadraticCurveTo(RXH * 1.10, HCY + 3.6, RXH * 0.96, HCY + 4.05);
+        ctx.quadraticCurveTo(RXH * 1.02, HCY + 4.8, RXH * 0.86, HCY + 5.35);
+        ctx.quadraticCurveTo(RXH * 0.82, HCY + 6.4, RXH * 0.42, HCY + RYH * 0.94);
+        ctx.quadraticCurveTo(-RXH * 0.28, HCY + RYH + 0.4, -RXH * 0.72, HCY + 4.8);
+        ctx.quadraticCurveTo(-RXH * 1.02, HCY + 2.4, -RXH * 0.96, HCY - 1.2);
+      } else {
+        ctx.moveTo(-RXH, HCY - 1.6);
+        ctx.bezierCurveTo(-RXH, HCY - RYH * 1.34, RXH, HCY - RYH * 1.34, RXH, HCY - 1.6);
+        ctx.bezierCurveTo(RXH, HCY + 1.8, RXH * 0.82, HCY + RYH * 0.72, RXH * 0.40, HCY + RYH + 0.2);
+        ctx.quadraticCurveTo(0, HCY + RYH + 1.0, -RXH * 0.40, HCY + RYH + 0.2);
+        ctx.bezierCurveTo(-RXH * 0.82, HCY + RYH * 0.72, -RXH, HCY + 1.8, -RXH, HCY - 1.6);
+      }
+      ctx.closePath();
+    };
+    facePath(); ink(SKIN, 1.0);
+    ctx.save(); facePath(); ctx.clip();
+    // 面部侧影（右暗左亮）
+    if (dir === 0) {
+      ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.beginPath(); ctx.moveTo(-RXH, HCY - 6); ctx.lineTo(-RXH + 3.2, HCY - 6); ctx.quadraticCurveTo(-1.8, HCY + 1.6, -RXH + 3.8, HCY + RYH + 1); ctx.lineTo(-RXH - 1, HCY + RYH + 1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.beginPath(); ctx.ellipse(RXH * 0.78, HCY + 2.5, 2.6, 1.8, 0.2, 0, 6.2832); ctx.fill();
+    } else {
+      const g2 = ctx.createLinearGradient(-RXH, 0, RXH, 0);
+      g2.addColorStop(0, 'rgba(255,255,255,.16)'); g2.addColorStop(0.52, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(118,70,42,.22)');
+      ctx.fillStyle = g2; ctx.fillRect(-RXH - 1, HCY - RYH - 1, RXH * 2 + 2, RYH * 2 + 3);
+      // 下颌 / 颧骨阴影
+      ctx.fillStyle = FEM ? 'rgba(208,146,112,.26)' : 'rgba(176,112,70,.24)';
+      ctx.beginPath(); ctx.moveTo(RXH * 0.42, HCY - RYH); ctx.quadraticCurveTo(RXH * 0.96, HCY - 0.4, RXH * 0.72, HCY + RYH + 1); ctx.lineTo(RXH + 1, HCY + RYH + 1); ctx.lineTo(RXH + 1, HCY - RYH); ctx.closePath(); ctx.fill();
+      // 眼窝淡影 / 脸颊红晕（女）
+      if (FEM) {
+        ell(-RXH * 0.56, HCY + 4.2, RXH * 0.34, RYH * 0.19, 'rgba(236,128,116,.24)');
+        ell(RXH * 0.56, HCY + 4.2, RXH * 0.34, RYH * 0.19, 'rgba(236,128,116,.2)');
+        // 鼻梁受光 / 唇下影
+        ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(-0.4, HCY + 2.2); ctx.lineTo(-0.5, HCY + 4.3); ctx.stroke();
+      } else {
+        fold(-RXH * 0.66, HCY + 3.0, -RXH * 0.5, HCY + 4.6, -RXH * 0.3, HCY + 5.6, 'rgba(158,98,62,.4)', 0.8, 0.65);
+      }
+    }
     ctx.restore();
   }
 
-  // ---- 眼睛：上睫毛线 + 虹膜 + 高光（不画眼圈） ----
+  // ---- 五官 ----
   const eye = (ex, ey, w, h, s, fem) => {
     if (blink) {
-      ctx.beginPath(); ctx.moveTo(ex - w * 1.1, ey + 0.3); ctx.quadraticCurveTo(ex, ey + h * 0.6, ex + w * 1.1, ey + 0.3);
-      ctx.strokeStyle = '#23140d'; ctx.lineWidth = 1.5; ctx.stroke(); return;
+      ctx.beginPath(); ctx.moveTo(ex - w * 1.15, ey + 0.3); ctx.quadraticCurveTo(ex, ey + h * 0.65, ex + w * 1.15, ey + 0.3);
+      ctx.strokeStyle = '#23140d'; ctx.lineWidth = fem ? 1.55 : 1.35; ctx.stroke(); return;
     }
+    // 眼白
     ctx.beginPath(); ctx.ellipse(ex, ey, w, h, 0, 0, 6.2832); ctx.fillStyle = '#fffaf4'; ctx.fill();
     ctx.save(); ctx.clip();
-    ctx.beginPath(); ctx.ellipse(ex + s * 0.15, ey + 0.25, w * 0.76, h * 0.9, 0, 0, 6.2832); ctx.fillStyle = IRIS; ctx.fill();
-    ctx.beginPath(); ctx.ellipse(ex + s * 0.15, ey + h * 0.46, w * 0.52, h * 0.4, 0, 0, 6.2832); ctx.fillStyle = IRIS_L; ctx.fill();
-    ctx.beginPath(); ctx.ellipse(ex + s * 0.15, ey - 0.1, w * 0.34, h * 0.44, 0, 0, 6.2832); ctx.fillStyle = '#1c1008'; ctx.fill();
+    // 虹膜（上深下浅）+ 瞳孔 + 高光
+    ctx.beginPath(); ctx.ellipse(ex + s * 0.12, ey + 0.15, w * 0.78, h * 0.92, 0, 0, 6.2832); ctx.fillStyle = IRIS; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ex + s * 0.12, ey + h * 0.45, w * 0.54, h * 0.42, 0, 0, 6.2832); ctx.fillStyle = IRIS_L; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ex + s * 0.12, ey - 0.05, w * 0.35, h * 0.46, 0, 0, 6.2832); ctx.fillStyle = '#1b0f08'; ctx.fill();
     ctx.restore();
-    circ(ex - w * 0.34, ey - h * 0.42, w * 0.32, '#ffffff', null, 0);
-    circ(ex + w * 0.36, ey + h * 0.4, w * 0.15, 'rgba(255,255,255,.9)', null, 0);
-    ctx.beginPath(); ctx.moveTo(ex - w * 1.16, ey - h * 0.3); ctx.quadraticCurveTo(ex - w * 0.2, ey - h * 1.3, ex + w * 1.16, ey - h * 0.36);
-    ctx.strokeStyle = '#23140d'; ctx.lineWidth = fem ? 1.7 : 1.5; ctx.stroke();
-    if (fem) { ctx.beginPath(); ctx.moveTo(ex + s * w * 1.1, ey - h * 0.4); ctx.lineTo(ex + s * w * 1.7, ey - h * 0.86); ctx.lineWidth = 1.2; ctx.stroke(); }
+    circ(ex - w * 0.36, ey - h * 0.44, w * 0.34, '#ffffff', null, 0);
+    circ(ex + w * 0.38, ey + h * 0.42, w * 0.15, 'rgba(255,255,255,.9)', null, 0);
+    // 上睫毛 / 眼线
+    ctx.beginPath(); ctx.moveTo(ex - w * 1.18, ey - h * 0.28); ctx.quadraticCurveTo(ex - w * 0.2, ey - h * 1.32, ex + w * 1.18, ey - h * 0.34);
+    ctx.strokeStyle = '#23140d'; ctx.lineWidth = fem ? 1.5 : 1.3; ctx.stroke();
+    if (fem) { ctx.beginPath(); ctx.moveTo(ex + s * w * 1.05, ey - h * 0.42); ctx.lineTo(ex + s * w * 1.72, ey - h * 0.9); ctx.lineWidth = 1.05; ctx.stroke(); }
+    // 下眼睑淡线
+    ctx.beginPath(); ctx.moveTo(ex - w * 0.66, ey + h * 0.92); ctx.quadraticCurveTo(ex, ey + h * 1.12, ex + w * 0.7, ey + h * 0.86);
+    ctx.strokeStyle = 'rgba(120,72,48,.35)'; ctx.lineWidth = 0.7; ctx.stroke();
   };
   const mouthOpen = eating && Math.sin(time * 16) > -0.2;
-
   if (dir !== -1) {
     if (dir === 1) {
-      for (const s of [-1, 1]) eye(s * 3.7, HCY + 1.7, FEM ? 2.05 : 1.85, FEM ? 2.5 : 2.25, s, FEM);
-      ctx.beginPath(); ctx.moveTo(0.4, HCY + 3.7); ctx.lineTo(0.9, HCY + 4.9); ctx.lineTo(0.1, HCY + 5.2); ctx.strokeStyle = SKIN_S; ctx.lineWidth = 1.2; ctx.stroke();
-      if (mouthOpen) { ctx.beginPath(); ctx.ellipse(0.2, HCY + 7.2, 1.8, 1.5, 0, 0, 6.2832); ink('#6a3324', 0.8); }
+      if (FEM) {
+        eye(-RXH * 0.45, HCY + 1.7, RXH * 0.265, RYH * 0.255, -1, true);
+        eye(RXH * 0.45, HCY + 1.7, RXH * 0.265, RYH * 0.255, 1, true);
+        // 鼻梁 / 鼻尖
+        fold(-0.15, HCY + 2.2, 0.25, HCY + 3.4, -0.3, HCY + 4.7, 'rgba(166,104,74,.5)', 0.8, 0.7);
+        fold(0.6, HCY + 4.5, 0.1, HCY + 4.75, -0.4, HCY + 4.5, 'rgba(160,96,68,.62)', 0.85, 0.75);
+      } else {
+        eye(-RXH * 0.46, HCY + 1.5, RXH * 0.295, RYH * 0.255, -1, false);
+        eye(RXH * 0.46, HCY + 1.5, RXH * 0.295, RYH * 0.255, 1, false);
+        // 鼻梁阴影 + 鼻头
+        fold(-0.25, HCY + 2.1, -0.1, HCY + 3.6, -0.45, HCY + 4.7, 'rgba(150,90,58,.55)', 0.85, 0.75);
+        fold(0.75, HCY + 4.4, 0.15, HCY + 4.75, -0.3, HCY + 4.4, 'rgba(140,84,54,.7)', 0.9, 0.8);
+        // 下颌线
+        fold(-RXH * 0.55, HCY + 5.4, 0, HCY + RYH + 0.35, RXH * 0.55, HCY + 5.4, 'rgba(140,84,54,.32)', 0.8, 0.55);
+      }
+      if (mouthOpen) { ctx.beginPath(); ctx.ellipse(0.1, HCY + 5.9, FEM ? 1.5 : 1.3, 1.25, 0, 0, 6.2832); ink('#6a3324', 0.75); }
       else if (FEM) {
         ctx.beginPath();
-        ctx.moveTo(-2.0, HCY + 7.2); ctx.quadraticCurveTo(-1.0, HCY + 6.6, 0, HCY + 7.0); ctx.quadraticCurveTo(1.0, HCY + 6.6, 2.0, HCY + 7.2);
-        ctx.quadraticCurveTo(1.0, HCY + 8.5, 0, HCY + 8.4); ctx.quadraticCurveTo(-1.0, HCY + 8.5, -2.0, HCY + 7.2);
-        ctx.closePath(); ctx.fillStyle = LIP; ctx.fill(); ctx.strokeStyle = LIP_S; ctx.lineWidth = 0.9; ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(-0.9, HCY + 7.7); ctx.quadraticCurveTo(0, HCY + 8.0, 0.9, HCY + 7.6); ctx.strokeStyle = LIP_H; ctx.lineWidth = 0.9; ctx.stroke();
-        ell(-5.6, HCY + 5.0, 2.0, 1.2, 'rgba(236,128,116,.28)'); ell(5.6, HCY + 5.0, 2.0, 1.2, 'rgba(236,128,116,.28)');
+        ctx.moveTo(-RXH * 0.32, HCY + 5.8); ctx.quadraticCurveTo(-RXH * 0.16, HCY + 5.32, 0, HCY + 5.66); ctx.quadraticCurveTo(RXH * 0.16, HCY + 5.32, RXH * 0.32, HCY + 5.8);
+        ctx.quadraticCurveTo(RXH * 0.16, HCY + 6.9, 0, HCY + 6.84); ctx.quadraticCurveTo(-RXH * 0.16, HCY + 6.9, -RXH * 0.32, HCY + 5.8);
+        ctx.closePath(); ctx.fillStyle = LIP; ctx.fill(); ctx.strokeStyle = LIP_S; ctx.lineWidth = 0.8; ctx.stroke();
+        fold(-RXH * 0.15, HCY + 6.22, 0, HCY + 6.42, RXH * 0.15, HCY + 6.2, LIP_H, 0.8, 0.9);
       } else {
-        ctx.beginPath(); ctx.moveTo(-2.1, HCY + 6.9); ctx.quadraticCurveTo(0.2, HCY + 7.8, 2.5, HCY + 6.6); ctx.strokeStyle = '#8a4f3a'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-RXH * 0.27, HCY + 5.9); ctx.quadraticCurveTo(-RXH * 0.04, HCY + 6.28, RXH * 0.30, HCY + 5.62);
+        ctx.strokeStyle = '#6f3d2c'; ctx.lineWidth = 0.95; ctx.stroke();
+        fold(-RXH * 0.12, HCY + 6.6, 0.2, HCY + 6.75, RXH * 0.3, HCY + 6.4, 'rgba(140,84,54,.5)', 0.75, 0.75);
       }
     } else {
-      eye(RXH - 3.6, HCY + 1.7, 1.55, FEM ? 2.45 : 2.2, 1, FEM);
-      ctx.beginPath(); ctx.moveTo(RXH - 1.6, HCY + 4.4); ctx.lineTo(RXH - 3.2, HCY + 5.0); ctx.strokeStyle = SKIN_S; ctx.lineWidth = 1.2; ctx.stroke();
-      if (mouthOpen) { ctx.beginPath(); ctx.ellipse(RXH - 1.8, HCY + 7.2, 1.6, 1.4, 0, 0, 6.2832); ink('#6a3324', 0.8); }
+      // 侧面（朝右）
+      eye(RXH * 0.62, HCY + 1.55, RXH * 0.24, RYH * (FEM ? 0.28 : 0.24), 1, FEM);
+      // 眉毛在头发之后统一画
+      // 鼻翼 / 唇线
+      fold(RXH * 0.78, HCY + 3.3, RXH * 0.96, HCY + 3.7, RXH * 0.86, HCY + 4.15, 'rgba(150,90,60,.65)', 0.8, 0.7);
+      if (mouthOpen) { ctx.beginPath(); ctx.ellipse(RXH * 0.78, HCY + 5.7, 1.4, 1.2, 0, 0, 6.2832); ink('#6a3324', 0.75); }
       else if (FEM) {
         ctx.beginPath();
-        ctx.moveTo(RXH - 3.6, HCY + 7.0); ctx.quadraticCurveTo(RXH - 1.8, HCY + 7.8, RXH - 0.3, HCY + 6.6);
-        ctx.quadraticCurveTo(RXH - 0.8, HCY + 8.3, RXH - 2.4, HCY + 8.3); ctx.quadraticCurveTo(RXH - 3.6, HCY + 8.0, RXH - 3.6, HCY + 7.0);
-        ctx.closePath(); ctx.fillStyle = LIP; ctx.fill(); ctx.strokeStyle = LIP_S; ctx.lineWidth = 0.9; ctx.stroke();
-        ell(1.6, HCY + 5.0, 2.1, 1.3, 'rgba(236,128,116,.26)');
+        ctx.moveTo(RXH * 0.42, HCY + 5.55); ctx.quadraticCurveTo(RXH * 0.78, HCY + 5.9, RXH * 1.02, HCY + 5.32);
+        ctx.quadraticCurveTo(RXH * 0.9, HCY + 6.5, RXH * 0.62, HCY + 6.42); ctx.quadraticCurveTo(RXH * 0.46, HCY + 6.1, RXH * 0.42, HCY + 5.55);
+        ctx.closePath(); ctx.fillStyle = LIP; ctx.fill(); ctx.strokeStyle = LIP_S; ctx.lineWidth = 0.75; ctx.stroke();
       } else {
-        ctx.beginPath(); ctx.moveTo(RXH - 3.6, HCY + 6.9); ctx.quadraticCurveTo(RXH - 1.6, HCY + 7.7, RXH - 0.2, HCY + 6.4); ctx.strokeStyle = '#8a4f3a'; ctx.lineWidth = 1.4; ctx.stroke();
+        fold(RXH * 0.50, HCY + 5.7, RXH * 0.74, HCY + 5.95, RXH * 0.95, HCY + 5.35, '#6f3d2c', 0.95, 0.95);
       }
     }
   }
 
-  // ================= 头发（前发） =================
+  // ================= 头发（前发 / 侧发 / 后发） =================
   if (!FEM) {
     if (dir === 1) {
+      // 正面：凌乱黑短发，碎刘海停在眉上，露出眉眼
       ctx.beginPath();
-      ctx.moveTo(-RXH - 0.6, HCY + 1.6);
-      ctx.bezierCurveTo(-RXH - 2.8, HCY - 3.6, -RXH - 2.0, HCY - 10.2, -2.6, HCY - 11.6);
-      ctx.lineTo(-1.6, HCY - 13.4); ctx.lineTo(-0.2, HCY - 11.4);
-      ctx.lineTo(1.8, HCY - 13.6); ctx.lineTo(3.0, HCY - 11.2);
-      ctx.bezierCurveTo(RXH + 2.0, HCY - 10.0, RXH + 2.8, HCY - 3.6, RXH + 0.6, HCY + 1.6);
-      ctx.lineTo(RXH - 0.4, HCY - 2.4);
-      ctx.lineTo(5.8, HCY - 1.2); ctx.lineTo(5.0, HCY - 5.0);
-      ctx.lineTo(3.0, HCY - 0.9); ctx.lineTo(1.8, HCY - 5.6);
-      ctx.lineTo(-0.2, HCY - 1.5); ctx.lineTo(-1.4, HCY - 5.8);
-      ctx.lineTo(-3.2, HCY - 1.0); ctx.lineTo(-4.4, HCY - 5.2);
-      ctx.lineTo(-6.2, HCY - 1.6); ctx.lineTo(-6.8, HCY - 4.2);
-      ctx.lineTo(-RXH + 0.2, HCY - 2.2);
-      ctx.closePath(); ink(HAIR, 1.1);
-      ctx.strokeStyle = HAIR_H; ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.moveTo(-5.2, HCY - 8.2); ctx.quadraticCurveTo(0, HCY - 10.6, 5.0, HCY - 8.4); ctx.stroke();
-      ctx.strokeStyle = HAIR_M; ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.moveTo(-6.6, HCY - 6.2); ctx.quadraticCurveTo(-7.6, HCY - 4.0, -7.4, HCY - 1.8); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(6.4, HCY - 6.4); ctx.quadraticCurveTo(7.4, HCY - 4.2, 7.2, HCY - 1.8); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(1.4, HCY - 9.4); ctx.quadraticCurveTo(2.6, HCY - 7.6, 3.0, HCY - 6.0); ctx.stroke();
+      ctx.moveTo(-RXH - 0.9, HCY + 1.8);
+      ctx.quadraticCurveTo(-RXH - 1.6, HCY - 1.6, -RXH - 1.2, HCY - 4.4);
+      ctx.bezierCurveTo(-RXH - 0.8, HCY - 8.6, -3.4, HCY - 10.2, -2.2, HCY - 10.0);
+      ctx.lineTo(-2.8, HCY - 11.6); ctx.lineTo(-0.6, HCY - 10.2); ctx.lineTo(0.8, HCY - 12.0); ctx.lineTo(2.4, HCY - 9.9);
+      ctx.lineTo(4.2, HCY - 10.8); ctx.lineTo(4.0, HCY - 8.8);
+      ctx.bezierCurveTo(RXH + 0.6, HCY - 8.0, RXH + 1.6, HCY - 3.2, RXH + 0.9, HCY + 1.8);
+      // 右鬓角
+      ctx.quadraticCurveTo(RXH + 0.1, HCY + 0.6, RXH - 0.4, HCY - 2.0);
+      ctx.quadraticCurveTo(RXH - 0.9, HCY - 3.0, RXH - 1.6, HCY - 3.2);
+      // 碎刘海（从右到左，发尖停在眉上）
+      ctx.quadraticCurveTo(RXH - 1.8, HCY - 2.2, 4.0, HCY - 1.6);
+      ctx.quadraticCurveTo(3.6, HCY - 4.6, 2.8, HCY - 6.6);
+      ctx.quadraticCurveTo(2.0, HCY - 4.2, 1.4, HCY - 1.8);
+      ctx.quadraticCurveTo(0.6, HCY - 4.8, -0.4, HCY - 7.0);
+      ctx.quadraticCurveTo(-1.2, HCY - 4.2, -2.0, HCY - 2.0);
+      ctx.quadraticCurveTo(-3.0, HCY - 4.8, -4.0, HCY - 6.2);
+      ctx.quadraticCurveTo(-4.4, HCY - 3.8, -5.4, HCY - 2.4);
+      ctx.quadraticCurveTo(-RXH + 0.2, HCY - 2.2, -RXH + 0.3, HCY - 0.4);
+      ctx.quadraticCurveTo(-RXH + 0.1, HCY + 1.0, -RXH - 0.9, HCY + 1.8);
+      ctx.closePath(); ink(HAIR, 1.05);
+      // 发束与高光
+      ctx.strokeStyle = HAIR_H; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(-4.2, HCY - 7.0); ctx.quadraticCurveTo(-0.8, HCY - 9.4, 3.8, HCY - 8.0); ctx.stroke();
+      ctx.strokeStyle = HAIR_M; ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.moveTo(-5.4, HCY - 5.4); ctx.quadraticCurveTo(-6.4, HCY - 3.2, -6.2, HCY - 0.6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(5.4, HCY - 5.4); ctx.quadraticCurveTo(6.4, HCY - 3.2, 6.1, HCY - 0.6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-0.8, HCY - 8.2); ctx.quadraticCurveTo(-1.6, HCY - 5.6, -1.8, HCY - 3.4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(2.0, HCY - 8.2); ctx.quadraticCurveTo(2.2, HCY - 5.8, 2.6, HCY - 4.0); ctx.stroke();
+      // 翘起的发梢
+      fold(-RXH - 0.4, HCY - 7.4, -RXH - 2.0, HCY - 9.0, -RXH - 1.8, HCY - 6.2, HAIR, 1.7, 0.95);
+      fold(RXH + 0.2, HCY - 7.8, RXH + 1.8, HCY - 9.2, RXH + 1.5, HCY - 6.4, HAIR, 1.5, 0.95);
     } else if (dir === 0) {
+      // 侧面：短碎发，露出眉骨与眼睛，后颈微翘
       ctx.beginPath();
-      ctx.moveTo(RXH + 0.9, HCY - 2.4);
-      ctx.lineTo(RXH + 2.2, HCY - 3.6);
-      ctx.lineTo(RXH + 0.8, HCY - 5.6);
-      ctx.bezierCurveTo(RXH - 0.6, HCY - 10.6, 2.4, HCY - 13.2, -1.6, HCY - 12.4);
-      ctx.lineTo(-2.8, HCY - 14.2); ctx.lineTo(-3.8, HCY - 11.8);
-      ctx.bezierCurveTo(-RXH - 1.8, HCY - 10.6, -RXH - 4.4, HCY - 4.4, -RXH - 2.6, HCY + 0.6);
-      ctx.lineTo(-RXH - 4.2, HCY + 1.8);
-      ctx.lineTo(-RXH - 1.6, HCY + 3.0);
-      ctx.lineTo(-RXH - 2.8, HCY + 6.2);
-      ctx.lineTo(-RXH + 0.4, HCY + 5.6);
-      ctx.quadraticCurveTo(-4.6, HCY + 6.8, -3.6, HCY + 3.2);
-      ctx.quadraticCurveTo(-1.0, HCY + 2.6, -0.8, HCY - 2.0);
-      ctx.lineTo(0.6, HCY - 3.0);
-      ctx.quadraticCurveTo(RXH - 2.6, HCY - 3.4, RXH - 0.2, HCY - 4.6);
-      ctx.closePath(); ink(HAIR, 1.1);
-      ctx.strokeStyle = HAIR_H; ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.moveTo(-4.6, HCY - 8.4); ctx.quadraticCurveTo(-0.6, HCY - 10.8, 3.6, HCY - 9.0); ctx.stroke();
-      ctx.strokeStyle = HAIR_M; ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.moveTo(-7.2, HCY - 6.4); ctx.quadraticCurveTo(-8.8, HCY - 3.4, -8.6, HCY - 0.4); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-5.6, HCY - 4.4); ctx.quadraticCurveTo(-6.6, HCY - 1.4, -6.2, HCY + 2.0); ctx.stroke();
+      ctx.moveTo(RXH + 0.8, HCY - 2.0);
+      ctx.lineTo(RXH + 1.9, HCY - 3.0); ctx.lineTo(RXH + 0.9, HCY - 4.0);
+      ctx.bezierCurveTo(RXH + 0.4, HCY - 8.6, 2.0, HCY - 10.8, -1.2, HCY - 10.2);
+      ctx.lineTo(-2.0, HCY - 11.8); ctx.lineTo(-3.0, HCY - 10.2); ctx.lineTo(-4.6, HCY - 10.8); ctx.lineTo(-5.0, HCY - 8.8);
+      ctx.bezierCurveTo(-RXH - 1.8, HCY - 7.4, -RXH - 2.6, HCY - 3.0, -RXH - 1.8, HCY - 0.4);
+      ctx.lineTo(-RXH - 2.6, HCY + 0.6); ctx.lineTo(-RXH - 1.0, HCY + 1.4);
+      ctx.lineTo(-RXH - 1.8, HCY + 3.0); ctx.lineTo(-RXH + 0.2, HCY + 2.6);
+      ctx.quadraticCurveTo(-RXH + 1.6, HCY + 2.0, -RXH + 1.9, HCY + 0.6);
+      ctx.quadraticCurveTo(-2.4, HCY - 0.2, -1.8, HCY - 2.0);
+      ctx.quadraticCurveTo(-0.8, HCY + 0.2, 0.6, HCY + 0.2);
+      ctx.quadraticCurveTo(0.4, HCY - 2.0, 1.4, HCY - 3.8);
+      ctx.quadraticCurveTo(2.0, HCY - 2.2, RXH + 0.8, HCY - 2.0);
+      ctx.closePath(); ink(HAIR, 1.05);
+      ctx.strokeStyle = HAIR_H; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(-4.2, HCY - 7.0); ctx.quadraticCurveTo(-0.6, HCY - 9.4, 3.4, HCY - 7.8); ctx.stroke();
+      ctx.strokeStyle = HAIR_M; ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.moveTo(-5.4, HCY - 5.4); ctx.quadraticCurveTo(-7.0, HCY - 2.8, -6.6, HCY + 0.2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-4.6, HCY - 4.0); ctx.quadraticCurveTo(-5.2, HCY - 1.4, -4.6, HCY + 1.8); ctx.stroke();
+      fold(-2.2, HCY - 10.6, -1.9, HCY - 12.2, -1.6, HCY - 9.8, HAIR, 1.6, 0.95);
     } else {
+      // 背面：后脑短发 + 发旋 + 颈后碎发
       ctx.beginPath();
-      ctx.moveTo(-RXH - 0.4, HCY + 3.6);
-      ctx.quadraticCurveTo(-RXH - 2.6, HCY + 0.6, -RXH - 1.4, HCY - 3.0);
-      ctx.bezierCurveTo(-RXH - 2.4, HCY - 8.6, -3.4, HCY - 12.4, -0.6, HCY - 11.6);
-      ctx.lineTo(0.4, HCY - 13.4); ctx.lineTo(1.8, HCY - 11.4);
-      ctx.bezierCurveTo(RXH + 2.0, HCY - 10.6, RXH + 2.6, HCY - 5.6, RXH + 1.4, HCY - 3.0);
-      ctx.quadraticCurveTo(RXH + 2.6, HCY + 0.6, RXH + 0.4, HCY + 3.6);
-      ctx.lineTo(6.0, HCY + 6.4); ctx.lineTo(4.4, HCY + 5.6); ctx.lineTo(2.8, HCY + 8.6); ctx.lineTo(1.0, HCY + 6.6); ctx.lineTo(-0.8, HCY + 9.0); ctx.lineTo(-2.4, HCY + 6.4); ctx.lineTo(-4.6, HCY + 8.4); ctx.lineTo(-5.6, HCY + 5.8);
-      ctx.closePath(); ink(HAIR, 1.1);
-      ctx.strokeStyle = HAIR_H; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(-5.4, HCY - 7.6); ctx.quadraticCurveTo(-1.4, HCY - 10.2, 3.0, HCY - 9.2); ctx.stroke();
-      ctx.strokeStyle = HAIR_M; ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.moveTo(-5.2, HCY - 2.6); ctx.quadraticCurveTo(-3.4, HCY + 1.2, -4.2, HCY + 4.8); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(3.8, HCY - 3.0); ctx.quadraticCurveTo(5.4, HCY + 0.8, 4.6, HCY + 4.4); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-0.6, HCY - 6.6); ctx.quadraticCurveTo(1.2, HCY - 2.4, 0.4, HCY + 5.0); ctx.stroke();
+      ctx.moveTo(-RXH - 0.2, HCY + 1.8);
+      ctx.bezierCurveTo(-RXH - 2.0, HCY - 1.0, -RXH - 1.4, HCY - 9.0, -2.0, HCY - 10.2);
+      ctx.lineTo(-1.4, HCY - 11.6); ctx.lineTo(0.6, HCY - 10.4); ctx.lineTo(2.6, HCY - 11.4); ctx.lineTo(3.0, HCY - 9.4);
+      ctx.bezierCurveTo(RXH + 1.6, HCY - 8.6, RXH + 2.0, HCY - 2.2, RXH + 0.4, HCY + 1.8);
+      ctx.lineTo(RXH - 0.6, HCY + 4.4); ctx.lineTo(4.0, HCY + 6.4); ctx.lineTo(2.4, HCY + 5.2); ctx.lineTo(1.2, HCY + 8.0); ctx.lineTo(-0.4, HCY + 5.8); ctx.lineTo(-2.0, HCY + 8.2); ctx.lineTo(-3.2, HCY + 5.4); ctx.lineTo(-4.8, HCY + 7.2); ctx.lineTo(-4.2, HCY + 4.2);
+      ctx.closePath(); ink(HAIR, 1.05);
+      ctx.strokeStyle = HAIR_H; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(-4.8, HCY - 6.8); ctx.quadraticCurveTo(-1.2, HCY - 9.4, 3.4, HCY - 8.2); ctx.stroke();
+      ctx.strokeStyle = HAIR_M; ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.moveTo(-4.8, HCY - 3.0); ctx.quadraticCurveTo(-3.0, HCY + 0.8, -3.8, HCY + 4.2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(4.0, HCY - 3.0); ctx.quadraticCurveTo(5.2, HCY + 0.6, 4.4, HCY + 4.0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-0.4, HCY - 6.2); ctx.quadraticCurveTo(1.2, HCY - 1.6, 0.2, HCY + 5.6); ctx.stroke();
     }
   } else {
     const sw2 = swayH;
     if (dir === 1) {
+      // 正面：八字刘海 + 两侧修饰脸型的微卷发束（发尾到下颌 / 颈侧）
       ctx.beginPath();
-      ctx.moveTo(-RXH - 0.4, HCY + 13.4);
-      ctx.bezierCurveTo(-RXH - 3.0, HCY + 8, -RXH - 3.0, HCY - 2, -RXH - 2.2, HCY - 5);
-      ctx.bezierCurveTo(-RXH - 1.4, HCY - 11.4, -3, HCY - 13.6, 0.6, HCY - 13.0);
-      ctx.bezierCurveTo(4.6, HCY - 13.6, RXH + 1.4, HCY - 11, RXH + 2.2, HCY - 5);
-      ctx.bezierCurveTo(RXH + 3.0, HCY - 2, RXH + 3.0, HCY + 8, RXH + 0.4, HCY + 13.4);
-      ctx.quadraticCurveTo(RXH + 1.6, HCY + 9, RXH + 0.4, HCY + 5);
-      ctx.quadraticCurveTo(RXH - 0.6, HCY + 1, RXH - 1.2, HCY - 2);
-      ctx.quadraticCurveTo(5.2, HCY - 4.4, 3.2, HCY - 7.6);
-      ctx.quadraticCurveTo(1.8, HCY - 9.4, 0.6, HCY - 9.8);
-      ctx.quadraticCurveTo(-1.6, HCY - 9.2, -3.4, HCY - 7.2);
-      ctx.quadraticCurveTo(-5.4, HCY - 4.2, -RXH + 1.2, HCY - 1.8);
-      ctx.quadraticCurveTo(-RXH + 0.8, HCY + 1, -RXH + 0.2, HCY + 5);
-      ctx.quadraticCurveTo(-RXH - 0.8, HCY + 9, -RXH - 0.4, HCY + 13.4);
-      ctx.closePath(); ink(HAIR, 1.15);
-      ctx.strokeStyle = HAIR_H; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(-4.8, HCY - 10.2); ctx.quadraticCurveTo(-0.8, HCY - 12.4, 3.4, HCY - 11.4); ctx.stroke();
-      ctx.strokeStyle = HAIR_M; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(0.6, HCY - 9.6); ctx.quadraticCurveTo(1.2, HCY - 6.4, 0.6, HCY - 4.0); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(RXH + 1.0, HCY + 1.0); ctx.quadraticCurveTo(RXH + 1.8, HCY + 6, RXH + 1.0, HCY + 10.4); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-RXH - 1.0, HCY + 1.0); ctx.quadraticCurveTo(-RXH - 1.8, HCY + 6, -RXH - 1.0, HCY + 10.4); ctx.stroke();
+      ctx.moveTo(-RXH - 1.5, HCY + 7.2);
+      ctx.bezierCurveTo(-RXH - 2.4, HCY + 3.2, -RXH - 2.0, HCY - 3.2, -RXH - 1.2, HCY - 5.8);
+      ctx.bezierCurveTo(-RXH - 0.6, HCY - 10.6, -2.2, HCY - 11.6, 0.4, HCY - 11.2);
+      ctx.bezierCurveTo(3.2, HCY - 11.6, RXH + 0.6, HCY - 10.4, RXH + 1.2, HCY - 5.8);
+      ctx.bezierCurveTo(RXH + 2.0, HCY - 3.0, RXH + 2.4, HCY + 3.2, RXH + 1.5, HCY + 6.8);
+      // 右侧发束末端卷曲
+      ctx.quadraticCurveTo(RXH + 2.4 + sw2 * 0.35, HCY + 8.6, RXH + 0.6 + sw2 * 0.4, HCY + 8.0);
+      ctx.quadraticCurveTo(RXH + 0.2, HCY + 5.6, RXH - 0.2, HCY + 3.4);
+      ctx.quadraticCurveTo(RXH - 0.8, HCY + 0.6, RXH - 1.4, HCY - 1.6);
+      // 右侧八字刘海
+      ctx.quadraticCurveTo(RXH - 0.4, HCY - 4.6, 2.4, HCY - 8.0);
+      ctx.quadraticCurveTo(1.2, HCY - 7.4, 0.4, HCY - 8.6);
+      // 左侧八字刘海
+      ctx.quadraticCurveTo(-1.6, HCY - 7.0, -3.4, HCY - 7.4);
+      ctx.quadraticCurveTo(-RXH + 0.5, HCY - 4.4, -RXH + 1.0, HCY - 1.4);
+      ctx.quadraticCurveTo(-RXH + 0.2, HCY + 1.4, -RXH - 0.2, HCY + 4.0);
+      ctx.quadraticCurveTo(-RXH - 0.6, HCY + 6.0, -RXH - 0.6 + sw2 * 0.4, HCY + 8.2);
+      ctx.quadraticCurveTo(-RXH - 2.2 + sw2 * 0.3, HCY + 8.8, -RXH - 1.5, HCY + 7.2);
+      ctx.closePath(); ink(HAIR, 1.1);
+      ctx.strokeStyle = HAIR_H; ctx.lineWidth = 1.15;
+      ctx.beginPath(); ctx.moveTo(-4.0, HCY - 9.0); ctx.quadraticCurveTo(-0.4, HCY - 10.8, 3.4, HCY - 9.6); ctx.stroke();
+      ctx.strokeStyle = HAIR_M; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(0.8, HCY - 9.2); ctx.quadraticCurveTo(2.6, HCY - 6.6, 4.4, HCY - 5.0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-1.2, HCY - 9.4); ctx.quadraticCurveTo(-2.6, HCY - 6.8, -4.4, HCY - 4.8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(RXH + 0.6, HCY + 1.4); ctx.quadraticCurveTo(RXH + 1.4, HCY + 4.4, RXH + 0.8 + sw2 * 0.3, HCY + 7.4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-RXH - 0.6, HCY + 1.4); ctx.quadraticCurveTo(-RXH - 1.4, HCY + 4.4, -RXH - 0.8 + sw2 * 0.3, HCY + 7.2); ctx.stroke();
+      // 发丝高光
+      fold(-4.6, HCY - 6.2, -5.4, HCY - 2.0, -5.0 + sw2 * 0.2, HCY + 3.4, 'rgba(214,164,108,.48)', 0.85, 0.7);
+      fold(4.8, HCY - 6.0, 5.4, HCY - 1.8, 5.0 + sw2 * 0.2, HCY + 3.2, 'rgba(214,164,108,.4)', 0.85, 0.65);
     } else if (dir === 0) {
+      // 侧面：齐肩微卷短发，八字刘海扫过额头，发尾在颈后微翘
       ctx.beginPath();
-      ctx.moveTo(RXH + 0.4, HCY - 6.0);
-      ctx.lineTo(RXH + 2.4, HCY - 2.6);
-      ctx.lineTo(RXH - 0.6, HCY - 3.8);
-      ctx.bezierCurveTo(RXH - 2.0, HCY - 10.8, -3.6, HCY - 14.4, -RXH - 1.4, HCY - 9.4);
-      ctx.bezierCurveTo(-RXH - 4.2, HCY - 4.0, -RXH - 4.4, HCY + 5.0, -RXH - 3.2 + sw2, HCY + 16.4);
-      ctx.quadraticCurveTo(-RXH - 4.6 + sw2, HCY + 21.8, -RXH - 1.8 + sw2, HCY + 20.4);
-      ctx.quadraticCurveTo(-RXH - 0.8 + sw2, HCY + 23.0, RXH - 3.0 + sw2 * 0.6, HCY + 20.8);
-      ctx.quadraticCurveTo(RXH - 3.8, HCY + 14, -2.6, HCY + 6.6);
-      ctx.quadraticCurveTo(-1.2, HCY + 3.0, -0.8, HCY - 1.6);
-      ctx.quadraticCurveTo(RXH - 3.2, HCY - 2.6, RXH + 0.4, HCY - 6.0);
-      ctx.closePath(); ink(HAIR, 1.15);
-      ctx.strokeStyle = HAIR_H; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(-5.6, HCY - 9.2); ctx.quadraticCurveTo(-1.6, HCY - 12.2, 2.6, HCY - 10.8); ctx.stroke();
-      ctx.strokeStyle = HAIR_M; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(-6.8, HCY - 6.6); ctx.quadraticCurveTo(-RXH - 2.4, HCY - 2, -RXH - 2.6, HCY + 4.0); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-RXH - 2.4, HCY + 6.4); ctx.quadraticCurveTo(-RXH - 3.2, HCY + 11, -RXH - 2.2 + sw2 * 0.7, HCY + 16.6); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-4.6, HCY - 2.0); ctx.quadraticCurveTo(-5.6, HCY + 3.0, -4.6 + sw2 * 0.5, HCY + 9.6); ctx.stroke();
+      ctx.moveTo(RXH + 0.5, HCY - 4.8);
+      ctx.lineTo(RXH + 1.9, HCY - 2.4);
+      ctx.lineTo(RXH + 0.2, HCY - 2.6);
+      ctx.bezierCurveTo(RXH - 1.0, HCY - 9.0, -2.2, HCY - 11.4, -RXH - 0.8, HCY - 8.2);
+      ctx.bezierCurveTo(-RXH - 2.6, HCY - 4.4, -RXH - 3.0, HCY + 2.6, -RXH - 2.0 + sw2 * 0.3, HCY + 8.4);
+      ctx.quadraticCurveTo(-RXH - 3.0 + sw2, HCY + 11.0, -RXH - 1.2 + sw2, HCY + 10.2);
+      ctx.quadraticCurveTo(RXH - 1.8 + sw2 * 0.5, HCY + 11.8, RXH - 1.8 + sw2 * 0.5, HCY + 9.2);
+      ctx.quadraticCurveTo(RXH - 2.2, HCY + 6.2, -1.4, HCY + 3.4);
+      ctx.quadraticCurveTo(0.0, HCY + 1.2, 0.0, HCY - 1.2);
+      ctx.quadraticCurveTo(RXH - 2.0, HCY - 1.6, RXH + 0.5, HCY - 4.8);
+      ctx.closePath(); ink(HAIR, 1.1);
+      ctx.strokeStyle = HAIR_H; ctx.lineWidth = 1.15;
+      ctx.beginPath(); ctx.moveTo(-4.2, HCY - 7.8); ctx.quadraticCurveTo(-1.0, HCY - 10.0, 2.8, HCY - 8.8); ctx.stroke();
+      ctx.strokeStyle = HAIR_M; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(-5.4, HCY - 5.2); ctx.quadraticCurveTo(-RXH - 2.0, HCY - 1.4, -RXH - 1.6, HCY + 3.6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-RXH - 1.4, HCY + 4.8); ctx.quadraticCurveTo(-RXH - 2.0, HCY + 7.4, -RXH - 1.0 + sw2 * 0.5, HCY + 9.6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-3.4, HCY - 1.2); ctx.quadraticCurveTo(-4.0, HCY + 1.6, -3.2 + sw2 * 0.3, HCY + 4.6); ctx.stroke();
+      fold(-4.2, HCY - 6.8, -5.2, HCY - 2.4, -4.8 + sw2 * 0.2, HCY + 2.2, 'rgba(214,164,108,.46)', 0.85, 0.68);
     } else {
+      // 背面：微卷波波头后视，发尾到颈根
       ctx.beginPath();
-      ctx.moveTo(-RXH - 1.4, HCY + 2.4);
-      ctx.bezierCurveTo(-RXH - 3.2, HCY - 4, -RXH - 1.6, HCY - 11.8, 0, HCY - 12.0);
-      ctx.bezierCurveTo(RXH + 1.6, HCY - 11.8, RXH + 3.2, HCY - 4, RXH + 1.4, HCY + 2.4);
-      ctx.bezierCurveTo(RXH + 3.4, HCY + 9, RXH + 3.8, HCY + 15, RXH + 2.4 + sw2, HCY + 21.4);
-      ctx.quadraticCurveTo(RXH + 0.6 + sw2, HCY + 24.4, RXH - 1.2 + sw2, HCY + 22.4);
-      ctx.quadraticCurveTo(2.4, HCY + 25.8, 0.4 + sw2 * 0.6, HCY + 23.6);
-      ctx.quadraticCurveTo(-2.0, HCY + 26.0, -4.0 + sw2 * 0.6, HCY + 23.2);
-      ctx.quadraticCurveTo(-RXH + 1.0 + sw2, HCY + 24.8, -RXH - 1.2 + sw2, HCY + 21.6);
-      ctx.bezierCurveTo(-RXH - 3.6, HCY + 15, -RXH - 3.4, HCY + 9, -RXH - 1.4, HCY + 2.4);
-      ctx.closePath(); ink(HAIR, 1.15);
-      ctx.strokeStyle = HAIR_H; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(-5.0, HCY - 9.0); ctx.quadraticCurveTo(-0.6, HCY - 11.4, 3.6, HCY - 9.6); ctx.stroke();
-      ctx.strokeStyle = HAIR_M; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(0.2, HCY - 9.6); ctx.quadraticCurveTo(1.4, HCY + 3.0, 0.4 + sw2 * 0.4, HCY + 20.0); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-5.8, HCY - 6.4); ctx.quadraticCurveTo(-7.2, HCY + 3.6, -6.6 + sw2 * 0.6, HCY + 18.6); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(5.8, HCY - 6.6); ctx.quadraticCurveTo(7.2, HCY + 3.0, 6.6 + sw2 * 0.6, HCY + 18.8); ctx.stroke();
+      ctx.moveTo(-RXH - 1.0, HCY + 1.6);
+      ctx.bezierCurveTo(-RXH - 2.2, HCY - 3.4, -RXH - 1.2, HCY - 9.8, 0, HCY - 10.2);
+      ctx.bezierCurveTo(RXH + 1.2, HCY - 9.8, RXH + 2.2, HCY - 3.4, RXH + 1.0, HCY + 1.6);
+      ctx.bezierCurveTo(RXH + 2.6, HCY + 5.0, RXH + 2.6, HCY + 8.6, RXH + 1.6 + sw2 * 0.35, HCY + 11.4);
+      ctx.quadraticCurveTo(RXH + 0.4 + sw2, HCY + 13.4, RXH - 1.4 + sw2, HCY + 11.8);
+      ctx.quadraticCurveTo(1.8, HCY + 13.8, 0.0 + sw2 * 0.4, HCY + 12.2);
+      ctx.quadraticCurveTo(-2.0, HCY + 14.0, -3.2 + sw2 * 0.5, HCY + 11.6);
+      ctx.quadraticCurveTo(-RXH + 0.4 + sw2, HCY + 13.4, -RXH - 1.2 + sw2, HCY + 11.2);
+      ctx.bezierCurveTo(-RXH - 2.6, HCY + 8.4, -RXH - 2.4, HCY + 4.8, -RXH - 1.0, HCY + 1.6);
+      ctx.closePath(); ink(HAIR, 1.1);
+      ctx.strokeStyle = HAIR_H; ctx.lineWidth = 1.15;
+      ctx.beginPath(); ctx.moveTo(-4.2, HCY - 7.6); ctx.quadraticCurveTo(-0.6, HCY - 9.6, 3.4, HCY - 8.2); ctx.stroke();
+      ctx.strokeStyle = HAIR_M; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(0.2, HCY - 8.4); ctx.quadraticCurveTo(1.0, HCY + 1.0, 0.4 + sw2 * 0.3, HCY + 11.2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-4.6, HCY - 5.4); ctx.quadraticCurveTo(-5.4, HCY + 1.0, -4.8 + sw2 * 0.4, HCY + 9.8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(4.6, HCY - 5.4); ctx.quadraticCurveTo(5.4, HCY + 1.0, 4.8 + sw2 * 0.4, HCY + 9.8); ctx.stroke();
+      fold(-4.0, HCY - 6.0, -4.6, HCY + 1.0, -3.8 + sw2 * 0.3, HCY + 8.6, 'rgba(214,164,108,.4)', 0.85, 0.65);
     }
   }
 
-  // ---- 眉毛（画在刘海之上，漫剧常见处理） ----
+  // ---- 眉毛（画在刘海之上） ----
   if (dir !== -1) {
     ctx.strokeStyle = BROW; ctx.lineCap = 'round';
     if (dir === 1) {
       if (FEM) {
-        ctx.lineWidth = 1.15;
-        ctx.beginPath(); ctx.moveTo(-6.0, HCY - 2.9); ctx.quadraticCurveTo(-4.4, HCY - 4.3, -2.6, HCY - 3.6); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(6.0, HCY - 2.9); ctx.quadraticCurveTo(4.4, HCY - 4.3, 2.6, HCY - 3.6); ctx.stroke();
+        ctx.lineWidth = 1.0;
+        ctx.beginPath(); ctx.moveTo(-RXH * 0.68, HCY - 1.6); ctx.quadraticCurveTo(-RXH * 0.5, HCY - 2.9, -RXH * 0.25, HCY - 2.3); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(RXH * 0.68, HCY - 1.6); ctx.quadraticCurveTo(RXH * 0.5, HCY - 2.9, RXH * 0.25, HCY - 2.3); ctx.stroke();
       } else {
-        ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(-6.1, HCY - 3.4); ctx.lineTo(-2.4, HCY - 3.0); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(6.1, HCY - 3.4); ctx.lineTo(2.4, HCY - 3.0); ctx.stroke();
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(-RXH * 0.74, HCY - 1.6); ctx.lineTo(-RXH * 0.24, HCY - 1.9); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(RXH * 0.74, HCY - 1.6); ctx.lineTo(RXH * 0.24, HCY - 1.9); ctx.stroke();
       }
     } else {
-      ctx.lineWidth = FEM ? 1.3 : 1.6;
-      ctx.beginPath(); ctx.moveTo(RXH - 6.4, HCY - (FEM ? 3.2 : 2.8)); ctx.quadraticCurveTo(RXH - 3.8, HCY - (FEM ? 4.2 : 3.6), RXH - 1.4, HCY - (FEM ? 3.4 : 3.6)); ctx.stroke();
+      ctx.lineWidth = FEM ? 1.0 : 1.35;
+      ctx.beginPath(); ctx.moveTo(RXH * 0.26, HCY - 1.5); ctx.quadraticCurveTo(RXH * 0.52, HCY - (FEM ? 2.5 : 2.1), RXH * 0.82, HCY - 1.7); ctx.stroke();
     }
   }
 
   ctx.restore();   // 结束头部缩放
 
-  // ---- 手臂：正面 / 背面两只都画在最上层；侧面只画近侧 ----
+  // 手臂：正面 / 背面两只都画在最上层；侧面只画近侧（远侧手臂已提前画在躯干后面）
   const armF = armDraw(1, modeF, true);
   if (dir !== 0) armDraw(-1, modeB, true);
   ctx.restore();   // 结束躯干组
@@ -916,7 +1228,6 @@ function drawPlayerAt(sx, sy, p, time) {
     const wid = currentWeaponId();
     if (wid !== 'fist') {
       const hw = toW([armF.ax, armF.ay]);
-      // 收拳时武器举在肩后，挥出时随手臂向前扫过去
       drawHeldTool(hw, -0.55 + handExt * 1.95 + lean, wid);
     }
   }
@@ -957,8 +1268,8 @@ function drawStrikeFx(p, sx, sy) {
   if (p.dirv === -1) { fx = 0; fy = -1; }
   else if (p.dirv === 1) { fx = 0; fy = 1; }
   else { fx = p.face < 0 ? -1 : 1; fy = 0; }
-  const reach = kick ? 34 : 28;
-  const cyBase = sy - (kick ? 24 : 36) + fy * 14;
+  const reach = kick ? 36 : 30;
+  const cyBase = sy - (kick ? 26 : 38) + fy * 14;
   const cx = sx + fx * reach * 0.66 - fx * 8;
   const cy = cyBase - fy * 8;
   const ang = Math.atan2(fy, fx);

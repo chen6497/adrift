@@ -129,9 +129,9 @@ function renderCharPreview(time) {
   const mainCtx = ctx;
   ctx = pc;
   pc.save();
-  pc.translate(pw / 2, ph - 7);
-  pc.scale(0.9, 0.9);
-  const prev = { dirv: 0, face: 1, moving: true, running: false, anim: time * 0.36 + 0.35, gender: startSel.gender === 'f' ? 'f' : 'm', eat: 0, action: null };
+  pc.translate(pw / 2, ph - 6);
+  pc.scale(0.82, 0.82);
+  const prev = { dirv: 0, face: 1, moving: true, running: false, anim: time * 0.36 + 0.35, gender: startSel.gender === 'f' ? 'f' : 'm', eat: 0, action: null, strike: null };
   drawPlayerAt(0, 0, prev, time);
   pc.restore();
   ctx = mainCtx;

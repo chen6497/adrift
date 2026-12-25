@@ -7,7 +7,7 @@ $('btnContinue').onclick = () => {
   const s = loadGame(); if (!s) { toast('没有找到存档。'); return; }
   G = s; G.paused = false; G.speed = 1;
   buildTerrainCanvas(G);
-  buildStatsDom(); showScreen('game'); buildHotbar(); updateHUD(true); syncSpeedBtns();
+  buildStatsDom(); showScreen('game'); buildHotbar(); updateHUD(true); syncSpeedBtns(); updateRunModeUI();
   toast('回到了岛上。', 'good');
 };
 $('btnShop').onclick = () => { renderShop(); showScreen('shop'); };
@@ -32,6 +32,7 @@ $('hbAttr').onclick = () => toggleAttr();
 $('hbTrain').onclick = () => doExercise();
 $('btnCloseAttr').onclick = () => toggleAttr();
 $('hbBars').onclick = () => toggleStatusBars();
+$('hbRun').onclick = () => toggleRunMode();
 $('hbMap').onclick = () => { if (G) G.showMap = !G.showMap; };
 $('hbTally').onclick = () => doTally();
 $('hbSave').onclick = () => { if (G && !G.over) { saveGame(); toast('已存档。', 'good'); } };

@@ -33,7 +33,7 @@ function updateGame(dt) {
     if (KEYS.d || KEYS.arrowright) { mx += 1; my -= 1; }
   }
   const len = Math.hypot(mx, my);
-  const RUN = !!KEYS.shift && len > 0;             // 按住 Shift 奔跑
+  const RUN = !!p.runMode && len > 0;              // v0.24：Shift 切换的跑步模式（松手保持）
   const SPD = RUN ? 4.30 : 2.55;
   if (p.vx === undefined) { p.vx = 0; p.vy = 0; p.ampS = 0; }
   // 速度平滑：起步轻快、刹车柔和；碰撞后由实际位移反推速度，切向保留、法向不反弹
