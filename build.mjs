@@ -78,7 +78,7 @@ const SCRIPTS = [
   'js/30-render/objects/wildlife.js',
   'js/30-render/fx.js',
   'js/30-render/player.js',
-  'js/30-render/player-female.js',
+  'js/30-render/player-sprite.js',
   'js/30-render/scene.js',
   'js/30-render/menu-scene.js',
   'js/30-render/cg-scene.js',
@@ -131,17 +131,20 @@ function portraitsJs() {
   return 'const PORTRAIT_IMG = ' + JSON.stringify(obj) + ';\n';
 }
 
-/* ---------------- 女主精灵帧（73 张透明 PNG，内联为 data URL） ---------------- */
-const FEMALE_SPRITE_DIR = join(SRC, 'assets/char-f');
-function femaleSpritesJs() {
+/* ---------------- 男女主精灵帧（各 73 张透明 PNG，内联为 data URL） ---------------- */
+function spritesJs(varName, dirName) {
+  const dir = join(SRC, 'assets', dirName);
   const obj = {};
-  if (existsSync(FEMALE_SPRITE_DIR)) {
-    for (const name of readdirSync(FEMALE_SPRITE_DIR).sort()) {
+  if (existsSync(dir)) {
+    for (const name of readdirSync(dir).sort()) {
       if (!name.endsWith('.png')) continue;
-      obj[name.slice(0, -4)] = 'data:image/png;base64,' + readFileSync(join(FEMALE_SPRITE_DIR, name)).toString('base64');
+      obj[name.slice(0, -4)] = 'data:image/png;base64,' + readFileSync(join(dir, name)).toString('base64');
     }
   }
-  return 'const FEMALE_SPRITES = ' + JSON.stringify(obj) + ';\n';
+  return `const ${varName} = ` + JSON.stringify(obj) + ';\n';
+}
+function charSpritesJs() {
+  return spritesJs('FEMALE_SPRITES', 'char-f') + spritesJs('MALE_SPRITES', 'char-m');
 }
 
 /* ---------------- 工具 ---------------- */
@@ -164,7 +167,7 @@ function build() {
     const lines = code.split('\n').length;
     return { rel, lines, code: `\n/* ===== ${rel} (${lines} 行) ===== */\n${code.trim()}\n` };
   });
-  const js = `'use strict';\n` + portraitsJs() + femaleSpritesJs() + jsParts.map(p => p.code).join('');
+  const js = `'use strict';\n` + portraitsJs() + charSpritesJs() + jsParts.map(p => p.code).join('');
 
   let html = tpl.replace('<!-- @styles -->', `<style>\n${css}</style>`)
                 .replace('<!-- @scripts -->', `<script>\n${js}</script>`);

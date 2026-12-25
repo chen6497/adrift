@@ -1,23 +1,23 @@
 /* =========================================================
- * 女主精灵帧渲染 —— 使用角色设定稿抠图素材（src/assets/char-f/）
- *   待机五视图：idle_front / idle_front34 / idle_side / idle_back34 / idle_back
- *   动作序列：walk / frontwalk / backwalk 各 8 帧，run 8 帧，
- *             sprint / punch / hurt / jump / chop / gather / cook / eat / sick 各 4 式
- *   持械挥击复用 punch 帧 + 叠加道具；踢腿复用 punch_03 高踢帧；摇树复用 punch 帧
- *   接口：drawFemaleSprite(sx, sy, p, time)，由 drawPlayerAt 分流调用
+ * 男女主精灵帧渲染 —— 使用角色设定稿抠图素材（src/assets/char-f/、char-m/）
+ *   每人 73 帧：待机五视图 / 侧走 8 / 正走 8 / 背走 8 / 跑 8 /
+ *              冲刺 4 / 出拳 4 / 受伤 4 / 跳跃 4 / 砍树 4 /
+ *              采集 4 / 烹饪 4 / 吃东西 4 / 生病 4
+ *   帧图统一 130x210、脚底贴底、同组统一比例，下蹲自然矮下来
+ *   接口：drawPlayerSprite(sx, sy, p, time)，由 drawPlayerAt 分流调用
  * ========================================================= */
 
-const FEMALE_IMG = {};
-for (const k in FEMALE_SPRITES) {
-  if (!FEMALE_SPRITES[k]) continue;
-  const im = new Image();
-  im.src = FEMALE_SPRITES[k];
-  FEMALE_IMG[k] = im;
+const SPRITE_IMG = { f: {}, m: {} };
+for (const g of ['f', 'm']) {
+  const src = g === 'f' ? FEMALE_SPRITES : MALE_SPRITES;
+  if (!src) continue;
+  for (const k in src) {
+    if (!src[k]) continue;
+    const im = new Image();
+    im.src = src[k];
+    SPRITE_IMG[g][k] = im;
+  }
 }
-const fImg = k => {
-  const im = FEMALE_IMG[k];
-  return im && im.complete && im.naturalWidth ? im : null;
-};
 
 const F_SEQ = {
   walk: ['walk_00', 'walk_01', 'walk_02', 'walk_03', 'walk_04', 'walk_05', 'walk_06', 'walk_07'],
@@ -94,7 +94,15 @@ function drawFemaleTool(x, y, ang, wid) {
   ctx.restore();
 }
 
-function drawFemaleSprite(sx, sy, p, time) {
+function drawPlayerSprite(sx, sy, p, time) {
+  const gender = p.gender === 'f' ? 'f' : 'm';
+  const imgs = SPRITE_IMG[gender];
+  const sImg = k => {
+    const im = imgs[k];
+    return im && im.complete && im.naturalWidth ? im : null;
+  };
+  if (!sImg(F_IDLE[0]) && !sImg(F_IDLE[1]) && !sImg('walk_00')) return false;
+
   const dir = p.dirv === undefined ? 0 : p.dirv;   // 0 侧面 / 1 正面 / -1 背面
   const moving = !!p.moving;
   const running = moving && !!p.running;
@@ -190,7 +198,7 @@ function drawFemaleSprite(sx, sy, p, time) {
   }
 
   const frameName = seq ? seq[idx] : key;
-  const img = fImg(frameName) || fImg(F_IDLE[dir]) || fImg('idle_front');
+  const img = sImg(frameName) || sImg(F_IDLE[dir]) || sImg(F_IDLE[0]);
 
   // ---------- 地面软阴影 ----------
   const fEll = (x, y, rx, ry, col) => {
@@ -201,9 +209,9 @@ function drawFemaleSprite(sx, sy, p, time) {
   fEll(sx, sy + 1.3, shW * 0.72, 4.0, 'rgba(0,0,0,.16)');
   fEll(sx, sy + 1.0, shW * 0.42, 2.4, 'rgba(0,0,0,.2)');
 
-  if (!img) return;
+  if (!img) return true;
 
-  const H = 100;                       // 与男主手绘模型（约 98px）同高
+  const H = 100;                       // 与手绘模型（约 98px）同高
   const W = img.naturalWidth * (H / img.naturalHeight);
   ctx.save();
   ctx.translate(sx, sy);
@@ -229,4 +237,10 @@ function drawFemaleSprite(sx, sy, p, time) {
       ctx.fill();
     }
   }
+  return true;
+}
+
+/* 兼容旧调用名 */
+function drawFemaleSprite(sx, sy, p, time) {
+  return drawPlayerSprite(sx, sy, Object.assign({}, p, { gender: 'f' }), time);
 }
