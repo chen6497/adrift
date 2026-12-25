@@ -152,13 +152,14 @@ function drawAnimalHpBar(o, sx, sy) {
   ctx.fillRect(x, y, w * pct, h);
 }
 
-/* 结算一次「玩家打动物」：命中 → 动物没死则反击；任一方血尽即结束 */
-function playerAttackAnimal(o, rolls) {
+/* 结算一次「玩家打动物」：命中 → 动物没死则反击；任一方血尽即结束
+ * wpnOverride 用于 K 踢击这种临时武器（不切换当前装备的武器） */
+function playerAttackAnimal(o, rolls, wpnOverride) {
   const p = G.player, def = WILD_ANIMALS[o.t];
   if (!def || G.over) return;
   ensureAttrs();
   ensureAnimalState(o);
-  const wpn = currentWeapon();
+  const wpn = wpnOverride || currentWeapon();
   const hit = calcPlayerDamage(wpn, true, rolls && rolls.hit);
   o.hp = Math.max(0, o.hp - hit.dmg);
   trainMany(def.onHit);
@@ -198,6 +199,51 @@ function animalVictory(o, def, wpn) {
   const x = o.x, y = o.y, t = o.t;
   scheduleRespawn(o);
   G.flags.lastHunt = { t, x, y, gm: G.gm };
+}
+
+/* ---------- 空击动作（v0.23）：J 手击（手持当前武器）/ K 踢击（徒手） ----------
+ * 不要求附近有目标：对着空气也能出拳 / 踢腿；若面朝方向近处有可战斗动物则直接接入现有伤害、20% 效果拔群与反击结算。 */
+const KICK_WEAPON = { n: '踢击', ic: '🦵', dmg: 8, dur: 0.50, critMul: 1.7 };
+function playerFacingVec(p) {
+  if (p.dirv === -1) return [0, -1];
+  if (p.dirv === 1) return [0, 1];
+  return [p.face < 0 ? -1 : 1, 0];
+}
+function findStrikeTarget(kind) {
+  const p = G.player, reach = kind === 'kick' ? 1.85 : 1.55;
+  const f = playerFacingVec(p);
+  let best = null, bestScore = 1e9;
+  for (const o of G.objs) {
+    if (!WILD_ANIMALS[o.t]) continue;
+    const dx = o.x + 0.5 - p.x, dy = o.y + 0.5 - p.y;
+    const d = Math.hypot(dx, dy);
+    if (d > reach) continue;
+    // 屏幕方向锥形判定（和角色的侧面 / 正面视图一致）
+    const sdx = (dx - dy) * 32, sdy = (dx + dy) * 16;
+    const sl = Math.hypot(sdx, sdy) || 1;
+    const dot = (sdx * f[0] + sdy * f[1]) / sl;
+    if (dot < 0.05) continue;
+    const score = d - dot * 0.35;
+    if (score < bestScore) { bestScore = score; best = o; }
+  }
+  return best;
+}
+function tryStrike(kind, rolls) {
+  if (!G || G.over || G.paused || G.speed === 0) return false;
+  const p = G.player;
+  if (p.action || p.eat > 0) return false;
+  // 同一套动作未挥到后段不允许连按，避免鬼畜；挥到 66% 后可以接下一击
+  if (p.strike && p.strike.t < p.strike.dur * 0.66) return false;
+  ensureAttrs();
+  const dur = kind === 'kick' ? 0.46 : 0.30;
+  const o = findStrikeTarget(kind);
+  p.strike = { type: kind === 'kick' ? 'kick' : 'hand', t: 0, dur, hit: !!o };
+  if (o) {
+    const wpn = kind === 'kick' ? KICK_WEAPON : currentWeapon();
+    playerAttackAnimal(o, rolls, wpn);
+  }
+  G.dirtyHud = true;
+  return true;
 }
 
 /* ---------- 锻炼（T 键） ---------- */

@@ -34,7 +34,7 @@ function loadGame() {
     s.wind = Math.max(0, Math.min(3, s.wind | 0));
     delete s.fogT;
   s.showMap = false; s.paused = false; s.speed = 1;
-    if (s.player) { s.player.action = null; s.player.hasTorch = false; if (s.player.gender !== 'f') s.player.gender = (s.cfg && s.cfg.gender === 'f') ? 'f' : 'm'; }
+    if (s.player) { s.player.action = null; s.player.strike = null; s.player.hasTorch = false; if (s.player.gender !== 'f') s.player.gender = (s.cfg && s.cfg.gender === 'f') ? 'f' : 'm'; }
     if (!Array.isArray(s.respawns)) s.respawns = [];
     if (!s.beast || typeof s.beast !== 'object') s.beast = { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null };
     if (!(s.beast.prob > 0 && s.beast.prob <= 1)) s.beast.prob = BEAST_START_CHANCE;

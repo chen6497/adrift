@@ -10,6 +10,7 @@ function updateGame(dt) {
   const prevDay = dayOf(G);
   if (G.beastFx && G.beastFx.t > 0) { G.beastFx.t -= dt; if (G.beastFx.t <= 0) G.beastFx = null; }
   if (p.eat > 0) p.eat = Math.max(0, p.eat - gdt);
+  if (p.strike) { p.strike.t += gdt; if (p.strike.t >= p.strike.dur) p.strike = null; }
 
   /* 视野与探索 */
   const vr = 6.2 * (has('binoc') ? 1.3 : 1);
@@ -35,24 +36,27 @@ function updateGame(dt) {
   const RUN = !!KEYS.shift && len > 0;             // 按住 Shift 奔跑
   const SPD = RUN ? 4.30 : 2.55;
   if (p.vx === undefined) { p.vx = 0; p.vy = 0; p.ampS = 0; }
-  // 速度平滑：起步迅速、刹车稍缓（不再“按下即走、松开即停”）
+  // 速度平滑：起步轻快、刹车柔和；碰撞后由实际位移反推速度，切向保留、法向不反弹
   const tvx = len > 0 ? mx / len * SPD : 0, tvy = len > 0 ? my / len * SPD : 0;
-  const ka = 1 - Math.exp(-gdt * (len > 0 ? 11 : 9));
+  const ka = 1 - Math.exp(-gdt * (len > 0 ? 12 : 9.5));
   p.vx += (tvx - p.vx) * ka; p.vy += (tvy - p.vy) * ka;
-  const spd = Math.hypot(p.vx, p.vy);
-  if (spd > 0.04) {
-    const nx = p.x + p.vx * gdt, ny = p.y + p.vy * gdt;
-    if (!blockedAt(G, nx, p.y)) p.x = nx; else p.vx = 0;
-    if (!blockedAt(G, p.x, ny)) p.y = ny; else p.vy = 0;
-    p.running = RUN && spd > 2.9;
-    p.anim += gdt * (spd / 2.55) * 1.12;           // 步频跟着实际速度走
-    if (len > 0) {
-      // 屏幕方向：dxs 向右为正，dys 向下为正 → 上=背面 / 下=正面 / 左右=侧面侧影
-      const ux = mx / len, uy = my / len, dxs = ux - uy, dys = ux + uy;
-      if (Math.abs(dys) > 0.9 * Math.abs(dxs)) p.dirv = dys < 0 ? -1 : 1;
-      else { p.dirv = 0; p.face = dxs > 0 ? 1 : -1; }
-    }
-  } else { p.vx = 0; p.vy = 0; }
+  let spd = 0;
+  if (Math.hypot(p.vx, p.vy) > 0.02 && gdt > 1e-6) {
+    const mv = movePlayerSmooth(p, p.vx * gdt, p.vy * gdt);
+    p.vx = mv.dx / gdt; p.vy = mv.dy / gdt;
+    spd = Math.hypot(p.vx, p.vy);
+    if (spd > 0.04) {
+      p.running = RUN && spd > 2.9;
+      p.anim += gdt * (spd / 2.55) * 1.12;           // 步频跟着实际速度走（顶墙原地停步、不空蹬）
+    } else p.running = false;
+  } else { p.vx = 0; p.vy = 0; p.running = false; }
+  if (len > 0) {
+    // 朝向跟输入走：贴着障碍转身也立刻回头，不用等位移恢复
+    // 屏幕方向：dxs 向右为正，dys 向下为正 → 上=背面 / 下=正面 / 左右=侧面侧影
+    const ux = mx / len, uy = my / len, dxs = ux - uy, dys = ux + uy;
+    if (Math.abs(dys) > 0.9 * Math.abs(dxs)) p.dirv = dys < 0 ? -1 : 1;
+    else { p.dirv = 0; p.face = dxs > 0 ? 1 : -1; }
+  }
   // 步幅平滑：起跑时迈开、停步时双腿自然收拢（不会从半步硬切回站姿）
   const ampT = spd > 0.04 ? (p.running ? 1.56 : 1) : 0;
   p.ampS += (ampT - p.ampS) * (1 - Math.exp(-gdt * 9));

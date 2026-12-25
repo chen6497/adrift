@@ -31,6 +31,7 @@ $('hbCraft').onclick = () => toggleCraft();
 $('hbAttr').onclick = () => toggleAttr();
 $('hbTrain').onclick = () => doExercise();
 $('btnCloseAttr').onclick = () => toggleAttr();
+$('hbBars').onclick = () => toggleStatusBars();
 $('hbMap').onclick = () => { if (G) G.showMap = !G.showMap; };
 $('hbTally').onclick = () => doTally();
 $('hbSave').onclick = () => { if (G && !G.over) { saveGame(); toast('已存档。', 'good'); } };

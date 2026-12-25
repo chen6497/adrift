@@ -210,7 +210,7 @@ function renderGame(G, time, dt) {
   ents.sort((a, b) => a.d - b.d);
   // 挡在主角前面的高物件（树冠、竹丛……）半透明，主角不会被整棵树“吞掉”
   for (const e of ents) {
-    if (e.k === 2) { drawPlayerAt(e.sx, e.sy, p, time); continue; }
+    if (e.k === 2) { drawPlayerAt(e.sx, e.sy, p, time); drawStrikeFx(p, e.sx, e.sy); continue; }
     const hgt = OBJ_HOFF[e.o.t] || 40;
     // 物件包围盒（宽约 0.6×高）与主角包围盒相交、且物件在前方 → 半透明
     const bw = hgt * 0.3;
@@ -460,7 +460,9 @@ function renderGame(G, time, dt) {
   // 7) 小地图
   if (G.showMap) {
     const ms = Math.min(190, Math.max(140, Math.floor(Math.min(W, H) * 0.26)));
-    const mx = W - ms - 20, my = 150;
+    const mx = W - ms - 20;
+    // 时钟随窗口缩放后高度会变，小地图跟着让开，避免叠在状态栏下面
+    const my = Math.max(108, Math.round(14 + 136 * (typeof HUD_SCALE === 'number' ? HUD_SCALE : 1)));
     ctx.fillStyle = 'rgba(10,16,28,.86)'; ctx.fillRect(mx - 8, my - 8, ms + 16, ms + 16);
     ctx.strokeStyle = 'rgba(233,196,106,.5)'; ctx.lineWidth = 1; ctx.strokeRect(mx - 8, my - 8, ms + 16, ms + 16);
     const cell = ms / N;

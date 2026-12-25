@@ -11,7 +11,6 @@ function drawPlayerAt(sx, sy, p, time) {
   const FEM = p.gender === 'f';
   const dir = p.dirv === undefined ? 0 : p.dirv;   // 0 侧面 / 1 正面 / -1 背面
   const moving = !!p.moving;
-  const running = moving && !!p.running;
   const ph = p.anim * 11;
   const amp = p.ampS === undefined ? (moving ? 1 : 0) : p.ampS;   // 步幅（0 站立 → 1 走 → 1.56 跑）
   const amp1 = Math.min(1, amp);
@@ -24,8 +23,26 @@ function drawPlayerAt(sx, sy, p, time) {
     else if (at === 'campfire' || at === 'stove') kind = 'cook';
     else kind = 'crouch';
   }
+  // v0.23 空击动作：J 手击（出拳 / 持械挥击）、K 踢腿；持续采集动作优先，不叠加
+  const st = (!kind && p.strike && p.strike.t < p.strike.dur) ? p.strike : null;
+  const stKind = st ? st.type : '';
+  const stU = st ? clamp(st.t / st.dur, 0, 1) : 0;
+  const running = moving && !!p.running && stKind !== 'kick';
   const eating = p.eat > 0;
   const sinT = Math.sin(time * 10);
+  const easeOut3 = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeInOut2 = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  // 手击：0-0.24 收拳蓄力 → 0.24-0.68 出拳并停顿 → 0.68-1 收招
+  const handExt = stKind === 'hand'
+    ? (stU < 0.24 ? 0 : stU < 0.68 ? easeOut3((stU - 0.24) / 0.28) : 1 - easeInOut2((stU - 0.68) / 0.32))
+    : 0;
+  // 踢腿：0-0.26 提膝蓄力 → 0.26-0.68 踹出并停顿 → 0.68-1 收腿
+  const kickCh = stKind === 'kick'
+    ? (stU < 0.26 ? easeOut3(stU / 0.26) : stU < 0.68 ? 1 : 1 - easeOut3((stU - 0.68) / 0.32))
+    : 0;
+  const kickExt = stKind === 'kick'
+    ? (stU < 0.26 ? 0 : stU < 0.68 ? easeOut3((stU - 0.26) / 0.26) : 1 - easeInOut2((stU - 0.68) / 0.32))
+    : 0;
 
   // ---------- 姿态 ----------
   let lean = 0, crouch = 0, toolA = null, modeF = 'rest', modeB = 'rest';
@@ -37,6 +54,8 @@ function drawPlayerAt(sx, sy, p, time) {
   else lean = Math.sin(time * 1.5) * 0.012;
   if (eating) modeF = 'mouth';
   if (p.sick) lean += 0.05;
+  if (stKind === 'hand') { modeF = 'punch'; modeB = 'guard'; lean += 0.10 * handExt; }
+  else if (stKind === 'kick') { modeF = 'guard'; modeB = 'guard'; lean -= 0.13 * kickExt; }
   if (moving && modeF === 'rest') { modeF = 'swing'; modeB = 'swing'; }
 
   // ---------- 配色 ----------
@@ -159,24 +178,46 @@ function drawPlayerAt(sx, sy, p, time) {
   // ================= 腿 =================
   const legs = [];
   if (dir === 0) {
-    const A = 10.6 * amp, LH = 6.0 * amp;
-    const mk = (phi, dx, far) => {
-      let fx = Math.sin(phi) * A + (running ? 1.8 * amp1 : 0);
-      if (!moving) fx = dx > 0 ? 2.4 : -3.2;
-      const lift = moving ? LH * Math.pow(Math.max(0, Math.cos(phi)), 1.15) : 0;
-      const R = IK(0, hipY, fx, ANK_Y - lift, L_TH, L_SH, -1);
-      legs.push({ R, dx, far, rot: moving ? (running ? -0.55 : -0.4) * Math.sin(phi + (running ? 0.5 : 0.55)) * amp1 : 0 });
-    };
-    mk(ph + Math.PI, -1, true);
-    mk(ph, 1, false);
+    if (stKind === 'kick') {
+      // 支撑腿站直；近侧腿：提膝 → 向前踹出（脚踝抬到腰高）→ 收回
+      legs.push({ R: IK(0, hipY, -3.0, ANK_Y, L_TH, L_SH, -1), dx: -1, far: true, rot: 0 });
+      const kax = 2.4 + (12 - 2.4) * kickCh + (34 - 12) * kickExt;
+      const kay = ANK_Y - 25.4 * kickCh + 7.0 * kickExt;
+      const Rk = IK(0, hipY, kax, kay, L_TH, L_SH, -1);
+      legs.push({ R: Rk, dx: 1, far: false, rot: -0.12 - 0.5 * kickExt });
+    } else {
+      const A = 10.6 * amp, LH = 6.0 * amp;
+      const mk = (phi, dx, far) => {
+        let fx = Math.sin(phi) * A + (running ? 1.8 * amp1 : 0);
+        if (!moving) fx = dx > 0 ? 2.4 : -3.2;
+        const lift = moving ? LH * Math.pow(Math.max(0, Math.cos(phi)), 1.15) : 0;
+        const R = IK(0, hipY, fx, ANK_Y - lift, L_TH, L_SH, -1);
+        legs.push({ R, dx, far, rot: moving ? (running ? -0.55 : -0.4) * Math.sin(phi + (running ? 0.5 : 0.55)) * amp1 : 0 });
+      };
+      mk(ph + Math.PI, -1, true);
+      mk(ph, 1, false);
+    }
   } else {
     const LH2 = 5.8 * amp;
     for (const dx of [-1, 1]) {
-      const phi = dx > 0 ? ph : ph + Math.PI;
-      const lift = moving ? LH2 * Math.pow(Math.max(0, Math.sin(phi)), 1.05) : 0;
-      const hx = hipX + dx * HIP_X, ax = hipX + dx * ANK_X + (moving ? Math.sin(phi) * 0.5 : 0), ay = ANK_Y - lift;
-      const kx = (hx + ax) / 2 + dx * (running ? 1.6 : 0.5), ky = (hipY + ay) / 2 - lift * 0.25;
-      legs.push({ R: { kx, ky, ax, ay }, dx, far: false, rot: 0 });
+      if (stKind === 'kick' && dx === 1) {
+        // 正面 / 背面：右腿提膝向前踹出（朝镜头方向抬脚）
+        const hx = hipX + dx * HIP_X;
+        const ax = hipX + dx * (ANK_X + 1.4 * kickCh + 2.6 * kickExt);
+        const ay = ANK_Y - 16.5 * kickCh - 3.0 * kickExt;
+        const kx = (hx + ax) / 2 + dx * (3.2 + 2.8 * kickExt);
+        const ky = (hipY + ay) / 2 - 4.0 * kickCh - 2.5 * kickExt;
+        legs.push({ R: { kx, ky, ax, ay }, dx, far: false, rot: dx * (0.18 + 0.25 * kickExt) });
+      } else if (stKind === 'kick') {
+        const hx = hipX + dx * HIP_X, ax = hipX + dx * ANK_X, ay = ANK_Y;
+        legs.push({ R: { kx: (hx + ax) / 2 + dx * 0.5, ky: (hipY + ay) / 2, ax, ay }, dx, far: false, rot: 0 });
+      } else {
+        const phi = dx > 0 ? ph : ph + Math.PI;
+        const lift = moving ? LH2 * Math.pow(Math.max(0, Math.sin(phi)), 1.05) : 0;
+        const hx = hipX + dx * HIP_X, ax = hipX + dx * ANK_X + (moving ? Math.sin(phi) * 0.5 : 0), ay = ANK_Y - lift;
+        const kx = (hx + ax) / 2 + dx * (running ? 1.6 : 0.5), ky = (hipY + ay) / 2 - lift * 0.25;
+        legs.push({ R: { kx, ky, ax, ay }, dx, far: false, rot: 0 });
+      }
     }
   }
 
@@ -307,6 +348,28 @@ function drawPlayerAt(sx, sy, p, time) {
 
   // ---- 手臂目标点（躯干局部坐标） ----
   const armTarget = (dx, mode, side) => {
+    if (mode === 'punch') {
+      // 出拳 / 持械手击：收拳（蓄力）→ 打出 → 收招
+      const windP = side ? [-6.0, -11.5] : [dx * (SHX - 0.8), -10.0];
+      const restP = side ? [dx > 0 ? 0.4 : -1.6, dx > 0 ? -0.4 : 1.0] : [dx * (SHX + 0.8), FEM ? 2.0 : 1.0];
+      const extP = side ? [26.0, -22.5] : (dir === 1 ? [dx * (SHX - 2.8), 4.2] : [dx * (SHX - 2.0), -34.0]);
+      let tx, ty;
+      if (stU < 0.24) {
+        const k = easeOut3(stU / 0.24);
+        tx = restP[0] + (windP[0] - restP[0]) * k; ty = restP[1] + (windP[1] - restP[1]) * k;
+      } else if (stU < 0.68) {
+        const k = easeOut3((stU - 0.24) / 0.28);
+        tx = windP[0] + (extP[0] - windP[0]) * k; ty = windP[1] + (extP[1] - windP[1]) * k;
+      } else {
+        const k = easeInOut2((stU - 0.68) / 0.32);
+        tx = extP[0] + (restP[0] - extP[0]) * k; ty = extP[1] + (restP[1] - extP[1]) * k;
+      }
+      return [tx, ty];
+    }
+    if (mode === 'guard') {
+      if (side) return [dx > 0 ? 8.2 : 1.5, dx > 0 ? -12.0 : -8.5];
+      return [dx * (SHX - 4.0), -11.5];
+    }
     if (mode === 'swing') {
       if (side) {
         const ar = dx < 0 ? sw : -sw, bx = dx > 0 ? 0.4 : -2.0;
@@ -348,18 +411,20 @@ function drawPlayerAt(sx, sy, p, time) {
     const fl = Math.hypot(R.ax - R.kx, R.ay - R.ky) || 1, ux = (R.ax - R.kx) / fl, uy = (R.ay - R.ky) / fl;
     const wx = R.kx + (R.ax - R.kx) * 0.78, wy = R.ky + (R.ay - R.ky) * 0.78;   // 手腕
     const fa = Math.atan2(uy, ux) - 1.5708;
+    // 正 / 背面朝镜头出拳时，近身透视让拳头变大，补足前伸的冲击感
+    const handScale = (mode === 'punch') ? (dir === 1 ? 1 + 0.72 * handExt : dir === -1 ? 1 + 0.28 * handExt : 1) : 1;
     if (FEM) {
       limb([[shx, shy], [R.kx, R.ky], [wx, wy]], [4.8, 4.3, 3.5], cS, front ? SKIN_S : null, 1.05, true);
       // 手腕上的黑色缠带（参考图细节）
       limb([[R.kx + (R.ax - R.kx) * 0.60, R.ky + (R.ay - R.ky) * 0.60], [R.kx + (R.ax - R.kx) * 0.85, R.ky + (R.ay - R.ky) * 0.85]], [5.2, 4.8], front ? '#24242e' : '#15151c', '#09090d', 0.9);
       line(R.kx + (R.ax - R.kx) * 0.70 - 1.8, R.ky + (R.ay - R.ky) * 0.70, R.kx + (R.ax - R.kx) * 0.84 - 1.6, R.ky + (R.ay - R.ky) * 0.84, front ? '#5a5d76' : '#2c2c38', 1.0);
-      handShape(R.ax + ux * 1.0, R.ay + uy * 1.0, 1.9, 3.0, cS, fa);
+      handShape(R.ax + ux * 1.0, R.ay + uy * 1.0, 1.9 * handScale, 3.0 * handScale, cS, fa);
     } else {
       const cSh = front ? SHIRT : SHIRT_S;
       const tx = shx + (R.kx - shx) * 0.58, ty = shy + (R.ky - shy) * 0.58;
       // 整条手臂一条轮廓（肘部没有接缝），再把卷起的袖子盖在上面
       limb([[shx, shy], [R.kx, R.ky], [wx, wy]], [5.2, 4.6, 3.8], cS, front ? SKIN_S : null, 1.05);
-      handShape(R.ax + ux * 1.0, R.ay + uy * 1.0, 2.1, 3.3, cS, fa);
+      handShape(R.ax + ux * 1.0, R.ay + uy * 1.0, 2.1 * handScale, 3.3 * handScale, cS, fa);
       limb([[shx, shy], [tx, ty]], [6.4, 6.6], cSh, front ? SHIRT_S : null, 1.15, true);
       const [nx, ny] = perp(shx, shy, tx, ty);
       line(tx - nx * 2.7, ty - ny * 2.7, tx + nx * 2.7, ty + ny * 2.7, front ? SHIRT_H : SHIRT_D, 2.0);
@@ -808,21 +873,52 @@ function drawPlayerAt(sx, sy, p, time) {
   const toW = (h) => [hipX + h[0] * Math.cos(rot) - h[1] * Math.sin(rot), hipY + h[0] * Math.sin(rot) + h[1] * Math.cos(rot)];
 
   // ---- 手里拿的工具 / 食物 ----
-  if (kind === 'chop' && toolA !== null) {
-    const hw = toW([armF.ax, armF.ay]);
-    const hasAxe = has('axe'), hasPick = !hasAxe && has('pick');
-    ctx.save(); ctx.translate(hw[0], hw[1]); ctx.rotate(toolA + lean);
-    ctx.strokeStyle = OUTC; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
-    ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 3.0; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
-    if (hasPick) {
+  const drawHeldTool = (hw, ang, wid) => {
+    ctx.save(); ctx.translate(hw[0], hw[1]); ctx.rotate(ang);
+    if (wid === 'spear') {
+      ctx.strokeStyle = OUTC; ctx.lineWidth = 3.8; ctx.beginPath(); ctx.moveTo(0, 11); ctx.lineTo(0, -43); ctx.stroke();
+      ctx.strokeStyle = '#b9a56a'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, 11); ctx.lineTo(0, -43); ctx.stroke();
+      ctx.strokeStyle = 'rgba(80,62,32,.65)'; ctx.lineWidth = 1.1;
+      for (const ly of [-28, -15, -2]) { ctx.beginPath(); ctx.moveTo(-2, ly); ctx.lineTo(2, ly); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(-4.2, -41); ctx.lineTo(0, -55); ctx.lineTo(4.2, -41); ctx.closePath();
+      ctx.fillStyle = '#d9d8ca'; ctx.fill(); ctx.strokeStyle = OUTC; ctx.lineWidth = 1.8; ctx.stroke();
+    } else if (wid === 'knife') {
+      ctx.strokeStyle = OUTC; ctx.lineWidth = 4.2; ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(0, -7); ctx.stroke();
+      ctx.strokeStyle = '#7a4a28'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(0, -7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-2.4, -7); ctx.quadraticCurveTo(-2.6, -16, 0, -25); ctx.quadraticCurveTo(3.0, -15, 2.4, -7); ctx.closePath();
+      ctx.fillStyle = '#d5dae0'; ctx.fill(); ctx.strokeStyle = OUTC; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.0; ctx.beginPath(); ctx.moveTo(-0.8, -9); ctx.lineTo(-0.4, -19); ctx.stroke();
+    } else if (wid === 'torch') {
+      ctx.strokeStyle = OUTC; ctx.lineWidth = 4.4; ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -17); ctx.stroke();
+      ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -17); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, -21, 3.0, 4.8, 0, 0, 6.2832); ctx.fillStyle = '#f0a23c'; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, -23, 1.5, 2.6, 0, 0, 6.2832); ctx.fillStyle = '#ffe58a'; ctx.fill();
+    } else if (wid === 'pick') {
+      ctx.strokeStyle = OUTC; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
+      ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 3.0; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-9, -20); ctx.quadraticCurveTo(0, -27, 9, -20); ctx.strokeStyle = OUTC; ctx.lineWidth = 5; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-9, -20); ctx.quadraticCurveTo(0, -27, 9, -20); ctx.strokeStyle = '#c2c4ba'; ctx.lineWidth = 3.0; ctx.stroke();
     } else {
+      ctx.strokeStyle = OUTC; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
+      ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 3.0; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-2, -22); ctx.quadraticCurveTo(12, -24, 13, -13); ctx.quadraticCurveTo(6, -14, -2, -12); ctx.closePath();
       ctx.fillStyle = '#cdd2d8'; ctx.fill(); ctx.strokeStyle = OUTC; ctx.lineWidth = 2.0; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(4, -20); ctx.quadraticCurveTo(10, -20, 10.6, -15); ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.3; ctx.stroke();
     }
     ctx.restore();
+  };
+  if (kind === 'chop' && toolA !== null) {
+    const hw = toW([armF.ax, armF.ay]);
+    const hasAxe = has('axe'), hasPick = !hasAxe && has('pick');
+    drawHeldTool(hw, toolA + lean, hasPick ? 'pick' : 'axe');
+  }
+  if (stKind === 'hand' && handExt > 0.04) {
+    const wid = currentWeaponId();
+    if (wid !== 'fist') {
+      const hw = toW([armF.ax, armF.ay]);
+      // 收拳时武器举在肩后，挥出时随手臂向前扫过去
+      drawHeldTool(hw, -0.55 + handExt * 1.95 + lean, wid);
+    }
   }
   if (eating) {
     const hw = toW([armF.ax, armF.ay]);
@@ -844,4 +940,66 @@ function drawPlayerAt(sx, sy, p, time) {
       }
     }
   }
+}
+
+/* =========================================================
+ * v0.23 空击拖影 / 扬尘（屏幕坐标，画在角色之后）
+ *   J 手击：面前一道弧形拳风；K 踢腿：腿高的弧光 + 脚边尘土；命中动物时偏金色
+ * ========================================================= */
+function drawStrikeFx(p, sx, sy) {
+  const st = p.strike;
+  if (!st || st.t >= st.dur) return;
+  const u = clamp(st.t / st.dur, 0, 1);
+  const k = Math.sin(clamp((u - 0.22) / 0.54, 0, 1) * Math.PI);
+  if (k <= 0.025) return;
+  const kick = st.type === 'kick';
+  let fx = 0, fy = 1;
+  if (p.dirv === -1) { fx = 0; fy = -1; }
+  else if (p.dirv === 1) { fx = 0; fy = 1; }
+  else { fx = p.face < 0 ? -1 : 1; fy = 0; }
+  const reach = kick ? 34 : 28;
+  const cyBase = sy - (kick ? 24 : 36) + fy * 14;
+  const cx = sx + fx * reach * 0.66 - fx * 8;
+  const cy = cyBase - fy * 8;
+  const ang = Math.atan2(fy, fx);
+  ctx.save();
+  ctx.lineCap = 'round';
+  // 先画一层淡墨色底，浅色沙滩 / 亮天空上也能看清拳风
+  ctx.strokeStyle = `rgba(38,32,24,${0.2 * k})`;
+  ctx.lineWidth = 6.0;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 21 + 6 * k, ang - 1.0, ang + 1.0);
+  ctx.stroke();
+  ctx.strokeStyle = st.hit ? `rgba(255,224,140,${0.88 * k})` : `rgba(255,248,228,${0.72 * k})`;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 21 + 6 * k, ang - 1.0, ang + 1.0);
+  ctx.stroke();
+  ctx.strokeStyle = st.hit ? `rgba(255,238,185,${0.46 * k})` : `rgba(255,250,235,${0.38 * k})`;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 28 + 5 * k, ang - 0.78, ang + 0.78);
+  ctx.stroke();
+  // 两道短速度线，强调“打空”也有风压
+  ctx.strokeStyle = `rgba(255,250,235,${0.55 * k})`;
+  ctx.lineWidth = 1.8;
+  for (const s of [-0.42, 0.42]) {
+    const a2 = ang + s;
+    const r0 = 15 + 5 * k, r1 = 25 + 8 * k;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a2) * r0, cy + Math.sin(a2) * r0);
+    ctx.lineTo(cx + Math.cos(a2) * r1, cy + Math.sin(a2) * r1);
+    ctx.stroke();
+  }
+  if (kick) {
+    // 脚边尘土
+    for (let i = 0; i < 3; i++) {
+      const tt = (u * 3 + i * 0.33) % 1;
+      const dx0 = fx * (14 + tt * 20) + (fy === 0 ? 0 : (i - 1) * 6);
+      const dy0 = fy * (8 + tt * 10) + (fx === 0 ? 0 : (i - 1) * 3);
+      ctx.fillStyle = `rgba(232,216,180,${0.36 * (1 - tt) * k})`;
+      ctx.beginPath(); ctx.arc(sx + dx0, sy - 1 + dy0 * 0.35, 2.0 + tt * 3.2, 0, 6.2832); ctx.fill();
+    }
+  }
+  ctx.restore();
 }

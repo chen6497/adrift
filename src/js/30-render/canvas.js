@@ -125,6 +125,7 @@ function resize() {
   lightCv.width = cv.width; lightCv.height = cv.height;
   // 分辨率 / DPR 变了，物件贴图缓存需要按新清晰度重建（首次渲染时按需生成）
   if (typeof clearObjSpriteCache === 'function' && cv.width) clearObjSpriteCache();
+  if (typeof syncHudScale === 'function') syncHudScale();   // 左上状态栏 / 右上时钟随窗口同步缩放
 }
 
 /* ---------- 基础形状 ---------- */

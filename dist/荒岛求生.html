@@ -118,7 +118,8 @@ select:focus,.txt:focus{border-color:var(--gold);}
 #hud{position:absolute;inset:0;pointer-events:none;}
 #hud > *{pointer-events:auto;}
 #stats{position:absolute;left:16px;top:14px;width:216px;display:flex;flex-direction:column;gap:5px;
-  background:rgba(10,15,26,.55);border:1px solid rgba(233,196,106,.18);border-radius:10px;padding:9px 11px;}
+  background:rgba(10,15,26,.55);border:1px solid rgba(233,196,106,.18);border-radius:10px;padding:9px 11px;
+  transform-origin:top left;transform:scale(var(--hud-s,1));}
 .stat{display:flex;align-items:center;gap:7px;font-size:12px;}
 .stat .lb{width:34px;color:#c8d2e2;letter-spacing:1px;}
 .stat .bar{flex:1;height:9px;background:#1a2336;border-radius:5px;overflow:hidden;position:relative;}
@@ -130,7 +131,10 @@ select:focus,.txt:focus{border-color:var(--gold);}
 .tag.info{background:#1c2c49;border-color:#365a8f;color:#a9c9f2;}
 
 #clock{position:absolute;right:16px;top:14px;text-align:right;background:rgba(10,15,26,.55);
-  border:1px solid rgba(233,196,106,.18);border-radius:10px;padding:9px 13px;min-width:190px;}
+  border:1px solid rgba(233,196,106,.18);border-radius:10px;padding:9px 13px;min-width:190px;
+  transform-origin:top right;transform:scale(var(--hud-s,1));}
+/* v0.23：左右上角状态栏可一键隐藏（H 或右下按钮），隐藏后不挡视野也不再响应鼠标 */
+#hud.bars-off #stats,#hud.bars-off #clock{opacity:0;visibility:hidden;pointer-events:none;}
 #clock .day{font-size:16px;color:var(--gold);letter-spacing:1px;}
 #clock .tm{font-size:12.5px;color:#c8d2e2;margin-top:2px;}
 #clock .rs{font-size:12.5px;color:#f2b9a0;margin-top:2px;}
@@ -158,11 +162,13 @@ select:focus,.txt:focus{border-color:var(--gold);}
 #hudButtons .row{display:flex;gap:6px;}
 #hudButtons button{font-size:12px;padding:5px 10px;border-radius:6px;background:rgba(18,27,45,.88);border:1px solid #2c3a58;color:#c8d2e2;}
 #hudButtons button:hover{border-color:var(--gold);}
-.keysTip{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);font-size:11.5px;color:#7f8ea6;letter-spacing:1px;text-shadow:0 1px 2px #000;}
+#hudButtons button.on{border-color:var(--gold);color:#ffe6a4;background:rgba(43,56,82,.92);}
+.keysTip{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);font-size:11.5px;color:#7f8ea6;letter-spacing:1px;text-shadow:0 1px 2px #000;white-space:nowrap;}
+@media (max-width: 1080px){ .keysTip{display:none;} }
 
 
 /* ---------- 角色 · 属性面板（v0.21） ---------- */
-#attrPanel{position:absolute;right:16px;top:150px;width:360px;max-height:68vh;display:flex;flex-direction:column;
+#attrPanel{position:absolute;right:16px;top:calc(14px + 136px * var(--hud-s,1));width:360px;max-height:68vh;display:flex;flex-direction:column;
   background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;}
 #attrPanel h3{margin:0 0 8px;font-size:15px;color:var(--gold);letter-spacing:2px;display:flex;justify-content:space-between;align-items:center;}
 #attrPanel h3 button{font-size:11px;padding:1px 7px;background:#22304a;border:1px solid #38507a;color:#b7c5da;border-radius:4px;}
@@ -672,11 +678,11 @@ select:focus,.txt:focus{border-color:var(--gold);}
     </div>
     <div id="toasts"></div>
     <div id="hint"></div>
-    <div class="keysTip">WASD 移动 · Shift 奔跑 · F 交互/攻击 · Q 换武器 · T 锻炼 · V 属性 · C 制作 · 1~0 物品 · M 地图 · R 刻日</div>
+    <div class="keysTip">WASD 移动 · Shift 奔跑 · F 交互/攻击 · J 手击 · K 脚踢 · Q 换武器 · T 锻炼 · V 属性 · C 制作 · 1~0 物品 · M 地图 · R 刻日 · H 状态栏</div>
     <div id="hotbar"></div>
     <div id="hudButtons">
       <div class="row"><button id="hbCraft">制作 C</button><button id="hbAttr">属性 V</button><button id="hbTrain">锻炼 T</button></div>
-      <div class="row"><button id="hbMap">地图 M</button><button id="hbTally">刻日 R</button><button id="hbSave">存档</button></div>
+      <div class="row"><button id="hbBars">隐藏状态栏 H</button><button id="hbMap">地图 M</button><button id="hbTally">刻日 R</button><button id="hbSave">存档</button></div>
       <div class="row"><button id="hbQuit">放弃并返回</button></div>
     </div>
     <div id="craftPanel" class="hidden">
@@ -1281,7 +1287,7 @@ const FIRSTS = {
   firstRescue: { n: '第一次获救回家', pts: 10 },
 };
 
-/* ===== js/20-world/gen.js (166 行) ===== */
+/* ===== js/20-world/gen.js (168 行) ===== */
 /* 世界生成：岛屿地形 / 潮间带 / 物件密度 */
 /* ---------- 世界生成 ---------- */
 function genWorld(seedInt, N) {
@@ -1328,9 +1334,11 @@ function computeTidal(map, N) {
  * v0.22：竹林与大型树种不再靠独立随机点撒满全岛，而是由下方 plantPopulations() 成片种植；
  *        这里只保留少量散生个体作为林缘过渡（密度明显调低，竹林完全由种群生成）。 */
 const DENSITY = {};
-DENSITY[T.SAND] = { palm: 0.014, pandanus: 0.017, seagrape: 0.016, saltgrass: 0.014, glasswort: 0.012, drift: 0.022, shell: 0.018, flower: 0.004, banana: 0.006, barnacle: 0.013, turtlenest: 0.009, turtle: 0.003 };
-DENSITY[T.GRASS] = { grass: 0.050, flower: 0.014, bush: 0.010, fern: 0.010, flint: 0.010, tree: 0.0025, vine: 0.005, mush: 0.004, palm: 0.002, potato: 0.010, chili: 0.008, garlic: 0.008, banana: 0.010, papaya: 0.006, herb: 0.010, fanpalm: 0.009, betel: 0.008, willow: 0.010, bilberry: 0.010, butterfly: 0.010, ant: 0.005, beetle: 0.005, lizard: 0.006, snake: 0.003 };
-DENSITY[T.JUNGLE] = { tree: 0.012, banyan: 0.0012, ironwood: 0.0014, teak: 0.0014, fern: 0.032, vine: 0.020, palm: 0.002, bush: 0.009, mush: 0.005, flower: 0.006, chili: 0.004, garlic: 0.004, potato: 0.004, banana: 0.022, papaya: 0.012, herb: 0.007, hive: 0.004, butterfly: 0.010, ant: 0.008, beetle: 0.010, lizard: 0.007, snake: 0.008, boar: 0.007, gecko: 0.006 };
+// v0.23：沙滩整体稀疏化（原合计约 15% 沙地有物件 → 现约 5%），椰林压缩成 1~2 片小椰林，
+// 不再在沙滩上随机撒椰子；露兜/马鞍藤/莎草/碱蓬/浮木/贝壳/藤壶/龟窝各自减量，沙滩保留开阔感。
+DENSITY[T.SAND] = { pandanus: 0.0045, seagrape: 0.004, saltgrass: 0.004, glasswort: 0.003, drift: 0.007, shell: 0.005, flower: 0.0015, barnacle: 0.004, turtlenest: 0.002, turtle: 0.001 };
+DENSITY[T.GRASS] = { grass: 0.050, flower: 0.014, bush: 0.010, fern: 0.010, flint: 0.010, tree: 0.0025, vine: 0.005, mush: 0.004, potato: 0.010, chili: 0.008, garlic: 0.008, banana: 0.010, papaya: 0.006, herb: 0.010, fanpalm: 0.009, betel: 0.008, willow: 0.010, bilberry: 0.010, butterfly: 0.008, ant: 0.004, beetle: 0.004, lizard: 0.005, snake: 0.003 };
+DENSITY[T.JUNGLE] = { tree: 0.012, banyan: 0.0012, ironwood: 0.0014, teak: 0.0014, fern: 0.032, vine: 0.020, bush: 0.009, mush: 0.005, flower: 0.006, chili: 0.004, garlic: 0.004, potato: 0.004, banana: 0.022, papaya: 0.012, herb: 0.007, hive: 0.004, butterfly: 0.008, ant: 0.006, beetle: 0.008, lizard: 0.006, snake: 0.008, boar: 0.006, gecko: 0.005 };
 DENSITY[T.HIGHLAND] = { rock: 0.022, flint: 0.010, grass: 0.012, fern: 0.008, fir: 0.0025, oak: 0.0015, birch: 0.0015, bilberry: 0.014, willow: 0.006, moss: 0.020, lichen: 0.016, flower: 0.004, potato: 0.008, garlic: 0.006, herb: 0.006, lizard: 0.005 };
 DENSITY[T.ROCK] = { rock: 0.070, flint: 0.014, lichen: 0.030, moss: 0.026, gecko: 0.010 };
 
@@ -1340,7 +1348,7 @@ DENSITY[T.ROCK] = { rock: 0.070, flint: 0.014, lichen: 0.030, moss: 0.026, gecko
 const GROVE_SPECIES = [
   { t: 'bamboo',   biomes: [T.GRASS, T.JUNGLE],     n: 2, extraP: 0.5,  rx: [3.4, 4.8], ry: [2.4, 3.4], den: 0.92, sepSame: 12, need: 0.32, minCount: 8, nearSpawn: true },
   { t: 'tree',     biomes: [T.GRASS, T.JUNGLE],     n: 2, extraP: 0.35, rx: [2.8, 4.0], ry: [2.0, 3.0], den: 0.40, sepSame: 9,  need: 0.28, minCount: 4 },
-  { t: 'palm',     biomes: [T.SAND],                n: 2, extraP: 0.35, rx: [3.2, 4.5], ry: [1.8, 2.6], den: 0.32, sepSame: 9,  need: 0.24, minCount: 4, avoidCenter: 7 },
+  { t: 'palm',     biomes: [T.SAND],                n: 1, extraP: 0.35, rx: [2.8, 3.8], ry: [1.6, 2.2], den: 0.27, sepSame: 10, need: 0.30, minCount: 5, avoidCenter: 8 },
   { t: 'banyan',   biomes: [T.JUNGLE],              n: 1, extraP: 0.45, rx: [2.4, 3.4], ry: [1.9, 2.7], den: 0.34, sepSame: 9,  need: 0.26, minCount: 3 },
   { t: 'ironwood', biomes: [T.JUNGLE],              n: 1, extraP: 0.5,  rx: [2.4, 3.6], ry: [1.9, 2.8], den: 0.34, sepSame: 9,  need: 0.26, minCount: 3 },
   { t: 'teak',     biomes: [T.JUNGLE, T.GRASS],     n: 1, extraP: 0.35, rx: [2.3, 3.4], ry: [1.8, 2.6], den: 0.32, sepSame: 9,  need: 0.24, minCount: 3 },
@@ -1448,7 +1456,7 @@ function plantPopulations(map, N, S, rich, grid, addObj, groves, sx, sy) {
   }
 }
 
-/* ===== js/20-world/newgame.js (218 行) ===== */
+/* ===== js/20-world/newgame.js (253 行) ===== */
 /* 新开一局：初始化玩家、背包、世界物件、天气与潮汐 */
 function newGame(cfg) {
   const N = cfg.size, S = cfg.seedInt, rich = cfg.rich, diff = DIFFS[cfg.diffKey];
@@ -1501,16 +1509,27 @@ function newGame(cfg) {
   plantPopulations(map, N, S, rich, grid, addObj, groves, sx + 0.5, sy + 0.5);
   addObj('wreck', wx, wy);
 
-  /* 1) 按地形撒散生小物件（已占格 / 出生点跳过；竹林与大型树只保留少量林缘散生个体） */
+  /* 1) 按地形撒散生小物件（已占格 / 出生点跳过；竹林与大型树只保留少量林缘散生个体）
+   *    v0.23：出生点 4.2 格内不撒野生物件，留出干净的沙滩起步区；靠近沙滩的草地/丛林带密度减半。 */
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const idx = y * N + x;
     if (grid[idx] >= 0) continue;
     if (x === sx && y === sy) continue;
+    if (Math.hypot(x - sx, y - sy) < 4.2) continue;
     const t = map[idx], den = DENSITY[t]; if (!den) continue;
+    let dmul = 1;
+    if (t >= T.GRASS) {
+      let coastal = false;
+      for (let dy = -1; dy <= 1 && !coastal; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < N && ny < N && map[ny * N + nx] === T.SAND) { coastal = true; break; }
+      }
+      if (coastal) dmul = 0.5;
+    }
     const r = hash2(x, y, S + 99);
     let acc = 0;
     for (const k in den) {
-      acc += den[k] * rich;
+      acc += den[k] * rich * dmul;
       if (r < acc) { addObj(k, x, y); break; }
     }
   }
@@ -1521,7 +1540,7 @@ function newGame(cfg) {
     for (let dy = -1; dy <= 1 && !nearLand; dy++) for (let dx = -1; dx <= 1; dx++) {
       const tt = map[(y + dy) * N + x + dx]; if (tt >= T.SAND) { nearLand = true; break; }
     }
-    if (nearLand && hash2(x, y, S + 555) < 0.045 * rich && grid[y * N + x] < 0) addObj('fish', x, y);
+    if (nearLand && hash2(x, y, S + 555) < 0.032 * rich && grid[y * N + x] < 0) addObj('fish', x, y);
   }
   /* 3) 水塘：草地随机几口 */
   const grassTiles = [];
@@ -1575,7 +1594,7 @@ function newGame(cfg) {
     for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
       const idx = y * N + x;
       if (!tidalMap[idx] || grid[idx] >= 0) continue;
-      if (hash2(x, y, S + 801) < 0.085 * rich) addObj('mangrove', x, y);
+      if (hash2(x, y, S + 801) < 0.045 * rich) addObj('mangrove', x, y);
     }
   }
   /* 3d) 海鸟栖息地：海边礁石（鸟粪和羽毛的来源；礁石上聚着海鸟） */
@@ -1595,18 +1614,42 @@ function newGame(cfg) {
     addObj('birdcolony', x, y); colonyN++;
   }
 
-  /* 5) 出生点附近保底撒点基础物资 */
-  const near = [['palm', 1, 1], ['palm', -1, 1], ['palm', 2, 0], ['palm', -2, -1], ['grass', 1, -1], ['grass', 2, 1],
-    ['grass', -1, 2], ['bush', -1, 0], ['bush', 2, -1], ['flint', 1, 2], ['drift', -1, 1], ['drift', 3, 1], ['vine', -2, 1],
-    ['fern', 2, 2], ['flower', -1, -1], ['flower', 0, 2], ['herb', 3, -1], ['herb', 0, -2],
-    ['banana', 3, 2], ['banana', -3, -1], ['mudpit', 0, 3], ['papaya', -2, 3],
-    ['potato', 2, 1], ['chili', -2, 2], ['garlic', 1, -2],
-    ['seagrape', 1, 3], ['saltgrass', 4, 1], ['glasswort', 4, -1], ['pandanus', -4, 1], ['fanpalm', -3, 2], ['willow', 0, -3]];
-  for (const [t, dx, dy] of near) {
+  /* 5) 出生点保底：v0.23 起沙滩只留极少量起步资源（1 棵椰子树 + 1 块浮木 + 1 块燧石），
+   *    不再把 30 多件东西硬塞在出生点周围；其余基础植物改放到最近的内陆草地/丛林中。 */
+  const tryPlaceNearSpawn = (t, offs, ok) => {
+    for (const [dx, dy] of offs) {
+      const tx = sx + dx, ty = sy + dy;
+      if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+      const ti = ty * N + tx, tt = map[ti];
+      if ((tx === sx && ty === sy) || grid[ti] >= 0 || !ok(tt)) continue;
+      addObj(t, tx, ty); return true;
+    }
+    return false;
+  };
+  tryPlaceNearSpawn('palm', [[1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, -2]], tt => tt === T.SAND);
+  tryPlaceNearSpawn('drift', [[-1, 1], [0, 1], [1, -1], [0, -1], [-1, -1], [2, 1]], tt => tt === T.SAND);
+  tryPlaceNearSpawn('flint', [[1, 2], [-1, 2], [2, 1], [-2, 1], [1, -2], [-1, -2]], tt => tt === T.SAND);
+  // 最近的一块草地/丛林：补几样内陆基础资源（干草 / 浆果 / 藤蔓 / 清热草 / 野花 / 香蕉）
+  let ix = -1, iy = -1, ibest = 1e9;
+  for (let dy = -12; dy <= 12; dy++) for (let dx = -12; dx <= 12; dx++) {
+    const d2 = dx * dx + dy * dy;
+    if (d2 >= ibest) continue;
     const tx = sx + dx, ty = sy + dy;
     if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
-    const ti = ty * N + tx;
-    if (map[ti] >= T.SAND && map[ti] !== T.SHALLOW && grid[ti] < 0) addObj(t, tx, ty);
+    const ti = ty * N + tx, tt = map[ti];
+    if ((tt === T.GRASS || tt === T.JUNGLE) && grid[ti] < 0) { ibest = d2; ix = tx; iy = ty; }
+  }
+  if (ix >= 0) {
+    const nearLand = [['grass', 0, 0], ['bush', -1, 0], ['vine', 0, -1], ['herb', 1, -1], ['banana', 1, 1]];
+    for (const [t, dx, dy] of nearLand) {
+      const tx = ix + dx, ty = iy + dy;
+      if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+      const ti = ty * N + tx, tt = map[ti];
+      if (grid[ti] >= 0) continue;
+      if (t === 'bush' || t === 'vine' || t === 'banana') { if (tt !== T.GRASS && tt !== T.JUNGLE) continue; }
+      else if (t === 'grass' || t === 'herb' || t === 'flower') { if (tt !== T.GRASS && tt !== T.JUNGLE && tt !== T.HIGHLAND) continue; }
+      addObj(t, tx, ty);
+    }
   }
   // 极端地形兜底：任何竹林都没长出来时，在出生地旁补一小丛（正常岛屿有 2~3 片大竹林，不会走到这里）
   if (!objs.some(o => o.t === 'bamboo')) {
@@ -1644,7 +1687,7 @@ function newGame(cfg) {
     player: {
       x: sx + 0.5, y: sy + 0.5, gender: cfg.gender === 'f' ? 'f' : 'm', hp: 100, hunger: 85, thirst: 80, san: 100,
       temp: 36.6, wet: 0, sick: false, sickUntil: 0, face: 1, dirv: 0, eat: 0, moving: false, anim: 0,
-      action: null, hurtBy: ''
+      action: null, hurtBy: '', strike: null
     },
     gm: 420,           // 第 1 天 07:00
     speed: 1, paused: false, over: false, showMap: false,
@@ -1667,7 +1710,7 @@ function newGame(cfg) {
   return G;
 }
 
-/* ===== js/20-world/grid.js (40 行) ===== */
+/* ===== js/20-world/grid.js (128 行) ===== */
 /* 网格查询：地形 / 物件 / 行走与碰撞判定 */
 /* 世界坐标 → 屏幕（需 cam） */
 function tileAt(G, x, y) {
@@ -1708,6 +1751,94 @@ function blockedAt(G, x, y) {
   return false;
 }
 
+/* ---------- v0.23 平滑碰撞：玩家圆形体积 vs 地形 AABB / 物件圆形体积 ----------
+ * 旧版用目标点做 0.62 方格阻挡 + 撞墙直接把该轴速度清零：
+ *   - 物件像看不见的方块，斜着走会卡角；
+ *   - 擦墙时另一个轴速度不减，出现一顿一窜；
+ *   - 4 倍速下一步跨度过大，可能挤进阻挡格再被弹出来。
+ * 现在改成：玩家一个小圆（半径 0.26 格），物件按“树干/实体核心”给圆形碰撞半径；
+ * 每帧位移拆成 <=0.06 格的小步，逐步把圆从地形/物件里沿法线推出来（自然形成滑墙），
+ * 速度用实际位移反推，撞墙只吃掉法向分量、保留切向速度。 */
+const PLAYER_COL_R = 0.26;
+const OBJ_COL_R = {
+  palm: 0.34, tree: 0.38, bush: 0.26, rock: 0.38, pond: 0.40, wreck: 0.45,
+  campfire: 0.26, shelter: 0.48, bamboohut: 0.50, stonehouse: 0.56,
+  cave: 0.50, cavehome: 0.50, bamboo: 0.30, banana: 0.30, papaya: 0.32,
+  hive: 0.28, spout: 0.26, stove: 0.28, rack: 0.32, banyan: 0.50,
+  ironwood: 0.50, teak: 0.50, fir: 0.44, oak: 0.38, birch: 0.36,
+  pandanus: 0.34, mangrove: 0.30, betel: 0.30, fanpalm: 0.32, birdcolony: 0.34,
+};
+function objColRadius(o) { return OBJ_COL_R[o.t] || 0.36; }
+function tileBlockedForCircle(G, tx, ty) {
+  if (tx < 0 || ty < 0 || tx >= G.size || ty >= G.size) return true;
+  const t = walkTileAt(G, tx + 0.5, ty + 0.5);
+  return t < 0 || !TERRAIN[t].walk;
+}
+/* 把圆心从阻挡地形 / 物件里推出来（迭代几轮，处理角落和相邻两个碰撞体） */
+function resolveCircleWorld(G, x, y, r) {
+  const N = G.size;
+  let px = x, py = y, anyHit = false;
+  for (let pass = 0; pass < 4; pass++) {
+    let moved = false;
+    // 1) 阻挡地形：把不可走格当成实心 AABB，圆和 AABB 做最近点推出（四角是圆的不是方的）
+    const x0 = Math.floor(px - r - 1e-6), x1 = Math.floor(px + r + 1e-6);
+    const y0 = Math.floor(py - r - 1e-6), y1 = Math.floor(py + r + 1e-6);
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      if (!tileBlockedForCircle(G, tx, ty)) continue;
+      const qx = clamp(px, tx, tx + 1), qy = clamp(py, ty, ty + 1);
+      let dx = px - qx, dy = py - qy, d2 = dx * dx + dy * dy;
+      if (d2 >= r * r - 1e-9) continue;
+      if (d2 > 1e-10) {
+        const d = Math.sqrt(d2), push = r - d;
+        px += dx / d * push; py += dy / d * push;
+      } else {
+        // 圆心已经落进阻挡格内：从最近的一条边推出去
+        const dl = px - tx, dr = tx + 1 - px, dt = py - ty, db = ty + 1 - py;
+        const m = Math.min(dl, dr, dt, db);
+        if (m === dl) px = tx - r; else if (m === dr) px = tx + 1 + r;
+        else if (m === dt) py = ty - r; else py = ty + 1 + r;
+      }
+      anyHit = true; moved = true;
+    }
+    // 2) 挡路物件：圆 vs 圆（格心到格心），沿两圆连心线推出 → 绕树/绕石头自然滑过去
+    const cx = Math.floor(px), cy = Math.floor(py);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const ox = cx + dx, oy = cy + dy;
+      if (ox < 0 || oy < 0 || ox >= N || oy >= N) continue;
+      const id = G.grid[oy * N + ox];
+      if (id < 0) continue;
+      const o = G.objs[id], def = OBJ_DEF[o.t];
+      if (!def || !def.block) continue;
+      if ((o.t === 'campfire' || o.t === 'shelter') && o.dying) continue;
+      const ocx = o.x + 0.5, ocy = o.y + 0.5, R = r + objColRadius(o);
+      let ddx = px - ocx, ddy = py - ocy, d2 = ddx * ddx + ddy * ddy;
+      if (d2 >= R * R - 1e-9) continue;
+      let d = Math.sqrt(d2);
+      if (d < 1e-5) { ddx = 0.001; ddy = 0; d = 0.001; }
+      const push = R - d;
+      px += ddx / d * push; py += ddy / d * push;
+      anyHit = true; moved = true;
+    }
+    if (!moved) break;
+  }
+  return { x: px, y: py, hit: anyHit };
+}
+/* 带子步的玩家位移：返回实际位移（用于反推速度，切向保留、法向归零） */
+function movePlayerSmooth(p, dx, dy) {
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-7) return { dx: 0, dy: 0, hit: false };
+  const steps = Math.max(1, Math.ceil(len / 0.055));
+  const sx = dx / steps, sy = dy / steps;
+  const ox = p.x, oy = p.y;
+  let hit = false;
+  for (let i = 0; i < steps; i++) {
+    const r = resolveCircleWorld(G, p.x + sx, p.y + sy, PLAYER_COL_R);
+    if (r.hit) hit = true;
+    p.x = r.x; p.y = r.y;
+  }
+  return { dx: p.x - ox, dy: p.y - oy, hit };
+}
+
 /* ===== js/20-world/save.js (61 行) ===== */
 /* 存档读写（localStorage） */
 /* ---------- 存档序列化 ---------- */
@@ -1745,7 +1876,7 @@ function loadGame() {
     s.wind = Math.max(0, Math.min(3, s.wind | 0));
     delete s.fogT;
   s.showMap = false; s.paused = false; s.speed = 1;
-    if (s.player) { s.player.action = null; s.player.hasTorch = false; if (s.player.gender !== 'f') s.player.gender = (s.cfg && s.cfg.gender === 'f') ? 'f' : 'm'; }
+    if (s.player) { s.player.action = null; s.player.strike = null; s.player.hasTorch = false; if (s.player.gender !== 'f') s.player.gender = (s.cfg && s.cfg.gender === 'f') ? 'f' : 'm'; }
     if (!Array.isArray(s.respawns)) s.respawns = [];
     if (!s.beast || typeof s.beast !== 'object') s.beast = { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null };
     if (!(s.beast.prob > 0 && s.beast.prob <= 1)) s.beast.prob = BEAST_START_CHANCE;
@@ -1770,7 +1901,7 @@ function loadGame() {
 }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } }
 
-/* ===== js/30-render/canvas.js (160 行) ===== */
+/* ===== js/30-render/canvas.js (161 行) ===== */
 /* 画布 & 基础绘图原语（油画感绘制工具集） */
 /* =========================================================
  * 渲染：预烘焙油画地表 / 悬崖山体 / 物件 / 角色 / 光照 / 天气
@@ -1898,6 +2029,7 @@ function resize() {
   lightCv.width = cv.width; lightCv.height = cv.height;
   // 分辨率 / DPR 变了，物件贴图缓存需要按新清晰度重建（首次渲染时按需生成）
   if (typeof clearObjSpriteCache === 'function' && cv.width) clearObjSpriteCache();
+  if (typeof syncHudScale === 'function') syncHudScale();   // 左上状态栏 / 右上时钟随窗口同步缩放
 }
 
 /* ---------- 基础形状 ---------- */
@@ -5053,7 +5185,7 @@ function drawFlame(sx, sy, t, s) {
   }
 }
 
-/* ===== js/30-render/player.js (848 行) ===== */
+/* ===== js/30-render/player.js (1006 行) ===== */
 /* ---------- 主角：漫剧风手绘 · 三向视图 · 两段关节 IK 步态 · 走 / 跑 · 男 / 女两套形象 ----------
  * 画法要点（区别于“木偶感”的关键）：
  *   1) 四肢用「收腰的整条轮廓」画（根部粗、关节略收、末端细），一条路径描边一次、填色一次，关节处没有接缝；
@@ -5067,7 +5199,6 @@ function drawPlayerAt(sx, sy, p, time) {
   const FEM = p.gender === 'f';
   const dir = p.dirv === undefined ? 0 : p.dirv;   // 0 侧面 / 1 正面 / -1 背面
   const moving = !!p.moving;
-  const running = moving && !!p.running;
   const ph = p.anim * 11;
   const amp = p.ampS === undefined ? (moving ? 1 : 0) : p.ampS;   // 步幅（0 站立 → 1 走 → 1.56 跑）
   const amp1 = Math.min(1, amp);
@@ -5080,8 +5211,26 @@ function drawPlayerAt(sx, sy, p, time) {
     else if (at === 'campfire' || at === 'stove') kind = 'cook';
     else kind = 'crouch';
   }
+  // v0.23 空击动作：J 手击（出拳 / 持械挥击）、K 踢腿；持续采集动作优先，不叠加
+  const st = (!kind && p.strike && p.strike.t < p.strike.dur) ? p.strike : null;
+  const stKind = st ? st.type : '';
+  const stU = st ? clamp(st.t / st.dur, 0, 1) : 0;
+  const running = moving && !!p.running && stKind !== 'kick';
   const eating = p.eat > 0;
   const sinT = Math.sin(time * 10);
+  const easeOut3 = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeInOut2 = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  // 手击：0-0.24 收拳蓄力 → 0.24-0.68 出拳并停顿 → 0.68-1 收招
+  const handExt = stKind === 'hand'
+    ? (stU < 0.24 ? 0 : stU < 0.68 ? easeOut3((stU - 0.24) / 0.28) : 1 - easeInOut2((stU - 0.68) / 0.32))
+    : 0;
+  // 踢腿：0-0.26 提膝蓄力 → 0.26-0.68 踹出并停顿 → 0.68-1 收腿
+  const kickCh = stKind === 'kick'
+    ? (stU < 0.26 ? easeOut3(stU / 0.26) : stU < 0.68 ? 1 : 1 - easeOut3((stU - 0.68) / 0.32))
+    : 0;
+  const kickExt = stKind === 'kick'
+    ? (stU < 0.26 ? 0 : stU < 0.68 ? easeOut3((stU - 0.26) / 0.26) : 1 - easeInOut2((stU - 0.68) / 0.32))
+    : 0;
 
   // ---------- 姿态 ----------
   let lean = 0, crouch = 0, toolA = null, modeF = 'rest', modeB = 'rest';
@@ -5093,6 +5242,8 @@ function drawPlayerAt(sx, sy, p, time) {
   else lean = Math.sin(time * 1.5) * 0.012;
   if (eating) modeF = 'mouth';
   if (p.sick) lean += 0.05;
+  if (stKind === 'hand') { modeF = 'punch'; modeB = 'guard'; lean += 0.10 * handExt; }
+  else if (stKind === 'kick') { modeF = 'guard'; modeB = 'guard'; lean -= 0.13 * kickExt; }
   if (moving && modeF === 'rest') { modeF = 'swing'; modeB = 'swing'; }
 
   // ---------- 配色 ----------
@@ -5215,24 +5366,46 @@ function drawPlayerAt(sx, sy, p, time) {
   // ================= 腿 =================
   const legs = [];
   if (dir === 0) {
-    const A = 10.6 * amp, LH = 6.0 * amp;
-    const mk = (phi, dx, far) => {
-      let fx = Math.sin(phi) * A + (running ? 1.8 * amp1 : 0);
-      if (!moving) fx = dx > 0 ? 2.4 : -3.2;
-      const lift = moving ? LH * Math.pow(Math.max(0, Math.cos(phi)), 1.15) : 0;
-      const R = IK(0, hipY, fx, ANK_Y - lift, L_TH, L_SH, -1);
-      legs.push({ R, dx, far, rot: moving ? (running ? -0.55 : -0.4) * Math.sin(phi + (running ? 0.5 : 0.55)) * amp1 : 0 });
-    };
-    mk(ph + Math.PI, -1, true);
-    mk(ph, 1, false);
+    if (stKind === 'kick') {
+      // 支撑腿站直；近侧腿：提膝 → 向前踹出（脚踝抬到腰高）→ 收回
+      legs.push({ R: IK(0, hipY, -3.0, ANK_Y, L_TH, L_SH, -1), dx: -1, far: true, rot: 0 });
+      const kax = 2.4 + (12 - 2.4) * kickCh + (34 - 12) * kickExt;
+      const kay = ANK_Y - 25.4 * kickCh + 7.0 * kickExt;
+      const Rk = IK(0, hipY, kax, kay, L_TH, L_SH, -1);
+      legs.push({ R: Rk, dx: 1, far: false, rot: -0.12 - 0.5 * kickExt });
+    } else {
+      const A = 10.6 * amp, LH = 6.0 * amp;
+      const mk = (phi, dx, far) => {
+        let fx = Math.sin(phi) * A + (running ? 1.8 * amp1 : 0);
+        if (!moving) fx = dx > 0 ? 2.4 : -3.2;
+        const lift = moving ? LH * Math.pow(Math.max(0, Math.cos(phi)), 1.15) : 0;
+        const R = IK(0, hipY, fx, ANK_Y - lift, L_TH, L_SH, -1);
+        legs.push({ R, dx, far, rot: moving ? (running ? -0.55 : -0.4) * Math.sin(phi + (running ? 0.5 : 0.55)) * amp1 : 0 });
+      };
+      mk(ph + Math.PI, -1, true);
+      mk(ph, 1, false);
+    }
   } else {
     const LH2 = 5.8 * amp;
     for (const dx of [-1, 1]) {
-      const phi = dx > 0 ? ph : ph + Math.PI;
-      const lift = moving ? LH2 * Math.pow(Math.max(0, Math.sin(phi)), 1.05) : 0;
-      const hx = hipX + dx * HIP_X, ax = hipX + dx * ANK_X + (moving ? Math.sin(phi) * 0.5 : 0), ay = ANK_Y - lift;
-      const kx = (hx + ax) / 2 + dx * (running ? 1.6 : 0.5), ky = (hipY + ay) / 2 - lift * 0.25;
-      legs.push({ R: { kx, ky, ax, ay }, dx, far: false, rot: 0 });
+      if (stKind === 'kick' && dx === 1) {
+        // 正面 / 背面：右腿提膝向前踹出（朝镜头方向抬脚）
+        const hx = hipX + dx * HIP_X;
+        const ax = hipX + dx * (ANK_X + 1.4 * kickCh + 2.6 * kickExt);
+        const ay = ANK_Y - 16.5 * kickCh - 3.0 * kickExt;
+        const kx = (hx + ax) / 2 + dx * (3.2 + 2.8 * kickExt);
+        const ky = (hipY + ay) / 2 - 4.0 * kickCh - 2.5 * kickExt;
+        legs.push({ R: { kx, ky, ax, ay }, dx, far: false, rot: dx * (0.18 + 0.25 * kickExt) });
+      } else if (stKind === 'kick') {
+        const hx = hipX + dx * HIP_X, ax = hipX + dx * ANK_X, ay = ANK_Y;
+        legs.push({ R: { kx: (hx + ax) / 2 + dx * 0.5, ky: (hipY + ay) / 2, ax, ay }, dx, far: false, rot: 0 });
+      } else {
+        const phi = dx > 0 ? ph : ph + Math.PI;
+        const lift = moving ? LH2 * Math.pow(Math.max(0, Math.sin(phi)), 1.05) : 0;
+        const hx = hipX + dx * HIP_X, ax = hipX + dx * ANK_X + (moving ? Math.sin(phi) * 0.5 : 0), ay = ANK_Y - lift;
+        const kx = (hx + ax) / 2 + dx * (running ? 1.6 : 0.5), ky = (hipY + ay) / 2 - lift * 0.25;
+        legs.push({ R: { kx, ky, ax, ay }, dx, far: false, rot: 0 });
+      }
     }
   }
 
@@ -5363,6 +5536,28 @@ function drawPlayerAt(sx, sy, p, time) {
 
   // ---- 手臂目标点（躯干局部坐标） ----
   const armTarget = (dx, mode, side) => {
+    if (mode === 'punch') {
+      // 出拳 / 持械手击：收拳（蓄力）→ 打出 → 收招
+      const windP = side ? [-6.0, -11.5] : [dx * (SHX - 0.8), -10.0];
+      const restP = side ? [dx > 0 ? 0.4 : -1.6, dx > 0 ? -0.4 : 1.0] : [dx * (SHX + 0.8), FEM ? 2.0 : 1.0];
+      const extP = side ? [26.0, -22.5] : (dir === 1 ? [dx * (SHX - 2.8), 4.2] : [dx * (SHX - 2.0), -34.0]);
+      let tx, ty;
+      if (stU < 0.24) {
+        const k = easeOut3(stU / 0.24);
+        tx = restP[0] + (windP[0] - restP[0]) * k; ty = restP[1] + (windP[1] - restP[1]) * k;
+      } else if (stU < 0.68) {
+        const k = easeOut3((stU - 0.24) / 0.28);
+        tx = windP[0] + (extP[0] - windP[0]) * k; ty = windP[1] + (extP[1] - windP[1]) * k;
+      } else {
+        const k = easeInOut2((stU - 0.68) / 0.32);
+        tx = extP[0] + (restP[0] - extP[0]) * k; ty = extP[1] + (restP[1] - extP[1]) * k;
+      }
+      return [tx, ty];
+    }
+    if (mode === 'guard') {
+      if (side) return [dx > 0 ? 8.2 : 1.5, dx > 0 ? -12.0 : -8.5];
+      return [dx * (SHX - 4.0), -11.5];
+    }
     if (mode === 'swing') {
       if (side) {
         const ar = dx < 0 ? sw : -sw, bx = dx > 0 ? 0.4 : -2.0;
@@ -5404,18 +5599,20 @@ function drawPlayerAt(sx, sy, p, time) {
     const fl = Math.hypot(R.ax - R.kx, R.ay - R.ky) || 1, ux = (R.ax - R.kx) / fl, uy = (R.ay - R.ky) / fl;
     const wx = R.kx + (R.ax - R.kx) * 0.78, wy = R.ky + (R.ay - R.ky) * 0.78;   // 手腕
     const fa = Math.atan2(uy, ux) - 1.5708;
+    // 正 / 背面朝镜头出拳时，近身透视让拳头变大，补足前伸的冲击感
+    const handScale = (mode === 'punch') ? (dir === 1 ? 1 + 0.72 * handExt : dir === -1 ? 1 + 0.28 * handExt : 1) : 1;
     if (FEM) {
       limb([[shx, shy], [R.kx, R.ky], [wx, wy]], [4.8, 4.3, 3.5], cS, front ? SKIN_S : null, 1.05, true);
       // 手腕上的黑色缠带（参考图细节）
       limb([[R.kx + (R.ax - R.kx) * 0.60, R.ky + (R.ay - R.ky) * 0.60], [R.kx + (R.ax - R.kx) * 0.85, R.ky + (R.ay - R.ky) * 0.85]], [5.2, 4.8], front ? '#24242e' : '#15151c', '#09090d', 0.9);
       line(R.kx + (R.ax - R.kx) * 0.70 - 1.8, R.ky + (R.ay - R.ky) * 0.70, R.kx + (R.ax - R.kx) * 0.84 - 1.6, R.ky + (R.ay - R.ky) * 0.84, front ? '#5a5d76' : '#2c2c38', 1.0);
-      handShape(R.ax + ux * 1.0, R.ay + uy * 1.0, 1.9, 3.0, cS, fa);
+      handShape(R.ax + ux * 1.0, R.ay + uy * 1.0, 1.9 * handScale, 3.0 * handScale, cS, fa);
     } else {
       const cSh = front ? SHIRT : SHIRT_S;
       const tx = shx + (R.kx - shx) * 0.58, ty = shy + (R.ky - shy) * 0.58;
       // 整条手臂一条轮廓（肘部没有接缝），再把卷起的袖子盖在上面
       limb([[shx, shy], [R.kx, R.ky], [wx, wy]], [5.2, 4.6, 3.8], cS, front ? SKIN_S : null, 1.05);
-      handShape(R.ax + ux * 1.0, R.ay + uy * 1.0, 2.1, 3.3, cS, fa);
+      handShape(R.ax + ux * 1.0, R.ay + uy * 1.0, 2.1 * handScale, 3.3 * handScale, cS, fa);
       limb([[shx, shy], [tx, ty]], [6.4, 6.6], cSh, front ? SHIRT_S : null, 1.15, true);
       const [nx, ny] = perp(shx, shy, tx, ty);
       line(tx - nx * 2.7, ty - ny * 2.7, tx + nx * 2.7, ty + ny * 2.7, front ? SHIRT_H : SHIRT_D, 2.0);
@@ -5864,21 +6061,52 @@ function drawPlayerAt(sx, sy, p, time) {
   const toW = (h) => [hipX + h[0] * Math.cos(rot) - h[1] * Math.sin(rot), hipY + h[0] * Math.sin(rot) + h[1] * Math.cos(rot)];
 
   // ---- 手里拿的工具 / 食物 ----
-  if (kind === 'chop' && toolA !== null) {
-    const hw = toW([armF.ax, armF.ay]);
-    const hasAxe = has('axe'), hasPick = !hasAxe && has('pick');
-    ctx.save(); ctx.translate(hw[0], hw[1]); ctx.rotate(toolA + lean);
-    ctx.strokeStyle = OUTC; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
-    ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 3.0; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
-    if (hasPick) {
+  const drawHeldTool = (hw, ang, wid) => {
+    ctx.save(); ctx.translate(hw[0], hw[1]); ctx.rotate(ang);
+    if (wid === 'spear') {
+      ctx.strokeStyle = OUTC; ctx.lineWidth = 3.8; ctx.beginPath(); ctx.moveTo(0, 11); ctx.lineTo(0, -43); ctx.stroke();
+      ctx.strokeStyle = '#b9a56a'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, 11); ctx.lineTo(0, -43); ctx.stroke();
+      ctx.strokeStyle = 'rgba(80,62,32,.65)'; ctx.lineWidth = 1.1;
+      for (const ly of [-28, -15, -2]) { ctx.beginPath(); ctx.moveTo(-2, ly); ctx.lineTo(2, ly); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(-4.2, -41); ctx.lineTo(0, -55); ctx.lineTo(4.2, -41); ctx.closePath();
+      ctx.fillStyle = '#d9d8ca'; ctx.fill(); ctx.strokeStyle = OUTC; ctx.lineWidth = 1.8; ctx.stroke();
+    } else if (wid === 'knife') {
+      ctx.strokeStyle = OUTC; ctx.lineWidth = 4.2; ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(0, -7); ctx.stroke();
+      ctx.strokeStyle = '#7a4a28'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(0, -7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-2.4, -7); ctx.quadraticCurveTo(-2.6, -16, 0, -25); ctx.quadraticCurveTo(3.0, -15, 2.4, -7); ctx.closePath();
+      ctx.fillStyle = '#d5dae0'; ctx.fill(); ctx.strokeStyle = OUTC; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.0; ctx.beginPath(); ctx.moveTo(-0.8, -9); ctx.lineTo(-0.4, -19); ctx.stroke();
+    } else if (wid === 'torch') {
+      ctx.strokeStyle = OUTC; ctx.lineWidth = 4.4; ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -17); ctx.stroke();
+      ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -17); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, -21, 3.0, 4.8, 0, 0, 6.2832); ctx.fillStyle = '#f0a23c'; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, -23, 1.5, 2.6, 0, 0, 6.2832); ctx.fillStyle = '#ffe58a'; ctx.fill();
+    } else if (wid === 'pick') {
+      ctx.strokeStyle = OUTC; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
+      ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 3.0; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-9, -20); ctx.quadraticCurveTo(0, -27, 9, -20); ctx.strokeStyle = OUTC; ctx.lineWidth = 5; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-9, -20); ctx.quadraticCurveTo(0, -27, 9, -20); ctx.strokeStyle = '#c2c4ba'; ctx.lineWidth = 3.0; ctx.stroke();
     } else {
+      ctx.strokeStyle = OUTC; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
+      ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 3.0; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-2, -22); ctx.quadraticCurveTo(12, -24, 13, -13); ctx.quadraticCurveTo(6, -14, -2, -12); ctx.closePath();
       ctx.fillStyle = '#cdd2d8'; ctx.fill(); ctx.strokeStyle = OUTC; ctx.lineWidth = 2.0; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(4, -20); ctx.quadraticCurveTo(10, -20, 10.6, -15); ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.3; ctx.stroke();
     }
     ctx.restore();
+  };
+  if (kind === 'chop' && toolA !== null) {
+    const hw = toW([armF.ax, armF.ay]);
+    const hasAxe = has('axe'), hasPick = !hasAxe && has('pick');
+    drawHeldTool(hw, toolA + lean, hasPick ? 'pick' : 'axe');
+  }
+  if (stKind === 'hand' && handExt > 0.04) {
+    const wid = currentWeaponId();
+    if (wid !== 'fist') {
+      const hw = toW([armF.ax, armF.ay]);
+      // 收拳时武器举在肩后，挥出时随手臂向前扫过去
+      drawHeldTool(hw, -0.55 + handExt * 1.95 + lean, wid);
+    }
   }
   if (eating) {
     const hw = toW([armF.ax, armF.ay]);
@@ -5902,7 +6130,69 @@ function drawPlayerAt(sx, sy, p, time) {
   }
 }
 
-/* ===== js/30-render/scene.js (483 行) ===== */
+/* =========================================================
+ * v0.23 空击拖影 / 扬尘（屏幕坐标，画在角色之后）
+ *   J 手击：面前一道弧形拳风；K 踢腿：腿高的弧光 + 脚边尘土；命中动物时偏金色
+ * ========================================================= */
+function drawStrikeFx(p, sx, sy) {
+  const st = p.strike;
+  if (!st || st.t >= st.dur) return;
+  const u = clamp(st.t / st.dur, 0, 1);
+  const k = Math.sin(clamp((u - 0.22) / 0.54, 0, 1) * Math.PI);
+  if (k <= 0.025) return;
+  const kick = st.type === 'kick';
+  let fx = 0, fy = 1;
+  if (p.dirv === -1) { fx = 0; fy = -1; }
+  else if (p.dirv === 1) { fx = 0; fy = 1; }
+  else { fx = p.face < 0 ? -1 : 1; fy = 0; }
+  const reach = kick ? 34 : 28;
+  const cyBase = sy - (kick ? 24 : 36) + fy * 14;
+  const cx = sx + fx * reach * 0.66 - fx * 8;
+  const cy = cyBase - fy * 8;
+  const ang = Math.atan2(fy, fx);
+  ctx.save();
+  ctx.lineCap = 'round';
+  // 先画一层淡墨色底，浅色沙滩 / 亮天空上也能看清拳风
+  ctx.strokeStyle = `rgba(38,32,24,${0.2 * k})`;
+  ctx.lineWidth = 6.0;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 21 + 6 * k, ang - 1.0, ang + 1.0);
+  ctx.stroke();
+  ctx.strokeStyle = st.hit ? `rgba(255,224,140,${0.88 * k})` : `rgba(255,248,228,${0.72 * k})`;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 21 + 6 * k, ang - 1.0, ang + 1.0);
+  ctx.stroke();
+  ctx.strokeStyle = st.hit ? `rgba(255,238,185,${0.46 * k})` : `rgba(255,250,235,${0.38 * k})`;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 28 + 5 * k, ang - 0.78, ang + 0.78);
+  ctx.stroke();
+  // 两道短速度线，强调“打空”也有风压
+  ctx.strokeStyle = `rgba(255,250,235,${0.55 * k})`;
+  ctx.lineWidth = 1.8;
+  for (const s of [-0.42, 0.42]) {
+    const a2 = ang + s;
+    const r0 = 15 + 5 * k, r1 = 25 + 8 * k;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a2) * r0, cy + Math.sin(a2) * r0);
+    ctx.lineTo(cx + Math.cos(a2) * r1, cy + Math.sin(a2) * r1);
+    ctx.stroke();
+  }
+  if (kick) {
+    // 脚边尘土
+    for (let i = 0; i < 3; i++) {
+      const tt = (u * 3 + i * 0.33) % 1;
+      const dx0 = fx * (14 + tt * 20) + (fy === 0 ? 0 : (i - 1) * 6);
+      const dy0 = fy * (8 + tt * 10) + (fx === 0 ? 0 : (i - 1) * 3);
+      ctx.fillStyle = `rgba(232,216,180,${0.36 * (1 - tt) * k})`;
+      ctx.beginPath(); ctx.arc(sx + dx0, sy - 1 + dy0 * 0.35, 2.0 + tt * 3.2, 0, 6.2832); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+/* ===== js/30-render/scene.js (485 行) ===== */
 /* ---------- 主场景渲染 ---------- */
 let camSX = 0, camSY = 0, camSG = null, grainPat = null;
 /* 各物件从脚底锚点向上的绘制高度（同时用于：遮挡主角时半透明、F 标记位置、鼠标悬停命中框） */
@@ -6115,7 +6405,7 @@ function renderGame(G, time, dt) {
   ents.sort((a, b) => a.d - b.d);
   // 挡在主角前面的高物件（树冠、竹丛……）半透明，主角不会被整棵树“吞掉”
   for (const e of ents) {
-    if (e.k === 2) { drawPlayerAt(e.sx, e.sy, p, time); continue; }
+    if (e.k === 2) { drawPlayerAt(e.sx, e.sy, p, time); drawStrikeFx(p, e.sx, e.sy); continue; }
     const hgt = OBJ_HOFF[e.o.t] || 40;
     // 物件包围盒（宽约 0.6×高）与主角包围盒相交、且物件在前方 → 半透明
     const bw = hgt * 0.3;
@@ -6365,7 +6655,9 @@ function renderGame(G, time, dt) {
   // 7) 小地图
   if (G.showMap) {
     const ms = Math.min(190, Math.max(140, Math.floor(Math.min(W, H) * 0.26)));
-    const mx = W - ms - 20, my = 150;
+    const mx = W - ms - 20;
+    // 时钟随窗口缩放后高度会变，小地图跟着让开，避免叠在状态栏下面
+    const my = Math.max(108, Math.round(14 + 136 * (typeof HUD_SCALE === 'number' ? HUD_SCALE : 1)));
     ctx.fillStyle = 'rgba(10,16,28,.86)'; ctx.fillRect(mx - 8, my - 8, ms + 16, ms + 16);
     ctx.strokeStyle = 'rgba(233,196,106,.5)'; ctx.lineWidth = 1; ctx.strokeRect(mx - 8, my - 8, ms + 16, ms + 16);
     const cell = ms / N;
@@ -8138,7 +8430,7 @@ function shelterDurText(o) {
 }
 function ruinLootText(o) { return '可回收：' + lootText(o.loot); }
 
-/* ===== js/40-logic/combat.js (215 行) ===== */
+/* ===== js/40-logic/combat.js (261 行) ===== */
 /* =========================================================
  * 战斗与属性成长逻辑（v0.21）
  *   - 属性：五维浮点存储，初始 10，上限 20（初始 2 倍）；trainAttr 统一封顶
@@ -8293,13 +8585,14 @@ function drawAnimalHpBar(o, sx, sy) {
   ctx.fillRect(x, y, w * pct, h);
 }
 
-/* 结算一次「玩家打动物」：命中 → 动物没死则反击；任一方血尽即结束 */
-function playerAttackAnimal(o, rolls) {
+/* 结算一次「玩家打动物」：命中 → 动物没死则反击；任一方血尽即结束
+ * wpnOverride 用于 K 踢击这种临时武器（不切换当前装备的武器） */
+function playerAttackAnimal(o, rolls, wpnOverride) {
   const p = G.player, def = WILD_ANIMALS[o.t];
   if (!def || G.over) return;
   ensureAttrs();
   ensureAnimalState(o);
-  const wpn = currentWeapon();
+  const wpn = wpnOverride || currentWeapon();
   const hit = calcPlayerDamage(wpn, true, rolls && rolls.hit);
   o.hp = Math.max(0, o.hp - hit.dmg);
   trainMany(def.onHit);
@@ -8339,6 +8632,51 @@ function animalVictory(o, def, wpn) {
   const x = o.x, y = o.y, t = o.t;
   scheduleRespawn(o);
   G.flags.lastHunt = { t, x, y, gm: G.gm };
+}
+
+/* ---------- 空击动作（v0.23）：J 手击（手持当前武器）/ K 踢击（徒手） ----------
+ * 不要求附近有目标：对着空气也能出拳 / 踢腿；若面朝方向近处有可战斗动物则直接接入现有伤害、20% 效果拔群与反击结算。 */
+const KICK_WEAPON = { n: '踢击', ic: '🦵', dmg: 8, dur: 0.50, critMul: 1.7 };
+function playerFacingVec(p) {
+  if (p.dirv === -1) return [0, -1];
+  if (p.dirv === 1) return [0, 1];
+  return [p.face < 0 ? -1 : 1, 0];
+}
+function findStrikeTarget(kind) {
+  const p = G.player, reach = kind === 'kick' ? 1.85 : 1.55;
+  const f = playerFacingVec(p);
+  let best = null, bestScore = 1e9;
+  for (const o of G.objs) {
+    if (!WILD_ANIMALS[o.t]) continue;
+    const dx = o.x + 0.5 - p.x, dy = o.y + 0.5 - p.y;
+    const d = Math.hypot(dx, dy);
+    if (d > reach) continue;
+    // 屏幕方向锥形判定（和角色的侧面 / 正面视图一致）
+    const sdx = (dx - dy) * 32, sdy = (dx + dy) * 16;
+    const sl = Math.hypot(sdx, sdy) || 1;
+    const dot = (sdx * f[0] + sdy * f[1]) / sl;
+    if (dot < 0.05) continue;
+    const score = d - dot * 0.35;
+    if (score < bestScore) { bestScore = score; best = o; }
+  }
+  return best;
+}
+function tryStrike(kind, rolls) {
+  if (!G || G.over || G.paused || G.speed === 0) return false;
+  const p = G.player;
+  if (p.action || p.eat > 0) return false;
+  // 同一套动作未挥到后段不允许连按，避免鬼畜；挥到 66% 后可以接下一击
+  if (p.strike && p.strike.t < p.strike.dur * 0.66) return false;
+  ensureAttrs();
+  const dur = kind === 'kick' ? 0.46 : 0.30;
+  const o = findStrikeTarget(kind);
+  p.strike = { type: kind === 'kick' ? 'kick' : 'hand', t: 0, dur, hit: !!o };
+  if (o) {
+    const wpn = kind === 'kick' ? KICK_WEAPON : currentWeapon();
+    playerAttackAnimal(o, rolls, wpn);
+  }
+  G.dirtyHud = true;
+  return true;
 }
 
 /* ---------- 锻炼（T 键） ---------- */
@@ -9518,7 +9856,7 @@ function onNewDay() {
   }
 }
 
-/* ===== js/40-logic/update.js (233 行) ===== */
+/* ===== js/40-logic/update.js (237 行) ===== */
 /* ---------- 主更新 ---------- */
 let targetTimer = 0;
 function updateGame(dt) {
@@ -9531,6 +9869,7 @@ function updateGame(dt) {
   const prevDay = dayOf(G);
   if (G.beastFx && G.beastFx.t > 0) { G.beastFx.t -= dt; if (G.beastFx.t <= 0) G.beastFx = null; }
   if (p.eat > 0) p.eat = Math.max(0, p.eat - gdt);
+  if (p.strike) { p.strike.t += gdt; if (p.strike.t >= p.strike.dur) p.strike = null; }
 
   /* 视野与探索 */
   const vr = 6.2 * (has('binoc') ? 1.3 : 1);
@@ -9556,24 +9895,27 @@ function updateGame(dt) {
   const RUN = !!KEYS.shift && len > 0;             // 按住 Shift 奔跑
   const SPD = RUN ? 4.30 : 2.55;
   if (p.vx === undefined) { p.vx = 0; p.vy = 0; p.ampS = 0; }
-  // 速度平滑：起步迅速、刹车稍缓（不再“按下即走、松开即停”）
+  // 速度平滑：起步轻快、刹车柔和；碰撞后由实际位移反推速度，切向保留、法向不反弹
   const tvx = len > 0 ? mx / len * SPD : 0, tvy = len > 0 ? my / len * SPD : 0;
-  const ka = 1 - Math.exp(-gdt * (len > 0 ? 11 : 9));
+  const ka = 1 - Math.exp(-gdt * (len > 0 ? 12 : 9.5));
   p.vx += (tvx - p.vx) * ka; p.vy += (tvy - p.vy) * ka;
-  const spd = Math.hypot(p.vx, p.vy);
-  if (spd > 0.04) {
-    const nx = p.x + p.vx * gdt, ny = p.y + p.vy * gdt;
-    if (!blockedAt(G, nx, p.y)) p.x = nx; else p.vx = 0;
-    if (!blockedAt(G, p.x, ny)) p.y = ny; else p.vy = 0;
-    p.running = RUN && spd > 2.9;
-    p.anim += gdt * (spd / 2.55) * 1.12;           // 步频跟着实际速度走
-    if (len > 0) {
-      // 屏幕方向：dxs 向右为正，dys 向下为正 → 上=背面 / 下=正面 / 左右=侧面侧影
-      const ux = mx / len, uy = my / len, dxs = ux - uy, dys = ux + uy;
-      if (Math.abs(dys) > 0.9 * Math.abs(dxs)) p.dirv = dys < 0 ? -1 : 1;
-      else { p.dirv = 0; p.face = dxs > 0 ? 1 : -1; }
-    }
-  } else { p.vx = 0; p.vy = 0; }
+  let spd = 0;
+  if (Math.hypot(p.vx, p.vy) > 0.02 && gdt > 1e-6) {
+    const mv = movePlayerSmooth(p, p.vx * gdt, p.vy * gdt);
+    p.vx = mv.dx / gdt; p.vy = mv.dy / gdt;
+    spd = Math.hypot(p.vx, p.vy);
+    if (spd > 0.04) {
+      p.running = RUN && spd > 2.9;
+      p.anim += gdt * (spd / 2.55) * 1.12;           // 步频跟着实际速度走（顶墙原地停步、不空蹬）
+    } else p.running = false;
+  } else { p.vx = 0; p.vy = 0; p.running = false; }
+  if (len > 0) {
+    // 朝向跟输入走：贴着障碍转身也立刻回头，不用等位移恢复
+    // 屏幕方向：dxs 向右为正，dys 向下为正 → 上=背面 / 下=正面 / 左右=侧面侧影
+    const ux = mx / len, uy = my / len, dxs = ux - uy, dys = ux + uy;
+    if (Math.abs(dys) > 0.9 * Math.abs(dxs)) p.dirv = dys < 0 ? -1 : 1;
+    else { p.dirv = 0; p.face = dxs > 0 ? 1 : -1; }
+  }
   // 步幅平滑：起跑时迈开、停步时双腿自然收拢（不会从半步硬切回站姿）
   const ampT = spd > 0.04 ? (p.running ? 1.56 : 1) : 0;
   p.ampS += (ampT - p.ampS) * (1 - Math.exp(-gdt * 9));
@@ -10087,11 +10429,37 @@ function showEnding(info) {
   refreshMenu();
 }
 
-/* ===== js/50-ui/hud.js (164 行) ===== */
+/* ===== js/50-ui/hud.js (190 行) ===== */
 /* 游戏内 HUD：状态条 / 环境信息 / 物品栏 / 提示 / 刻日 */
 /* =========================================================
  * HUD
  * ========================================================= */
+/* v0.23：左右上角状态栏随窗口大小等比缩放 + 显隐开关 */
+let HUD_SCALE = 1;
+const HUD_BARS_OFF_KEY = 'adrift_hud_bars_off';
+let hudBarsHidden = false;
+function syncHudScale() {
+  // 以 1280×800 为基准，宽高同时参与；限制上下限避免小窗看不清 / 大屏大到离谱
+  const s = clamp(Math.min(window.innerWidth / 1280, window.innerHeight / 800), 0.62, 1.55);
+  HUD_SCALE = s;
+  document.documentElement.style.setProperty('--hud-s', s.toFixed(3));
+}
+function applyHudBars() {
+  const h = $('hud'); if (h) h.classList.toggle('bars-off', hudBarsHidden);
+  const b = $('hbBars');
+  if (b) { b.textContent = hudBarsHidden ? '显示状态栏 H' : '隐藏状态栏 H'; b.classList.toggle('on', hudBarsHidden); }
+}
+function initHudBars() {
+  try { hudBarsHidden = localStorage.getItem(HUD_BARS_OFF_KEY) === '1'; } catch (e) { hudBarsHidden = false; }
+  syncHudScale();
+  applyHudBars();
+}
+function toggleStatusBars() {
+  hudBarsHidden = !hudBarsHidden;
+  try { localStorage.setItem(HUD_BARS_OFF_KEY, hudBarsHidden ? '1' : '0'); } catch (e) { }
+  applyHudBars();
+}
+
 const STAT_DEFS = [
   ['hp', '生命', '#e05a4f'], ['hunger', '饱食', '#e0a04f'], ['thirst', '水分', '#4fa3e0'],
   ['san', '精神', '#b07fe0'], ['temp', '体温', '#ffd27f'], ['wet', '潮湿', '#7fbfd9']
@@ -10224,12 +10592,12 @@ function updateHUD(force) {
     const extra = ((G.target.t === 'campfire' || G.target.t === 'stove') && !G.target.lit && !(G.lighterFuel > 0) && !has('torch')) ? '（需火源：镁棒+引火物 / 燧石+干草 / 木材+树枝）' : '';
     const dem = (SHELTERS[G.target.t] && G.target.t !== 'cavehome') ? ' · <b>X</b> 拆除回收部分材料' : '';
     const nightBeast = (SHELTERS[G.target.t] && typeof isBeastNightNow === 'function' && isBeastNightNow() && !shelterHasFire(G.target)) ? ' · 屋里没火，睡觉得防野兽撞门' : '';
-    const atkTip = WILD_ANIMALS[G.target.t] ? ' · <b>Q</b> 换武器' : '';
+    const atkTip = WILD_ANIMALS[G.target.t] ? ' · <b>J</b> 手击 · <b>K</b> 脚踢 · <b>Q</b> 换武器' : '';
     hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}${nightBeast}${atkTip}`;
   } else if (p.action) {
     hint.innerHTML = `正在 ${p.action.label}……`;
   } else {
-    hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动 · <b>C</b> 制作 · <b>V</b> 属性 · <b>T</b> 锻炼 · <b>Q</b> 换武器${G.cognition === 'exact' ? '' : ' · <b>R</b> 刻日'}`;
+    hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动 · <b>J</b> 手击 · <b>K</b> 脚踢 · <b>C</b> 制作 · <b>V</b> 属性 · <b>T</b> 锻炼 · <b>Q</b> 换武器${G.cognition === 'exact' ? '' : ' · <b>R</b> 刻日'} · <b>H</b> 状态栏`;
   }
 
   // 快捷栏
@@ -10456,7 +10824,7 @@ function renderAttr() {
     const w = WEAPONS[id], have = id === 'fist' || has(id);
     html += `<button class="attrWpnBtn${G.weapon === id ? ' on' : ''}" data-wpn="${id}" ${have ? '' : 'disabled'}>${w.ic} ${w.n}<small>伤害 ${w.dmg}${have ? '' : ' · 未持有'}</small></button>`;
   }
-  html += `</div><div class="attrTip">按 <b>Q</b> 快速切换武器 · 按 <b>T</b> 锻炼（消耗少量饱食 / 水分）· 攻击动物时按 <b>F</b> 出手，每次攻击 20% 触发「效果拔群」。奔跑、打斗、采集、钓鱼、建造、制作都会让属性缓慢成长；所有属性上限为初始值 10 的 2 倍。</div>`;
+  html += `</div><div class="attrTip">按 <b>Q</b> 快速切换武器 · 按 <b>T</b> 锻炼（消耗少量饱食 / 水分）· 攻击动物按 <b>F</b> 或 <b>J</b>（手握当前武器），按 <b>K</b> 踢击（徒手，基础伤害 8）；对着空气也能出拳 / 踢腿。每次攻击 20% 触发「效果拔群」。奔跑、打斗、采集、钓鱼、建造、制作都会让属性缓慢成长；所有属性上限为初始值 10 的 2 倍。</div>`;
   for (const k of ATTR_ORDER) {
     const def = ATTR_DEFS[k], val = attrVal(k), cap = attrCap(k);
     const pct = Math.max(0, Math.min(100, (val - def.base) / (cap - def.base) * 100));
@@ -10543,7 +10911,7 @@ function startGame(cfg) {
   saveGame();
 }
 
-/* ===== js/50-ui/input.js (39 行) ===== */
+/* ===== js/50-ui/input.js (42 行) ===== */
 /* =========================================================
  * 输入
  * ========================================================= */
@@ -10555,6 +10923,9 @@ window.addEventListener('keydown', e => {
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) { KEYS[k] = true; return; }
   if (e.repeat) return;
   if (k === 'f') tryInteract();
+  else if (k === 'j') tryStrike('hand');
+  else if (k === 'k') tryStrike('kick');
+  else if (k === 'h') toggleStatusBars();
   else if (k === 'x') tryDemolish();
   else if (k === 'c') toggleCraft();
   else if (k === 'v') toggleAttr();
@@ -10583,7 +10954,7 @@ function syncSpeedBtns() {
   document.querySelectorAll('#speedBtns button').forEach(b => b.classList.toggle('on', +b.dataset.sp === G.speed));
 }
 
-/* ===== js/50-ui/bindings.js (45 行) ===== */
+/* ===== js/50-ui/bindings.js (46 行) ===== */
 /* =========================================================
  * 事件绑定
  * ========================================================= */
@@ -10617,6 +10988,7 @@ $('hbCraft').onclick = () => toggleCraft();
 $('hbAttr').onclick = () => toggleAttr();
 $('hbTrain').onclick = () => doExercise();
 $('btnCloseAttr').onclick = () => toggleAttr();
+$('hbBars').onclick = () => toggleStatusBars();
 $('hbMap').onclick = () => { if (G) G.showMap = !G.showMap; };
 $('hbTally').onclick = () => doTally();
 $('hbSave').onclick = () => { if (G && !G.over) { saveGame(); toast('已存档。', 'good'); } };
@@ -10629,12 +11001,13 @@ document.querySelectorAll('#speedBtns button').forEach(b => {
   b.onclick = () => { if (!G) return; G.speed = +b.dataset.sp; syncSpeedBtns(); };
 });
 
-/* ===== js/50-ui/boot.js (11 行) ===== */
+/* ===== js/50-ui/boot.js (12 行) ===== */
 /* =========================================================
  * 初始化
  * ========================================================= */
 loadMeta();
 buildSprites();
+initHudBars();
 resize();
 window.addEventListener('resize', resize);
 refreshMenu();

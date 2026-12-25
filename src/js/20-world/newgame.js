@@ -50,16 +50,27 @@ function newGame(cfg) {
   plantPopulations(map, N, S, rich, grid, addObj, groves, sx + 0.5, sy + 0.5);
   addObj('wreck', wx, wy);
 
-  /* 1) 按地形撒散生小物件（已占格 / 出生点跳过；竹林与大型树只保留少量林缘散生个体） */
+  /* 1) 按地形撒散生小物件（已占格 / 出生点跳过；竹林与大型树只保留少量林缘散生个体）
+   *    v0.23：出生点 4.2 格内不撒野生物件，留出干净的沙滩起步区；靠近沙滩的草地/丛林带密度减半。 */
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const idx = y * N + x;
     if (grid[idx] >= 0) continue;
     if (x === sx && y === sy) continue;
+    if (Math.hypot(x - sx, y - sy) < 4.2) continue;
     const t = map[idx], den = DENSITY[t]; if (!den) continue;
+    let dmul = 1;
+    if (t >= T.GRASS) {
+      let coastal = false;
+      for (let dy = -1; dy <= 1 && !coastal; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < N && ny < N && map[ny * N + nx] === T.SAND) { coastal = true; break; }
+      }
+      if (coastal) dmul = 0.5;
+    }
     const r = hash2(x, y, S + 99);
     let acc = 0;
     for (const k in den) {
-      acc += den[k] * rich;
+      acc += den[k] * rich * dmul;
       if (r < acc) { addObj(k, x, y); break; }
     }
   }
@@ -70,7 +81,7 @@ function newGame(cfg) {
     for (let dy = -1; dy <= 1 && !nearLand; dy++) for (let dx = -1; dx <= 1; dx++) {
       const tt = map[(y + dy) * N + x + dx]; if (tt >= T.SAND) { nearLand = true; break; }
     }
-    if (nearLand && hash2(x, y, S + 555) < 0.045 * rich && grid[y * N + x] < 0) addObj('fish', x, y);
+    if (nearLand && hash2(x, y, S + 555) < 0.032 * rich && grid[y * N + x] < 0) addObj('fish', x, y);
   }
   /* 3) 水塘：草地随机几口 */
   const grassTiles = [];
@@ -124,7 +135,7 @@ function newGame(cfg) {
     for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
       const idx = y * N + x;
       if (!tidalMap[idx] || grid[idx] >= 0) continue;
-      if (hash2(x, y, S + 801) < 0.085 * rich) addObj('mangrove', x, y);
+      if (hash2(x, y, S + 801) < 0.045 * rich) addObj('mangrove', x, y);
     }
   }
   /* 3d) 海鸟栖息地：海边礁石（鸟粪和羽毛的来源；礁石上聚着海鸟） */
@@ -144,18 +155,42 @@ function newGame(cfg) {
     addObj('birdcolony', x, y); colonyN++;
   }
 
-  /* 5) 出生点附近保底撒点基础物资 */
-  const near = [['palm', 1, 1], ['palm', -1, 1], ['palm', 2, 0], ['palm', -2, -1], ['grass', 1, -1], ['grass', 2, 1],
-    ['grass', -1, 2], ['bush', -1, 0], ['bush', 2, -1], ['flint', 1, 2], ['drift', -1, 1], ['drift', 3, 1], ['vine', -2, 1],
-    ['fern', 2, 2], ['flower', -1, -1], ['flower', 0, 2], ['herb', 3, -1], ['herb', 0, -2],
-    ['banana', 3, 2], ['banana', -3, -1], ['mudpit', 0, 3], ['papaya', -2, 3],
-    ['potato', 2, 1], ['chili', -2, 2], ['garlic', 1, -2],
-    ['seagrape', 1, 3], ['saltgrass', 4, 1], ['glasswort', 4, -1], ['pandanus', -4, 1], ['fanpalm', -3, 2], ['willow', 0, -3]];
-  for (const [t, dx, dy] of near) {
+  /* 5) 出生点保底：v0.23 起沙滩只留极少量起步资源（1 棵椰子树 + 1 块浮木 + 1 块燧石），
+   *    不再把 30 多件东西硬塞在出生点周围；其余基础植物改放到最近的内陆草地/丛林中。 */
+  const tryPlaceNearSpawn = (t, offs, ok) => {
+    for (const [dx, dy] of offs) {
+      const tx = sx + dx, ty = sy + dy;
+      if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+      const ti = ty * N + tx, tt = map[ti];
+      if ((tx === sx && ty === sy) || grid[ti] >= 0 || !ok(tt)) continue;
+      addObj(t, tx, ty); return true;
+    }
+    return false;
+  };
+  tryPlaceNearSpawn('palm', [[1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, -2]], tt => tt === T.SAND);
+  tryPlaceNearSpawn('drift', [[-1, 1], [0, 1], [1, -1], [0, -1], [-1, -1], [2, 1]], tt => tt === T.SAND);
+  tryPlaceNearSpawn('flint', [[1, 2], [-1, 2], [2, 1], [-2, 1], [1, -2], [-1, -2]], tt => tt === T.SAND);
+  // 最近的一块草地/丛林：补几样内陆基础资源（干草 / 浆果 / 藤蔓 / 清热草 / 野花 / 香蕉）
+  let ix = -1, iy = -1, ibest = 1e9;
+  for (let dy = -12; dy <= 12; dy++) for (let dx = -12; dx <= 12; dx++) {
+    const d2 = dx * dx + dy * dy;
+    if (d2 >= ibest) continue;
     const tx = sx + dx, ty = sy + dy;
     if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
-    const ti = ty * N + tx;
-    if (map[ti] >= T.SAND && map[ti] !== T.SHALLOW && grid[ti] < 0) addObj(t, tx, ty);
+    const ti = ty * N + tx, tt = map[ti];
+    if ((tt === T.GRASS || tt === T.JUNGLE) && grid[ti] < 0) { ibest = d2; ix = tx; iy = ty; }
+  }
+  if (ix >= 0) {
+    const nearLand = [['grass', 0, 0], ['bush', -1, 0], ['vine', 0, -1], ['herb', 1, -1], ['banana', 1, 1]];
+    for (const [t, dx, dy] of nearLand) {
+      const tx = ix + dx, ty = iy + dy;
+      if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+      const ti = ty * N + tx, tt = map[ti];
+      if (grid[ti] >= 0) continue;
+      if (t === 'bush' || t === 'vine' || t === 'banana') { if (tt !== T.GRASS && tt !== T.JUNGLE) continue; }
+      else if (t === 'grass' || t === 'herb' || t === 'flower') { if (tt !== T.GRASS && tt !== T.JUNGLE && tt !== T.HIGHLAND) continue; }
+      addObj(t, tx, ty);
+    }
   }
   // 极端地形兜底：任何竹林都没长出来时，在出生地旁补一小丛（正常岛屿有 2~3 片大竹林，不会走到这里）
   if (!objs.some(o => o.t === 'bamboo')) {
@@ -193,7 +228,7 @@ function newGame(cfg) {
     player: {
       x: sx + 0.5, y: sy + 0.5, gender: cfg.gender === 'f' ? 'f' : 'm', hp: 100, hunger: 85, thirst: 80, san: 100,
       temp: 36.6, wet: 0, sick: false, sickUntil: 0, face: 1, dirv: 0, eat: 0, moving: false, anim: 0,
-      action: null, hurtBy: ''
+      action: null, hurtBy: '', strike: null
     },
     gm: 420,           // 第 1 天 07:00
     speed: 1, paused: false, over: false, showMap: false,

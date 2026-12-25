@@ -3,6 +3,7 @@
  * ========================================================= */
 loadMeta();
 buildSprites();
+initHudBars();
 resize();
 window.addEventListener('resize', resize);
 refreshMenu();

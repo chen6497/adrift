@@ -44,9 +44,11 @@ function computeTidal(map, N) {
  * v0.22：竹林与大型树种不再靠独立随机点撒满全岛，而是由下方 plantPopulations() 成片种植；
  *        这里只保留少量散生个体作为林缘过渡（密度明显调低，竹林完全由种群生成）。 */
 const DENSITY = {};
-DENSITY[T.SAND] = { palm: 0.014, pandanus: 0.017, seagrape: 0.016, saltgrass: 0.014, glasswort: 0.012, drift: 0.022, shell: 0.018, flower: 0.004, banana: 0.006, barnacle: 0.013, turtlenest: 0.009, turtle: 0.003 };
-DENSITY[T.GRASS] = { grass: 0.050, flower: 0.014, bush: 0.010, fern: 0.010, flint: 0.010, tree: 0.0025, vine: 0.005, mush: 0.004, palm: 0.002, potato: 0.010, chili: 0.008, garlic: 0.008, banana: 0.010, papaya: 0.006, herb: 0.010, fanpalm: 0.009, betel: 0.008, willow: 0.010, bilberry: 0.010, butterfly: 0.010, ant: 0.005, beetle: 0.005, lizard: 0.006, snake: 0.003 };
-DENSITY[T.JUNGLE] = { tree: 0.012, banyan: 0.0012, ironwood: 0.0014, teak: 0.0014, fern: 0.032, vine: 0.020, palm: 0.002, bush: 0.009, mush: 0.005, flower: 0.006, chili: 0.004, garlic: 0.004, potato: 0.004, banana: 0.022, papaya: 0.012, herb: 0.007, hive: 0.004, butterfly: 0.010, ant: 0.008, beetle: 0.010, lizard: 0.007, snake: 0.008, boar: 0.007, gecko: 0.006 };
+// v0.23：沙滩整体稀疏化（原合计约 15% 沙地有物件 → 现约 5%），椰林压缩成 1~2 片小椰林，
+// 不再在沙滩上随机撒椰子；露兜/马鞍藤/莎草/碱蓬/浮木/贝壳/藤壶/龟窝各自减量，沙滩保留开阔感。
+DENSITY[T.SAND] = { pandanus: 0.0045, seagrape: 0.004, saltgrass: 0.004, glasswort: 0.003, drift: 0.007, shell: 0.005, flower: 0.0015, barnacle: 0.004, turtlenest: 0.002, turtle: 0.001 };
+DENSITY[T.GRASS] = { grass: 0.050, flower: 0.014, bush: 0.010, fern: 0.010, flint: 0.010, tree: 0.0025, vine: 0.005, mush: 0.004, potato: 0.010, chili: 0.008, garlic: 0.008, banana: 0.010, papaya: 0.006, herb: 0.010, fanpalm: 0.009, betel: 0.008, willow: 0.010, bilberry: 0.010, butterfly: 0.008, ant: 0.004, beetle: 0.004, lizard: 0.005, snake: 0.003 };
+DENSITY[T.JUNGLE] = { tree: 0.012, banyan: 0.0012, ironwood: 0.0014, teak: 0.0014, fern: 0.032, vine: 0.020, bush: 0.009, mush: 0.005, flower: 0.006, chili: 0.004, garlic: 0.004, potato: 0.004, banana: 0.022, papaya: 0.012, herb: 0.007, hive: 0.004, butterfly: 0.008, ant: 0.006, beetle: 0.008, lizard: 0.006, snake: 0.008, boar: 0.006, gecko: 0.005 };
 DENSITY[T.HIGHLAND] = { rock: 0.022, flint: 0.010, grass: 0.012, fern: 0.008, fir: 0.0025, oak: 0.0015, birch: 0.0015, bilberry: 0.014, willow: 0.006, moss: 0.020, lichen: 0.016, flower: 0.004, potato: 0.008, garlic: 0.006, herb: 0.006, lizard: 0.005 };
 DENSITY[T.ROCK] = { rock: 0.070, flint: 0.014, lichen: 0.030, moss: 0.026, gecko: 0.010 };
 
@@ -56,7 +58,7 @@ DENSITY[T.ROCK] = { rock: 0.070, flint: 0.014, lichen: 0.030, moss: 0.026, gecko
 const GROVE_SPECIES = [
   { t: 'bamboo',   biomes: [T.GRASS, T.JUNGLE],     n: 2, extraP: 0.5,  rx: [3.4, 4.8], ry: [2.4, 3.4], den: 0.92, sepSame: 12, need: 0.32, minCount: 8, nearSpawn: true },
   { t: 'tree',     biomes: [T.GRASS, T.JUNGLE],     n: 2, extraP: 0.35, rx: [2.8, 4.0], ry: [2.0, 3.0], den: 0.40, sepSame: 9,  need: 0.28, minCount: 4 },
-  { t: 'palm',     biomes: [T.SAND],                n: 2, extraP: 0.35, rx: [3.2, 4.5], ry: [1.8, 2.6], den: 0.32, sepSame: 9,  need: 0.24, minCount: 4, avoidCenter: 7 },
+  { t: 'palm',     biomes: [T.SAND],                n: 1, extraP: 0.35, rx: [2.8, 3.8], ry: [1.6, 2.2], den: 0.27, sepSame: 10, need: 0.30, minCount: 5, avoidCenter: 8 },
   { t: 'banyan',   biomes: [T.JUNGLE],              n: 1, extraP: 0.45, rx: [2.4, 3.4], ry: [1.9, 2.7], den: 0.34, sepSame: 9,  need: 0.26, minCount: 3 },
   { t: 'ironwood', biomes: [T.JUNGLE],              n: 1, extraP: 0.5,  rx: [2.4, 3.6], ry: [1.9, 2.8], den: 0.34, sepSame: 9,  need: 0.26, minCount: 3 },
   { t: 'teak',     biomes: [T.JUNGLE, T.GRASS],     n: 1, extraP: 0.35, rx: [2.3, 3.4], ry: [1.8, 2.6], den: 0.32, sepSame: 9,  need: 0.24, minCount: 3 },

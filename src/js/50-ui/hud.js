@@ -2,6 +2,32 @@
 /* =========================================================
  * HUD
  * ========================================================= */
+/* v0.23：左右上角状态栏随窗口大小等比缩放 + 显隐开关 */
+let HUD_SCALE = 1;
+const HUD_BARS_OFF_KEY = 'adrift_hud_bars_off';
+let hudBarsHidden = false;
+function syncHudScale() {
+  // 以 1280×800 为基准，宽高同时参与；限制上下限避免小窗看不清 / 大屏大到离谱
+  const s = clamp(Math.min(window.innerWidth / 1280, window.innerHeight / 800), 0.62, 1.55);
+  HUD_SCALE = s;
+  document.documentElement.style.setProperty('--hud-s', s.toFixed(3));
+}
+function applyHudBars() {
+  const h = $('hud'); if (h) h.classList.toggle('bars-off', hudBarsHidden);
+  const b = $('hbBars');
+  if (b) { b.textContent = hudBarsHidden ? '显示状态栏 H' : '隐藏状态栏 H'; b.classList.toggle('on', hudBarsHidden); }
+}
+function initHudBars() {
+  try { hudBarsHidden = localStorage.getItem(HUD_BARS_OFF_KEY) === '1'; } catch (e) { hudBarsHidden = false; }
+  syncHudScale();
+  applyHudBars();
+}
+function toggleStatusBars() {
+  hudBarsHidden = !hudBarsHidden;
+  try { localStorage.setItem(HUD_BARS_OFF_KEY, hudBarsHidden ? '1' : '0'); } catch (e) { }
+  applyHudBars();
+}
+
 const STAT_DEFS = [
   ['hp', '生命', '#e05a4f'], ['hunger', '饱食', '#e0a04f'], ['thirst', '水分', '#4fa3e0'],
   ['san', '精神', '#b07fe0'], ['temp', '体温', '#ffd27f'], ['wet', '潮湿', '#7fbfd9']
@@ -134,12 +160,12 @@ function updateHUD(force) {
     const extra = ((G.target.t === 'campfire' || G.target.t === 'stove') && !G.target.lit && !(G.lighterFuel > 0) && !has('torch')) ? '（需火源：镁棒+引火物 / 燧石+干草 / 木材+树枝）' : '';
     const dem = (SHELTERS[G.target.t] && G.target.t !== 'cavehome') ? ' · <b>X</b> 拆除回收部分材料' : '';
     const nightBeast = (SHELTERS[G.target.t] && typeof isBeastNightNow === 'function' && isBeastNightNow() && !shelterHasFire(G.target)) ? ' · 屋里没火，睡觉得防野兽撞门' : '';
-    const atkTip = WILD_ANIMALS[G.target.t] ? ' · <b>Q</b> 换武器' : '';
+    const atkTip = WILD_ANIMALS[G.target.t] ? ' · <b>J</b> 手击 · <b>K</b> 脚踢 · <b>Q</b> 换武器' : '';
     hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}${nightBeast}${atkTip}`;
   } else if (p.action) {
     hint.innerHTML = `正在 ${p.action.label}……`;
   } else {
-    hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动 · <b>C</b> 制作 · <b>V</b> 属性 · <b>T</b> 锻炼 · <b>Q</b> 换武器${G.cognition === 'exact' ? '' : ' · <b>R</b> 刻日'}`;
+    hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动 · <b>J</b> 手击 · <b>K</b> 脚踢 · <b>C</b> 制作 · <b>V</b> 属性 · <b>T</b> 锻炼 · <b>Q</b> 换武器${G.cognition === 'exact' ? '' : ' · <b>R</b> 刻日'} · <b>H</b> 状态栏`;
   }
 
   // 快捷栏

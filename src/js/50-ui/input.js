@@ -9,6 +9,9 @@ window.addEventListener('keydown', e => {
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) { KEYS[k] = true; return; }
   if (e.repeat) return;
   if (k === 'f') tryInteract();
+  else if (k === 'j') tryStrike('hand');
+  else if (k === 'k') tryStrike('kick');
+  else if (k === 'h') toggleStatusBars();
   else if (k === 'x') tryDemolish();
   else if (k === 'c') toggleCraft();
   else if (k === 'v') toggleAttr();
