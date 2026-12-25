@@ -181,6 +181,7 @@ function newGame(cfg) {
     weather: { type: 'clear', day: 1 },
     lightning: 0,
     flags: {},
+    respawns: [],       // 消失型可再生资源的重生队列（按 G.gm 到点原地重生）
     tally: 0,           // 玩家自己刻下的天数
     tallyDay: 1,        // 上一次刻日对应的真实天
     deathCause: '',

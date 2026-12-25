@@ -27,16 +27,21 @@ function objSubLabel(o) {
     if (o.lit) return o.dying ? '火快灭了，得添柴' : '燃烧中';
     return (G.lighterFuel > 0 || has('torch')) ? '未点燃 · 可以生火' : '已熄灭 · 缺火源';
   }
-  if (o.t === 'palm') return (!o.avail && o.regrow > G.gm) ? '这棵暂时没结果' : (o.avail ? '树上有椰子' : '');
-  if (o.t === 'fish') return o.regrow > G.gm ? '鱼群受惊散开了' : '';
+  if (o.t === 'palm') return (!o.avail && o.regrow > G.gm) ? `约 ${fmtDur(o.regrow - G.gm)}后重新结果` : (o.avail ? '树上有椰子' : '');
+  if (o.t === 'fish') return o.regrow > G.gm ? `鱼群受惊散开了 · 约 ${fmtDur(o.regrow - G.gm)}后聚群` : '';
   if (o.t === 'crop_potato' || o.t === 'crop_chili' || o.t === 'crop_garlic') return G.gm >= (o.growAt || 0) ? '已成熟，可以收获' : '还在生长';
   if (o.t === 'saltpan') return o.ready ? '盐已析出，可以收盐' : '正在晒盐';
   if (o.t === 'rack') { if (!o.slot) return '空着 · 可以挂生鱼'; return G.gm < o.readyAt ? '正在风干' : '风干好了，可以收'; }
   if (o.t === 'trap') return o.catch ? '笼里有货，可以收笼' : '';
   if (o.t === 'snare') return o.catch ? '套到猎物了' : '';
-  if (o.t === 'turtlenest' || o.t === 'turtle' || o.t === 'birdcolony') return o.avail === false ? '这会儿没什么可拿' : '';
+  if (o.t === 'turtlenest' || o.t === 'turtle' || o.t === 'birdcolony') {
+    if (o.avail !== false) return '';
+    return o.regrow > G.gm ? `约 ${fmtDur(o.regrow - G.gm)}后刷新` : '';
+  }
   if (o.t === 'cave') return has('pick') ? '带着镐，可以凿开' : '需要石镐才能凿开';
   if ((o.t === 'shelter' || o.t === 'cavehome' || o.t === 'bamhouse') && p && (p.action === null)) return (hourOf(G) >= 18.5 || hourOf(G) < 5) ? '夜里可以在这里过夜' : '';
+  /* 通用：采空等待刷新的物件，直接显示还要多久长回来 */
+  if (!o.avail && o.regrow > G.gm) return `约 ${fmtDur(o.regrow - G.gm)}后刷新`;
   return '';
 }
 

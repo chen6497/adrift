@@ -55,6 +55,7 @@ const SCRIPTS = [
   'js/10-data/shop.js',
   'js/10-data/endings.js',
   'js/10-data/objdef.js',
+  'js/10-data/respawn.js',
 
   'js/20-world/meta.js',
   'js/20-world/gen.js',
@@ -79,6 +80,7 @@ const SCRIPTS = [
   'js/30-render/cg-scene.js',
 
   'js/40-logic/state.js',
+  'js/40-logic/respawn.js',
   'js/40-logic/tide.js',
   'js/40-logic/targeting.js',
   'js/40-logic/actions.js',

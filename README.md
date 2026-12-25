@@ -38,7 +38,8 @@
         │   ├── diffs.js               # 难度 DIFFS / 角色 CHARS
         │   ├── shop.js                # 生存点商店 SHOP_ITEMS / 解锁项
         │   ├── endings.js             # 结局 ENDINGS
-        │   └── objdef.js              # 场景物件定义 OBJ_DEF（名称、动词、耗时、阻挡）
+        │   ├── objdef.js              # 场景物件定义 OBJ_DEF（名称、动词、耗时、阻挡）
+        │   └── respawn.js             # 可再生资源刷新冷却表 RESPAWN_CD（游戏分钟）
         ├── 20-world/                  # 世界与存档
         │   ├── meta.js                # 元存档（生存点、解锁、图鉴）
         │   ├── gen.js                 # 岛屿生成、潮间带、资源密度
@@ -64,6 +65,7 @@
         │   └── cg-scene.js            # 开场 CG：暴风雨沉船 → 醒来
         ├── 40-logic/                  # 玩法逻辑
         │   ├── state.js               # G / KEYS / 时间换算 / 背包增删 / toast / 物件增删
+        │   ├── respawn.js             # 可再生资源全局刷新（respawnTick：按 G.gm 到点恢复 / 原地重生）
         │   ├── tide.js                # 潮汐涨退、潮间带拾取物、鱼笼结算
         │   ├── targeting.js           # 附近的火/庇护所、生病判定、目标选择、F 键交互
         │   ├── actions.js             # finishAction：砍伐/采集/挖掘/建造等动作结算
@@ -105,7 +107,7 @@ node build.mjs --watch    # 可选：监听 src/ 改动自动重建
 
 ## 版本控制（Git）
 
-工程根目录是一个 Git 仓库（默认分支 `main`），每个版本对应一个注释标签 `vX.Y`（已有 `v0.16`），`dist/荒岛求生.html` 一并入库，切到任意标签都能直接打开那一版的成品。
+工程根目录是一个 Git 仓库（默认分支 `main`），每个版本对应一个注释标签 `vX.Y`（已有 `v0.17`），`dist/荒岛求生.html` 一并入库，切到任意标签都能直接打开那一版的成品。
 
 - 远程仓库：`origin` → `https://github.com/chen6497/adrift.git`（GitHub 私有），本地 `main` 已跟踪 `origin/main`。
 - 每轮打完标签后同步远端：`git push --follow-tags`（或 `git push origin main vX`）。
@@ -145,6 +147,7 @@ bash tools/publish.sh     # 先 build，再 lark-cli apps +deploy 到 app_17mkmz
 | 难度/商店解锁 | `10-data/diffs.js` / `10-data/shop.js` + `50-ui/start-screen.js` |
 | 改主角形象/动作 | `30-render/player.js`（`FEM` 分支区分男女；开局性别与预览在 `50-ui/start-screen.js`） |
 | 新增一个物种 / 物件 | `objdef.js` 加定义 → `gen.js` 的 `DENSITY` 或 `newgame.js` 加生成 → `objects/` 对应文件注册 painter → `actions.js` 写交互结果 →（需要时）`items.js` 加产物与 `endings.js` 加死因 |
+| 改资源刷新 CD / 加可再生物件 | `10-data/respawn.js` 的 `RESPAWN_CD` 加 / 改游戏分钟数；采走会消失的物件在 `actions.js` 用 `scheduleRespawn(o)`，采空等待的用 `o.avail = false; o.regrow = G.gm + respawnCd(o.t)` |
 | 改界面样式 | `src/styles/*.css` |
 
 ## 生态分区（v0.8 起）

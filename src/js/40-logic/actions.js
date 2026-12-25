@@ -8,7 +8,7 @@ function finishAction(a) {
         let msg = `摇下来 ${n} 个椰子。`;
         if (rnd() < 0.4) { give('leaf', 1); msg += '还有一片棕榈叶。'; }
         toast(msg, 'good');
-        o.avail = false; o.regrow = G.gm + 720;
+        o.avail = false; o.regrow = G.gm + respawnCd(o.t);
       } else toast('这棵树暂时没有椰子了，过阵子再来。');
       break;
     }
@@ -18,17 +18,17 @@ function finishAction(a) {
         let msg = `砍下 ${w} 份木材。`;
         if (rnd() < 0.6) { give('twig', 1); msg += '还有一根树枝。'; }
         toast(msg, 'good');
-        o.avail = false; o.regrow = G.gm + 2000;
+        o.avail = false; o.regrow = G.gm + respawnCd(o.t);
       } else toast('只剩树桩了。');
       break;
     }
     case 'bush': {
-      if (o.avail) { const n = ri(1, 2); give('berry', n); toast(`采到 ${n} 把浆果。`, 'good'); o.avail = false; o.regrow = G.gm + 700; }
+      if (o.avail) { const n = ri(1, 2); give('berry', n); toast(`采到 ${n} 把浆果。`, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('浆果还没长出来。');
       break;
     }
     case 'grass': {
-      if (o.avail) { give('grass', 2); toast('割下 2 捆干草。', 'good'); o.avail = false; o.regrow = G.gm + 480; }
+      if (o.avail) { give('grass', 2); toast('割下 2 捆干草。', 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('草还没长回来。');
       break;
     }
@@ -37,22 +37,22 @@ function finishAction(a) {
       if (has('pick')) {
         give('stone', 2); let m = '敲下 2 块石头。';
         if (rnd() < 0.65) { give('flint', 1); m += '还有一块燧石。'; }
-        toast(m, 'good'); o.avail = false; o.regrow = G.gm + 2160;
+        toast(m, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t);
       } else {
-        if (rnd() < 0.5) { give('stone', 1); toast('徒手掰下 1 块石头。', 'good'); o.avail = false; o.regrow = G.gm + 2160; }
+        if (rnd() < 0.5) { give('stone', 1); toast('徒手掰下 1 块石头。', 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
         else toast('这块石头太大了，徒手搬不动，需要石镐。', 'warn');
       }
       break;
     }
-    case 'flint': { const n = ri(1, 2); give('flint', n); toast(`捡到 ${n} 块燧石。`, 'good'); removeObj(o); break; }
-    case 'drift': { const n = ri(1, 2); give('wood', n); toast(`扛回浮木，得到 ${n} 份木材。`, 'good'); removeObj(o); break; }
-    case 'shell': { give('shell', 1); toast('捡到一只贝壳。', 'good'); removeObj(o); break; }
+    case 'flint': { const n = ri(1, 2); give('flint', n); toast(`捡到 ${n} 块燧石。这块石头要过一阵子才会重新露出来。`, 'good'); scheduleRespawn(o); break; }
+    case 'drift': { const n = ri(1, 2); give('wood', n); toast(`扛回浮木，得到 ${n} 份木材。潮水过后沙滩上还会冲来新的。`, 'good'); scheduleRespawn(o); break; }
+    case 'shell': { give('shell', 1); toast('捡到一只贝壳。潮水会慢慢把新的贝壳推上岸。', 'good'); scheduleRespawn(o); break; }
     case 'crab': { give('crab', 1); toast('抓住一只搁浅的青蟹，举着钳子还想夹你。', 'good'); G.flags.firstTide = true; removeObj(o); break; }
     case 'shrimp': { const n = ri(1, 2); give('shrimp', n); toast(`从水洼里捡到 ${n} 只海虾。`, 'good'); G.flags.firstTide = true; removeObj(o); break; }
     case 'clam': { const n = ri(1, 2); give('shell', n); toast(`在沙里摸出 ${n} 只蛤蜊，撬开就是贝肉。`, 'good'); G.flags.firstTide = true; removeObj(o); break; }
     case 'sdead': { give('fish_raw', 1); toast('捡到一条刚搁浅的鱼，还新鲜。', 'good'); G.flags.firstTide = true; removeObj(o); break; }
-    case 'vine': { const n = ri(1, 2); give('vine', n); toast(`割下 ${n} 段藤蔓。`, 'good'); o.avail = false; o.regrow = G.gm + 600; break; }
-    case 'mush': { give('mushroom', 1); toast('摘到一朵野蘑菇。', 'good'); removeObj(o); break; }
+    case 'vine': { const n = ri(1, 2); give('vine', n); toast(`割下 ${n} 段藤蔓。`, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); break; }
+    case 'mush': { give('mushroom', 1); toast('摘到一朵野蘑菇。菌丝还留在土里，过阵子会再冒一茬。', 'good'); scheduleRespawn(o); break; }
     case 'pond': {
       const filled = has('cup');
       p.thirst = clamp(p.thirst + 28, 0, 100);
@@ -69,7 +69,7 @@ function finishAction(a) {
       if (has('spear')) { ok = true; n = Math.max(n, 2); }
       if (ok) {
         give('fish_raw', n);
-        toast(baitUsed ? `撒下鱼饵，鱼儿抢着上钩，抓到 ${n} 条鱼！` : has('spear') ? `竹矛一扎一个准，抓到 ${n} 条鱼！` : `抓到 ${n} 条鱼！`, 'good'); o.regrow = G.gm + 220;
+        toast(baitUsed ? `撒下鱼饵，鱼儿抢着上钩，抓到 ${n} 条鱼！` : has('spear') ? `竹矛一扎一个准，抓到 ${n} 条鱼！` : `抓到 ${n} 条鱼！`, 'good'); o.regrow = G.gm + respawnCd(o.t);
       } else { toast('鱼溜走了……', 'warn'); o.regrow = G.gm + 120; }
       break;
     }
@@ -99,14 +99,14 @@ function finishAction(a) {
       if (o.avail) {
         give('grass', 1); let msg = '割下一束蕨叶，可以当干草用。';
         if (rnd() < 0.45) { give('leaf', 1); msg += '还得到一片大叶子。'; }
-        toast(msg, 'good'); o.avail = false; o.regrow = G.gm + 520;
+        toast(msg, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t);
       } else toast('蕨丛只剩根了，过阵子会再长出新叶。');
       break;
     }
     case 'flower': {
       p.san = clamp(p.san + 4, 0, 100);
-      toast('你摘下一朵野花，闻了闻，心里的烦躁散了些。', 'good');
-      removeObj(o);
+      toast('你摘下一朵野花，闻了闻，心里的烦躁散了些。过阵子这里还会再开。', 'good');
+      scheduleRespawn(o);
       break;
     }
     case 'cave': {
@@ -127,51 +127,51 @@ function finishAction(a) {
         const n = ri(2, 3); give('bamboo', n);
         let msg = `砍下 ${n} 根竹竿。`;
         if (rnd() < 0.5) { give('grass', 1); msg += '还收了一把竹叶。'; }
-        toast(msg, 'good'); o.avail = false; o.regrow = G.gm + 1500;
+        toast(msg, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t);
       } else toast('竹丛刚被砍过，等它重新抽出新竿。');
       break;
     }
     case 'potato': {
       const n = ri(1, 2); give('potato', n);
-      toast(`挖出 ${n} 个野土豆！留一两个可以当种薯种下去。`, 'good');
-      removeObj(o);
+      toast(`挖出 ${n} 个野土豆！留一两个可以当种薯种下去。土里还留着薯藤，过阵子会再结。`, 'good');
+      scheduleRespawn(o);
       break;
     }
     case 'chili': {
-      if (o.avail) { const n = ri(1, 2); give('chili', n); toast(`摘下 ${n} 个野辣椒。`, 'good'); o.avail = false; o.regrow = G.gm + 900; }
+      if (o.avail) { const n = ri(1, 2); give('chili', n); toast(`摘下 ${n} 个野辣椒。`, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('辣椒还没重新结果。');
       break;
     }
     case 'garlic': {
-      if (o.avail) { const n = ri(1, 2); give('garlic', n); toast(`挖出 ${n} 头野蒜。`, 'good'); o.avail = false; o.regrow = G.gm + 1200; }
+      if (o.avail) { const n = ri(1, 2); give('garlic', n); toast(`挖出 ${n} 头野蒜。`, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('野蒜还没长回来。');
       break;
     }
     case 'banana': {
-      if (o.avail) { const n = ri(2, 3); give('banana', n); toast(`割下一串野香蕉，共 ${n} 根。`, 'good'); o.avail = false; o.regrow = G.gm + 1200; }
+      if (o.avail) { const n = ri(2, 3); give('banana', n); toast(`割下一串野香蕉，共 ${n} 根。`, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('这串割完了，香蕉丛正抽新叶。');
       break;
     }
     case 'papaya': {
-      if (o.avail) { const n = ri(1, 2); give('papaya', n); toast(`敲下 ${n} 个熟透的野木瓜。`, 'good'); o.avail = false; o.regrow = G.gm + 1300; }
+      if (o.avail) { const n = ri(1, 2); give('papaya', n); toast(`敲下 ${n} 个熟透的野木瓜。`, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('树上的木瓜摘光了，等它再挂果。');
       break;
     }
     case 'herb': {
-      if (o.avail) { const n = ri(1, 2); give('herb', n); toast(`采到 ${n} 把清热草，退烧治病用得上。`, 'good'); o.avail = false; o.regrow = G.gm + 700; }
+      if (o.avail) { const n = ri(1, 2); give('herb', n); toast(`采到 ${n} 把清热草，退烧治病用得上。`, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('只剩下的叶梗了，过阵子再长。');
       break;
     }
     case 'hive': {
       if (o.avail) {
-        const n = ri(1, 2); give('honey', n); o.avail = false; o.regrow = G.gm + 1800;
+        const n = ri(1, 2); give('honey', n); o.avail = false; o.regrow = G.gm + respawnCd(o.t);
         if (rnd() < 0.35) { p.hp = clamp(p.hp - 6, 0, 100); toast(`掏到 ${n} 罐野蜂蜜，但手背挨了好几下蜇……（生命 -6）`, 'warn'); }
         else toast(`掏到 ${n} 罐野蜂蜜，运气不错，没怎么被蜇。`, 'good');
       } else toast('蜂巢还是空的，蜂群正重新酿蜜。');
       break;
     }
     case 'mudpit': {
-      if (o.avail) { const n = ri(1, 2); give('mud', n); toast(`挖了 ${n} 块湿泥。砌灶、抹墙、筑盐池都用得上。`, 'good'); o.avail = false; o.regrow = G.gm + 600; }
+      if (o.avail) { const n = ri(1, 2); give('mud', n); toast(`挖了 ${n} 块湿泥。砌灶、抹墙、筑盐池都用得上。`, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('泥坑被挖空了，塘水会慢慢把它重新泡软。');
       break;
     }
@@ -262,7 +262,7 @@ function finishAction(a) {
         const n = ri(1, 2); give('pandan', n);
         let m = `从露兜树上掰下 ${n} 个露兜果。`;
         if (rnd() < 0.4) { give('leaf', 1); m += '还割了一片长叶。'; }
-        toast(m, 'good'); o.avail = false; o.regrow = G.gm + 1200;
+        toast(m, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t);
       } else toast('露兜果摘光了，等它再结果。');
       break;
     }
@@ -271,17 +271,17 @@ function finishAction(a) {
         const n = ri(1, 2); give('vine', n);
         let m = `割下 ${n} 段马鞍藤，韧性不错。`;
         if (rnd() < 0.35) { give('leaf', 1); m += '还得到一片圆叶。'; }
-        toast(m, 'good'); o.avail = false; o.regrow = G.gm + 480;
+        toast(m, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t);
       } else toast('马鞍藤刚割过，沙地上很快又会长出新藤。');
       break;
     }
     case 'saltgrass': {
-      if (o.avail) { give('grass', 2); toast('割下 2 捆海滨莎草，晒干就是好干草。', 'good'); o.avail = false; o.regrow = G.gm + 420; }
+      if (o.avail) { give('grass', 2); toast('割下 2 捆海滨莎草，晒干就是好干草。', 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('莎草还没长回来。');
       break;
     }
     case 'glasswort': {
-      if (o.avail) { const n = ri(1, 2); give('glasswort', n); toast(`掐了 ${n} 把盐地碱蓬，脆生生的自带咸味。`, 'good'); o.avail = false; o.regrow = G.gm + 600; }
+      if (o.avail) { const n = ri(1, 2); give('glasswort', n); toast(`掐了 ${n} 把盐地碱蓬，脆生生的自带咸味。`, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('碱蓬刚掐过，过阵子再长。');
       break;
     }
@@ -289,20 +289,20 @@ function finishAction(a) {
       if (o.avail) {
         const n = ri(1, 2); give('shell', n);
         toast(`翻开红树林的气根，附着一串肥牡蛎——撬下 ${n} 只，得到贝肉。`, 'good');
-        o.avail = false; o.regrow = G.gm + 900;
+        o.avail = false; o.regrow = G.gm + respawnCd(o.t);
       } else toast('红树根上的牡蛎刚撬过，让潮水养一养。');
       break;
     }
     case 'oyster': { const n = ri(1, 2); give('shell', n); toast(`撬开牡蛎壳，滑出 ${n} 只肥嘟嘟的牡蛎肉。`, 'good'); G.flags.firstTide = true; removeObj(o); break; }
     case 'barnacle': {
-      if (o.avail) { const n = ri(1, 2); give('barnacle', n); toast(`小刀敲下 ${n} 只藤壶，壳边还紧紧吸在礁石上。`, 'good'); o.avail = false; o.regrow = G.gm + 1300; }
+      if (o.avail) { const n = ri(1, 2); give('barnacle', n); toast(`小刀敲下 ${n} 只藤壶，壳边还紧紧吸在礁石上。`, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('藤壶被敲光了，等海浪带来新的幼苗。');
       break;
     }
     case 'turtlenest': {
       if (o.avail) {
         const n = ri(1, 3); give('turtle_egg', n);
-        o.avail = false; o.regrow = G.gm + 2880;
+        o.avail = false; o.regrow = G.gm + respawnCd(o.t);
         G.flags.firstTurtle = true;
         toast(`扒开沙窝，取出 ${n} 枚海龟蛋，又轻轻埋回去几枚，让它们孵化。`, 'good');
       } else toast(`沙窝里只剩碎壳，其他蛋正在孵化——大约还要 ${fmtDur(Math.max(0, (o.regrow || 0) - G.gm))}。`);
@@ -310,7 +310,7 @@ function finishAction(a) {
     }
     case 'turtle': {
       if (o.avail) {
-        p.san = clamp(p.san + 6, 0, 100); o.avail = false; o.regrow = G.gm + 1440;
+        p.san = clamp(p.san + 6, 0, 100); o.avail = false; o.regrow = G.gm + respawnCd(o.t);
         toast('你远远看着玳瑁海龟慢悠悠地扒沙筑巢，心里莫名安静下来（精神 +6）。附近沙地说不定有海龟蛋窝。', 'good');
       } else toast('海龟还在海滩上忙活，别打扰它。');
       break;
@@ -318,7 +318,7 @@ function finishAction(a) {
     case 'birdcolony': {
       if (o.avail) {
         const n = ri(1, 2); give('guano', n); give('feather', 1);
-        o.avail = false; o.regrow = G.gm + 1500;
+        o.avail = false; o.regrow = G.gm + respawnCd(o.t);
         toast(`在礁石上收了一捧鸟粪（${n} 份），还捡到一根海鸟羽毛。鸟群在上空盘旋鸣叫。`, 'good');
       } else toast('鸟粪刚收过，海鸟还在天上转圈，过阵子再来。');
       break;
@@ -326,12 +326,12 @@ function finishAction(a) {
 
     /* ===================== 生态扩展：森林 / 高地 ===================== */
     case 'betel': {
-      if (o.avail) { const n = ri(1, 2); give('betel', n); toast(`砍下一串 ${n} 个槟榔。嚼一颗能提神（精神 +10）。`, 'good'); o.avail = false; o.regrow = G.gm + 1100; }
+      if (o.avail) { const n = ri(1, 2); give('betel', n); toast(`砍下一串 ${n} 个槟榔。嚼一颗能提神（精神 +10）。`, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('槟榔摘完了，等它再抽穗结果。');
       break;
     }
     case 'fanpalm': {
-      if (o.avail) { const n = ri(2, 3); give('leaf', n); toast(`割下 ${n} 片蒲葵扇叶，铺屋顶、编垫子都极好。`, 'good'); o.avail = false; o.regrow = G.gm + 900; }
+      if (o.avail) { const n = ri(2, 3); give('leaf', n); toast(`割下 ${n} 片蒲葵扇叶，铺屋顶、编垫子都极好。`, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('蒲葵叶刚割过，新叶还没完全展开。');
       break;
     }
@@ -339,7 +339,7 @@ function finishAction(a) {
       if (o.avail) {
         const w = ri(3, 4), v = ri(1, 2); give('wood', w); give('vine', v);
         toast(`榕树气根密如垂帘，砍下 ${w} 份木材，还割到 ${v} 段气根藤。`, 'good');
-        o.avail = false; o.regrow = G.gm + 2400;
+        o.avail = false; o.regrow = G.gm + respawnCd(o.t);
       } else toast('榕树只剩粗大的树桩。');
       break;
     }
@@ -347,7 +347,7 @@ function finishAction(a) {
       if (o.avail) {
         const h = ri(1, 2); give('hardwood', h); give('wood', 1);
         toast(`铁木硬得震手，费了好大劲砍下 ${h} 段硬木，还搭了 1 份木材。`, 'good');
-        o.avail = false; o.regrow = G.gm + 2600;
+        o.avail = false; o.regrow = G.gm + respawnCd(o.t);
       } else toast('铁木被砍倒了，树桩上只留下一圈新芽。');
       break;
     }
@@ -355,7 +355,7 @@ function finishAction(a) {
       if (o.avail) {
         const h = ri(1, 2); give('hardwood', h); give('wood', 1);
         toast(`柚木纹路油亮，砍下 ${h} 段硬木，还有 1 份木材。`, 'good');
-        o.avail = false; o.regrow = G.gm + 2600;
+        o.avail = false; o.regrow = G.gm + respawnCd(o.t);
       } else toast('柚木刚被砍过。');
       break;
     }
@@ -363,12 +363,12 @@ function finishAction(a) {
       if (o.avail) {
         const w = ri(2, 3), pn = ri(1, 2); give('wood', w); give('pine', pn);
         toast(`砍下 ${w} 份冷杉木，又撸了 ${pn} 把带松脂的松针（好引火）。`, 'good');
-        o.avail = false; o.regrow = G.gm + 2200;
+        o.avail = false; o.regrow = G.gm + respawnCd(o.t);
       } else toast('冷杉只剩一截树桩。');
       break;
     }
     case 'oak': {
-      if (o.avail) { const n = ri(2, 3); give('acorn', n); toast(`敲下 ${n} 颗橡子，烤熟了跟板栗一个味儿。`, 'good'); o.avail = false; o.regrow = G.gm + 1400; }
+      if (o.avail) { const n = ri(2, 3); give('acorn', n); toast(`敲下 ${n} 颗橡子，烤熟了跟板栗一个味儿。`, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('橡子都掉光了，等下一茬。');
       break;
     }
@@ -377,27 +377,27 @@ function finishAction(a) {
         const n = ri(1, 2); give('birchbark', n);
         let m = `剥下 ${n} 片桦树皮，含油脂，一点就着。`;
         if (rnd() < 0.4) { give('twig', 1); m += '还掰了一根枯枝。'; }
-        toast(m, 'good'); o.avail = false; o.regrow = G.gm + 1200;
+        toast(m, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t);
       } else toast('桦树皮刚剥过，等它重新长出来。');
       break;
     }
     case 'willow': {
-      if (o.avail) { give('twig', 2); toast('割下 2 根柔韧的柳条。', 'good'); o.avail = false; o.regrow = G.gm + 600; }
+      if (o.avail) { give('twig', 2); toast('割下 2 根柔韧的柳条。', 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('柳条刚割过。');
       break;
     }
     case 'bilberry': {
-      if (o.avail) { const n = ri(1, 2); give('bilberry', n); toast(`摘了 ${n} 把越橘，蓝紫色的小浆果酸甜。`, 'good'); o.avail = false; o.regrow = G.gm + 800; }
+      if (o.avail) { const n = ri(1, 2); give('bilberry', n); toast(`摘了 ${n} 把越橘，蓝紫色的小浆果酸甜。`, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('越橘还没重新结果。');
       break;
     }
     case 'moss': {
-      if (o.avail) { const n = ri(1, 2); give('moss', n); toast(`刮下 ${n} 把苔藓，晒干就是极好的火绒。`, 'good'); o.avail = false; o.regrow = G.gm + 700; }
+      if (o.avail) { const n = ri(1, 2); give('moss', n); toast(`刮下 ${n} 把苔藓，晒干就是极好的火绒。`, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('苔藓刚被刮过，石面又潮又干净。');
       break;
     }
     case 'lichen': {
-      if (o.avail) { give('moss', 1); toast('刮下一把地衣，和苔藓一样能当火绒用。', 'good'); o.avail = false; o.regrow = G.gm + 800; }
+      if (o.avail) { give('moss', 1); toast('刮下一把地衣，和苔藓一样能当火绒用。', 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('地衣刚被刮过。');
       break;
     }
@@ -406,14 +406,14 @@ function finishAction(a) {
     case 'snake': {
       const spear = has('spear');
       if (spear) {
-        if (rnd() < 0.85) { give('snake_raw', 1); toast('竹矛眼疾手快，一杆叉住蛇头——今晚有蛇肉吃了。', 'good'); removeObj(o); }
+        if (rnd() < 0.85) { give('snake_raw', 1); toast('竹矛眼疾手快，一杆叉住蛇头——今晚有蛇肉吃了。', 'good'); scheduleRespawn(o); }
         else {
           p.hp = clamp(p.hp - 5, 0, 100); p.poison = true; p.hurtBy = p.hp <= 0 ? 'poison' : p.hurtBy;
           toast('竹矛擦了个空，花斑蛇反口咬中你的小腿！伤口发麻……赶紧嚼清热草解毒！', 'warn');
         }
       } else {
         const r = rnd();
-        if (r < 0.40) { give('snake_raw', 1); toast('你抄起石头砸晕了蛇，小心剥下一条蛇肉。', 'good'); removeObj(o); }
+        if (r < 0.40) { give('snake_raw', 1); toast('你抄起石头砸晕了蛇，小心剥下一条蛇肉。', 'good'); scheduleRespawn(o); }
         else if (r < 0.78) {
           p.hp = clamp(p.hp - 7, 0, 100); p.poison = true; p.hurtBy = p.hp <= 0 ? 'poison' : p.hurtBy;
           toast('徒手打蛇太冒险——手背被花斑蛇咬了一口，伤口发麻！赶紧嚼清热草解毒！', 'warn');
@@ -440,24 +440,24 @@ function finishAction(a) {
     }
     case 'lizard': {
       if (o.avail) {
-        if (rnd() < 0.6) { give('bait', 1); toast('一把按住晒太阳的草蜥，撕碎当鱼饵正好。', 'good'); o.avail = false; o.regrow = G.gm + 360; }
+        if (rnd() < 0.6) { give('bait', 1); toast('一把按住晒太阳的草蜥，撕碎当鱼饵正好。', 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
         else { toast('草蜥哧溜一下钻进石缝里没影了。', 'warn'); o.regrow = G.gm + 40; }
       } else toast('这片石头上暂时没动静了，过会儿再来找找。');
       break;
     }
     case 'gecko': {
-      if (o.avail) { p.san = clamp(p.san + 2, 0, 100); o.avail = false; o.regrow = G.gm + 1440; toast('壁虎趴在石头上，鼓起一对大眼睛看你，尾巴轻轻一甩（精神 +2）。', 'good'); }
+      if (o.avail) { p.san = clamp(p.san + 2, 0, 100); o.avail = false; o.regrow = G.gm + respawnCd(o.t); toast('壁虎趴在石头上，鼓起一对大眼睛看你，尾巴轻轻一甩（精神 +2）。', 'good'); }
       else toast('壁虎贴在石缝里一动不动。');
       break;
     }
     case 'butterfly': {
-      if (o.avail) { p.san = clamp(p.san + 3, 0, 100); o.avail = false; o.regrow = G.gm + 720; toast('蝴蝶绕着你翩翩飞了一圈，翅膀上的花纹真好看（精神 +3）。', 'good'); }
+      if (o.avail) { p.san = clamp(p.san + 3, 0, 100); o.avail = false; o.regrow = G.gm + respawnCd(o.t); toast('蝴蝶绕着你翩翩飞了一圈，翅膀上的花纹真好看（精神 +3）。', 'good'); }
       else toast('眼前只剩花丛轻轻摇晃。');
       break;
     }
-    case 'beetle': { give('bait', 1); toast('捉到一只独角仙，捏着角把它收起来——当鱼饵最合适。', 'good'); removeObj(o); break; }
+    case 'beetle': { give('bait', 1); toast('捉到一只独角仙，捏着角把它收起来——当鱼饵最合适。', 'good'); scheduleRespawn(o); break; }
     case 'ant': {
-      if (o.avail) { give('bait', 1); o.avail = false; o.regrow = G.gm + 600; toast('刨开蚁丘，捡了些蚂蚁当鱼饵（被咬了两口，不碍事）。', 'good'); }
+      if (o.avail) { give('bait', 1); o.avail = false; o.regrow = G.gm + respawnCd(o.t); toast('刨开蚁丘，捡了些蚂蚁当鱼饵（被咬了两口，不碍事）。', 'good'); }
       else toast('蚁丘被你刨了一半，工蚁正忙着搬家。');
       break;
     }

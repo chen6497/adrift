@@ -29,6 +29,7 @@ function loadGame() {
     delete s.fogT;
   s.showMap = false; s.paused = false; s.speed = 1;
     if (s.player) { s.player.action = null; s.player.hasTorch = false; if (s.player.gender !== 'f') s.player.gender = (s.cfg && s.cfg.gender === 'f') ? 'f' : 'm'; }
+    if (!Array.isArray(s.respawns)) s.respawns = [];
     s.target = null;
     s.shore = null;
     return s;

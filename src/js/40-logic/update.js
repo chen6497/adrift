@@ -103,8 +103,9 @@ function updateGame(dt) {
       o.nextAt = G.gm + 220 + hash2(o.x, o.y, G.seedInt + 9) * 160;
       if (rnd() < 0.46) { o.catch = 'rabbit'; toast('套索陷阱那边有动静——去看看！', 'good'); }
     }
-    if (!o.avail && o.regrow && G.gm >= o.regrow) { o.avail = true; o.regrow = 0; }
   }
+  /* 可再生资源刷新：按各自内置 CD 全局推进（不依赖玩家位置，见 40-logic/respawn.js） */
+  respawnTick();
 
   /* 状态结算 */
   const nearFire = nearLitFire(p.x, p.y, 3.4);
