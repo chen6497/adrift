@@ -9,6 +9,11 @@
  *   接口：drawPlayerAt(sx, sy, p, time) 与 drawStrikeFx(p, sx, sy)
  * ========================================================= */
 function drawPlayerAt(sx, sy, p, time) {
+  // 女主使用角色设定稿抠图精灵帧（走 / 跑 / 出拳 / 踢腿 / 受伤 / 待机五视图 +
+  // 砍树 / 采集 / 烹饪 / 吃东西 / 生病的动作补充）；男主仍走下方手绘 IK 模型
+  if (p.gender === 'f' && typeof drawFemaleSprite === 'function') {
+    return drawFemaleSprite(sx, sy, p, time);
+  }
   const FEM = p.gender === 'f';
   const dir = p.dirv === undefined ? 0 : p.dirv;   // 0 侧面 / 1 正面 / -1 背面
   const moving = !!p.moving;

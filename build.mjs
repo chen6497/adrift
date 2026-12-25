@@ -14,7 +14,7 @@
  *     因此模块之间可以直接互相调用函数 / 读取常量，无需 import。
  *   - 新模块必须登记到下面 MANIFEST 里（或用 4 位数字前缀 + 同目录自动排序）。
  * ========================================================= */
-import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -78,6 +78,7 @@ const SCRIPTS = [
   'js/30-render/objects/wildlife.js',
   'js/30-render/fx.js',
   'js/30-render/player.js',
+  'js/30-render/player-female.js',
   'js/30-render/scene.js',
   'js/30-render/menu-scene.js',
   'js/30-render/cg-scene.js',
@@ -130,6 +131,19 @@ function portraitsJs() {
   return 'const PORTRAIT_IMG = ' + JSON.stringify(obj) + ';\n';
 }
 
+/* ---------------- 女主精灵帧（73 张透明 PNG，内联为 data URL） ---------------- */
+const FEMALE_SPRITE_DIR = join(SRC, 'assets/char-f');
+function femaleSpritesJs() {
+  const obj = {};
+  if (existsSync(FEMALE_SPRITE_DIR)) {
+    for (const name of readdirSync(FEMALE_SPRITE_DIR).sort()) {
+      if (!name.endsWith('.png')) continue;
+      obj[name.slice(0, -4)] = 'data:image/png;base64,' + readFileSync(join(FEMALE_SPRITE_DIR, name)).toString('base64');
+    }
+  }
+  return 'const FEMALE_SPRITES = ' + JSON.stringify(obj) + ';\n';
+}
+
 /* ---------------- 工具 ---------------- */
 function read(rel) {
   const p = join(SRC, rel);
@@ -150,7 +164,7 @@ function build() {
     const lines = code.split('\n').length;
     return { rel, lines, code: `\n/* ===== ${rel} (${lines} 行) ===== */\n${code.trim()}\n` };
   });
-  const js = `'use strict';\n` + portraitsJs() + jsParts.map(p => p.code).join('');
+  const js = `'use strict';\n` + portraitsJs() + femaleSpritesJs() + jsParts.map(p => p.code).join('');
 
   let html = tpl.replace('<!-- @styles -->', `<style>\n${css}</style>`)
                 .replace('<!-- @scripts -->', `<script>\n${js}</script>`);

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2.5D 角色演示</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #eef3f8;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: #1f2d3d;
+    display: flex;
+    justify-content: center;
+    padding: 18px;
+  }
+  .wrap { width: 100%; max-width: 1100px; }
+  h1 { font-size: 20px; margin: 0 0 6px; font-weight: 600; }
+  .sub { font-size: 13px; color: #5b6b7c; margin: 0 0 12px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  button {
+    border: 1px solid #c9d6e3;
+    background: #fff;
+    color: #1f2d3d;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  button.active { background: #2b7cb3; color: #fff; border-color: #2b7cb3; }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 12px;
+    border: 1px solid #c9d6e3;
+    background: #bfe3f2;
+    cursor: pointer;
+  }
+  .tips {
+    margin-top: 12px;
+    background: #fff;
+    border: 1px solid #d7e2ec;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .tips b { font-weight: 600; }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 6px; background: #e8f2fa; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>2.5D 角色小演示</h1>
+  <p class="sub">用你自己的角色图做的：点沙滩让人物走过去，也可以用方向键控制。</p>
+  <div class="bar">
+    <button id="btnFemale" class="active">选女生</button>
+    <button id="btnMale">选男生</button>
+    <button id="btnNames">显示名字：开</button>
+  </div>
+  <div class="bar" id="actionBar">
+    <button class="actBtn" data-act="walk">走路 8帧</button>
+    <button class="actBtn" data-act="sprint">冲刺 4式</button>
+    <button class="actBtn" data-act="run">跑步 8帧</button>
+    <button class="actBtn" data-act="punch">出拳格斗 4式</button>
+    <button class="actBtn" data-act="hurt">受伤倒地 4式</button>
+    <button class="actBtn" data-act="jump">跳跃闪避 4式</button>
+  </div>
+  <canvas id="game" width="1100" height="620"></canvas>
+  <div class="tips">
+    <div><span class="tag">怎么玩</span>点沙滩上的位置 → 人物走过去；方向键 / WASD → 直接移动。</div>
+    <div><span class="tag">2.5D 在哪里</span><b>远近慢、近处快</b>（视差）；<b>谁在下面谁挡住别人</b>（前后遮挡）；<b>走路自动换正面 / 侧面 / 背面</b>。</div>
+    <div><span class="tag">动作库</span>点上方按钮播放女生的 AI 动作帧：走路 8 帧、跑步 8 帧、冲刺 4 式、出拳格斗 4 式、受伤倒地 4 式、跳跃闪避 4 式。</div>
+    <div><span class="tag">抠图</span>所有素材都做了逐行背景建模、去地面阴影、边缘去灰和颜色修正，透明 PNG 放到深色背景上也没有灰边毛边。</div>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+const GROUND_TOP = 410, GROUND_BOTTOM = 590;
+const CHAR_H = 190;
+
+function loadAssets(prefix) {
+  const names = ['front', 'front34', 'side', 'back34', 'back'];
+  const out = {};
+  names.forEach(n => {
+    const img = new Image();
+    img.src = 'assets/' + prefix + '_' + n + '.png';
+    out[n] = img;
+  });
+  return out;
+}
+
+function loadSeq(dir, name, count) {
+  const arr = [];
+  for (let i = 0; i < count; i++) {
+    const img = new Image();
+    img.src = 'assets/' + dir + '/' + name + '_' + String(i).padStart(2, '0') + '.png';
+    arr.push(img);
+  }
+  return arr;
+}
+
+function loadFemale() {
+  const idle = {};
+  ['front', 'front34', 'side', 'back34', 'back'].forEach(n => {
+    const img = new Image();
+    img.src = 'assets/female/idle_' + n + '.png';
+    idle[n] = img;
+  });
+  return {
+    assets: idle,
+    walk: loadSeq('female', 'walk', 8),
+    actions: {
+      walk: loadSeq('female', 'walk', 8),
+      sprint: loadSeq('female', 'sprint', 4),
+      run: loadSeq('female', 'run', 8),
+      punch: loadSeq('female', 'punch', 4),
+      hurt: loadSeq('female', 'hurt', 4),
+      jump: loadSeq('female', 'jump', 4)
+    }
+  };
+}
+
+function loadWalk(prefix) {
+  const arr = [];
+  for (let i = 0; i < 8; i++) {
+    const img = new Image();
+    img.src = 'assets/walk_' + prefix + '_' + String(i).padStart(2, '0') + '.png';
+    arr.push(img);
+  }
+  return arr;
+}
+
+const fe = loadFemale();
+const chars = [
+  { id: 'female', name: '女生', assets: fe.assets, walk: fe.walk, actions: fe.actions, x: 460, y: 520, tx: 460, ty: 520, facing: 1, vx: 0, vy: 0, speed: 0, walkPhase: 0, moving: false, view: 'front', action: null, actionPhase: 0, actionTimer: 0 },
+  { id: 'male', name: '男生', assets: loadAssets('male'), walk: loadWalk('male'), x: 660, y: 500, tx: 660, ty: 500, facing: 1, vx: 0, vy: 0, speed: 0, walkPhase: 0, moving: false, view: 'front', action: null, actionPhase: 0, actionTimer: 0 }
+];
+let active = 0;
+let showNames = true;
+let camX = 0;
+let clock = 0;
+const puffs = [];
+
+const keys = {};
+window.addEventListener('keydown', e => { keys[e.code] = true; });
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+canvas.addEventListener('click', e => {
+  const r = canvas.getBoundingClientRect();
+  const sx = (e.clientX - r.left) * W / r.width;
+  const sy = (e.clientY - r.top) * H / r.height;
+  let best = -1, bestDist = 60;
+  chars.forEach((c, i) => {
+    const cx = c.x - camX;
+    const d = Math.hypot(sx - cx, sy - (c.y - CHAR_H * 0.5));
+    if (d < bestDist) { bestDist = d; best = i; }
+  });
+  if (best >= 0) { setActive(best); return; }
+  const c = chars[active];
+  c.tx = Math.max(60, Math.min(1840, sx + camX));
+  c.ty = Math.max(GROUND_TOP + 20, Math.min(GROUND_BOTTOM, sy));
+});
+
+function setActive(i) {
+  active = i;
+  document.getElementById('btnFemale').classList.toggle('active', i === 0);
+  document.getElementById('btnMale').classList.toggle('active', i === 1);
+}
+document.getElementById('btnFemale').onclick = () => setActive(0);
+document.getElementById('btnMale').onclick = () => setActive(1);
+document.getElementById('btnNames').onclick = e => {
+  showNames = !showNames;
+  e.target.textContent = '显示名字：' + (showNames ? '开' : '关');
+};
+const ACTION_LEN = { walk: 1.6, sprint: 1.4, run: 1.6, punch: 1.4, hurt: 1.6, jump: 1.4 };
+document.querySelectorAll('.actBtn').forEach(btn => {
+  btn.onclick = () => {
+    setActive(0);
+    const c = chars[0];
+    const name = btn.dataset.act;
+    c.tx = c.x; c.ty = c.y; c.vx = 0; c.vy = 0;
+    c.action = name;
+    c.actionPhase = 0;
+    c.actionTimer = ACTION_LEN[name] || 1.4;
+    document.querySelectorAll('.actBtn').forEach(b => b.classList.toggle('active', b === btn));
+  };
+});
+
+function viewFor(dx, dy, moving) {
+  if (!moving) return 'front';
+  if (Math.abs(dx) > Math.abs(dy) * 1.4) return 'side';
+  if (dy < -Math.abs(dx) * 0.6) return Math.abs(dx) > 6 ? 'back34' : 'back';
+  if (Math.abs(dx) > 6) return 'front34';
+  return 'front';
+}
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+function update(dt) {
+  clock += dt;
+  const c = chars[active];
+  let kx = 0, ky = 0;
+  if (keys.ArrowLeft || keys.KeyA) kx -= 1;
+  if (keys.ArrowRight || keys.KeyD) kx += 1;
+  if (keys.ArrowUp || keys.KeyW) ky -= 1;
+  if (keys.ArrowDown || keys.KeyS) ky += 1;
+  if (kx || ky) {
+    const len = Math.hypot(kx, ky);
+    c.tx = clamp(c.x + kx / len * 150, 60, 1840);
+    c.ty = clamp(c.y + ky / len * 110, GROUND_TOP + 20, GROUND_BOTTOM);
+  }
+  chars.forEach(ch => {
+    if (ch.action) {
+      ch.actionTimer -= dt;
+      ch.actionPhase += dt * (ch.action === 'walk' || ch.action === 'run' ? 10 : 4.5);
+      ch.moving = false;
+      ch.walkingSide = false;
+      ch.view = 'front';
+      if (ch.actionTimer <= 0) {
+        ch.action = null;
+        ch.actionPhase = 0;
+        document.querySelectorAll('.actBtn').forEach(b => b.classList.remove('active'));
+      }
+      return;
+    }
+    const dx = ch.tx - ch.x, dy = ch.ty - ch.y;
+    const d = Math.hypot(dx, dy);
+    const wantVx = d > 3 ? dx / d * Math.min(160, d * 5) : 0;
+    const wantVy = d > 3 ? dy / d * Math.min(115, d * 5) : 0;
+    const ease = Math.min(1, dt * 7);
+    ch.vx += (wantVx - ch.vx) * ease;
+    ch.vy += (wantVy - ch.vy) * ease;
+    ch.x = clamp(ch.x + ch.vx * dt, 60, 1840);
+    ch.y = clamp(ch.y + ch.vy * dt, GROUND_TOP + 20, GROUND_BOTTOM);
+    ch.speed = Math.hypot(ch.vx, ch.vy);
+    ch.moving = ch.speed > 14;
+    if (Math.abs(ch.vx) > 8) ch.facing = ch.vx > 0 ? 1 : -1;
+    const horizontal = ch.moving && Math.abs(ch.vx) >= Math.abs(ch.vy) * 0.6;
+    ch.walkingSide = horizontal;
+    ch.view = !ch.moving ? 'front' : (horizontal ? 'side' : (ch.vy < 0 ? 'back' : 'front'));
+    const prevFrame = Math.floor(ch.walkPhase);
+    if (horizontal) {
+      ch.walkPhase += dt * (7 + ch.speed * 0.02);
+      if (Math.floor(prevFrame / 4) !== Math.floor(ch.walkPhase / 4)) {
+        puffs.push({ x: ch.x, y: ch.y, r: 4 + Math.random() * 3, life: 0.45, max: 0.45 });
+      }
+    } else {
+      ch.walkPhase = 0;
+    }
+  });
+  for (let i = puffs.length - 1; i >= 0; i--) {
+    puffs[i].life -= dt;
+    if (puffs[i].life <= 0) puffs.splice(i, 1);
+  }
+  const targetCam = clamp(chars[active].x - W * 0.5, 0, 740);
+  camX += (targetCam - camX) * Math.min(1, dt * 4);
+}
+
+function drawBackground() {
+  const sky = ctx.createLinearGradient(0, 0, 0, 330);
+  sky.addColorStop(0, '#8fd0f0');
+  sky.addColorStop(1, '#f7e6cc');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, 330);
+
+  ctx.fillStyle = '#fff4da';
+  ctx.beginPath();
+  ctx.arc(880 - camX * 0.05, 250, 44, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#4f7a6a';
+  ctx.beginPath();
+  ctx.moveTo(-100 - camX * 0.15, 330);
+  ctx.quadraticCurveTo(180 - camX * 0.15, 150, 420 - camX * 0.15, 330);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(520 - camX * 0.15, 330);
+  ctx.quadraticCurveTo(780 - camX * 0.15, 175, 1060 - camX * 0.15, 330);
+  ctx.fill();
+
+  ctx.fillStyle = '#37b3c4';
+  ctx.fillRect(0, 320, W, 115);
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 8; i++) {
+    const y = 336 + i * 12;
+    const off = (clock * 18 + i * 90 - camX * 0.45) % 260;
+    for (let k = -1; k < 6; k++) {
+      const x = k * 260 + off;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 70, y);
+      ctx.stroke();
+    }
+  }
+
+  ctx.fillStyle = '#ead4ad';
+  ctx.beginPath();
+  ctx.moveTo(0, 410);
+  ctx.quadraticCurveTo(W * 0.5, 390, W, 412);
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 414);
+  ctx.quadraticCurveTo(W * 0.5, 394, W, 416);
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(160,135,100,0.18)';
+  for (let i = 0; i < 24; i++) {
+    const x = ((i * 173 - camX) % 1900 + 1900) % 1900 - 100;
+    const y = 440 + (i * 47) % 150;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 8 + (i % 4) * 3, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawChar(c, i) {
+  const sx = c.x - camX;
+  const sy = c.y;
+  let img;
+  if (c.action && c.actions && c.actions[c.action]) {
+    const seq = c.actions[c.action];
+    const idx = ((Math.floor(c.actionPhase) % seq.length) + seq.length) % seq.length;
+    img = seq[idx];
+  } else {
+    const frameIdx = ((Math.floor(c.walkPhase) % 8) + 8) % 8;
+    img = c.walkingSide ? c.walk[frameIdx] : (c.assets[c.view] || c.assets.front);
+  }
+  if (!img.complete || !img.naturalWidth) return;
+  const scale = CHAR_H / img.naturalHeight;
+  const dw = img.naturalWidth * scale;
+  const dh = CHAR_H;
+  const breath = c.moving ? 0 : Math.sin(clock * 2 + c.x * 0.01) * 1.0;
+
+  ctx.fillStyle = 'rgba(60,45,30,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(sx, sy + 2, dw * 0.36, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (i === active) {
+    ctx.strokeStyle = '#f0a03c';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy + 2, dw * 0.42, 10, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  const flip = c.walkingSide && c.facing < 0 ? -1 : 1;
+  ctx.save();
+  ctx.translate(sx, sy - breath);
+  ctx.scale(flip, 1);
+  ctx.drawImage(img, -dw / 2, -dh, dw, dh);
+  ctx.restore();
+
+  if (showNames) {
+    ctx.font = '13px "Microsoft YaHei", sans-serif';
+    const label = c.name + (i === active ? '（当前）' : '');
+    const tw = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.fillRect(sx - tw / 2 - 8, sy - dh - 28, tw + 16, 22);
+    ctx.fillStyle = '#1f2d3d';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, sx, sy - dh - 12);
+  }
+}
+
+function drawPuffs() {
+  puffs.forEach(p => {
+    const t = p.life / p.max;
+    ctx.fillStyle = 'rgba(210,185,145,' + (t * 0.45).toFixed(2) + ')';
+    ctx.beginPath();
+    ctx.ellipse(p.x - camX, p.y - (1 - t) * 6, p.r * (1.6 - t * 0.6), p.r * 0.45, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  update(dt);
+  drawBackground();
+  drawPuffs();
+  const sorted = chars.slice().sort((a, b) => a.y - b.y);
+  sorted.forEach(c => drawChar(c, chars.indexOf(c)));
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
