@@ -160,6 +160,30 @@ select:focus,.txt:focus{border-color:var(--gold);}
 #hudButtons button:hover{border-color:var(--gold);}
 .keysTip{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);font-size:11.5px;color:#7f8ea6;letter-spacing:1px;text-shadow:0 1px 2px #000;}
 
+
+/* ---------- 角色 · 属性面板（v0.21） ---------- */
+#attrPanel{position:absolute;right:16px;top:150px;width:360px;max-height:68vh;display:flex;flex-direction:column;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;}
+#attrPanel h3{margin:0 0 8px;font-size:15px;color:var(--gold);letter-spacing:2px;display:flex;justify-content:space-between;align-items:center;}
+#attrPanel h3 button{font-size:11px;padding:1px 7px;background:#22304a;border:1px solid #38507a;color:#b7c5da;border-radius:4px;}
+#attrList{overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;}
+.attrWpnHead{font-size:12px;color:#d7e0ee;line-height:1.5;background:#111a2b;border:1px solid #263450;border-radius:8px;padding:7px 9px;}
+.attrWpnHead b{color:#f2d98a;}
+.attrWpns{display:flex;flex-wrap:wrap;gap:5px;}
+.attrWpnBtn{font-size:11.5px;padding:4px 7px;border-radius:6px;background:#16233a;border:1px solid #2c3e5e;color:#cbd6e6;cursor:pointer;text-align:left;}
+.attrWpnBtn small{display:block;font-size:10px;color:#8797ad;}
+.attrWpnBtn.on{border-color:var(--gold);background:#26334a;color:#ffe6a4;box-shadow:0 0 0 1px rgba(233,196,106,.35) inset;}
+.attrWpnBtn:hover:not(:disabled){border-color:var(--gold);}
+.attrWpnBtn:disabled{opacity:.42;cursor:default;}
+.attrTip{font-size:11px;color:#8fa0b8;line-height:1.55;}
+.attrTip b{color:var(--gold);}
+.attrRow{display:grid;grid-template-columns:70px 1fr 58px;gap:4px 8px;align-items:center;background:#111a2b;border:1px solid #263450;border-radius:8px;padding:6px 8px;}
+.attrName{font-size:12.5px;color:#e6edf7;white-space:nowrap;}
+.attrBar{height:8px;background:#1a2438;border-radius:5px;overflow:hidden;}
+.attrBar i{display:block;height:100%;border-radius:5px;transition:width .25s;}
+.attrVal{font-size:12px;color:#aeb9cb;text-align:right;font-variant-numeric:tabular-nums;}
+.attrDesc{grid-column:1 / -1;font-size:10.5px;color:#8293aa;}
+
 /* ===== styles/hover.css ===== */
 /* ---------- 悬停名称提示（场景物件 / 物品栏格子） ---------- */
 #tip{position:fixed;left:0;top:0;z-index:60;pointer-events:none !important;opacity:0;transform:translateY(4px);
@@ -641,21 +665,27 @@ select:focus,.txt:focus{border-color:var(--gold);}
       <div class="rs" id="cRescue"></div>
       <div class="wx" id="cWx"></div>
       <div class="wx" id="cTide"></div>
+      <div class="wx" id="cWeapon"></div>
       <div id="speedBtns">
         <button data-sp="0">⏸</button><button data-sp="1" class="on">1x</button><button data-sp="2">2x</button><button data-sp="4">4x</button>
       </div>
     </div>
     <div id="toasts"></div>
     <div id="hint"></div>
-    <div class="keysTip">WASD / 方向键 移动 · Shift 奔跑 · F 交互 · C 制作 · 1~0 使用物品 · M 地图 · R 刻日</div>
+    <div class="keysTip">WASD 移动 · Shift 奔跑 · F 交互/攻击 · Q 换武器 · T 锻炼 · V 属性 · C 制作 · 1~0 物品 · M 地图 · R 刻日</div>
     <div id="hotbar"></div>
     <div id="hudButtons">
-      <div class="row"><button id="hbCraft">制作 C</button><button id="hbMap">地图 M</button><button id="hbTally">刻日 R</button></div>
-      <div class="row"><button id="hbSave">存档</button><button id="hbQuit">放弃并返回</button></div>
+      <div class="row"><button id="hbCraft">制作 C</button><button id="hbAttr">属性 V</button><button id="hbTrain">锻炼 T</button></div>
+      <div class="row"><button id="hbMap">地图 M</button><button id="hbTally">刻日 R</button><button id="hbSave">存档</button></div>
+      <div class="row"><button id="hbQuit">放弃并返回</button></div>
     </div>
     <div id="craftPanel" class="hidden">
       <h3>制 作 <button id="btnCloseCraft">关闭 C</button></h3>
       <div id="craftList"></div>
+    </div>
+    <div id="attrPanel" class="hidden">
+      <h3>角 色 · 属 性 <button id="btnCloseAttr">关闭 V</button></h3>
+      <div id="attrList"></div>
     </div>
   </div>
 
@@ -1071,7 +1101,7 @@ const RESPAWN_CD = {
 };
 function respawnCd(t) { return RESPAWN_CD[t] || 600; }
 
-/* ===== js/10-data/shelters.js (50 行) ===== */
+/* ===== js/10-data/shelters.js (51 行) ===== */
 /* =========================================================
  * 庇护所等级表 + 风力/风灾配置（v0.19）
  *
@@ -1118,8 +1148,9 @@ const SHELTERS = {
 const WIND_NAMES = ['无风', '小风', '中风', '大风'];
 /* 每一现实「游戏小时」对 resist=1.0 庇护所造成的基础风损（耐久点） */
 const WIND_DMG_PER_HR = [0, 0.35, 1.6, 5.2];
-/* 植物摆动速率：无风完全静止，风越大摆得越快 */
-const WIND_ANIM_RATE = [0, 0.55, 1.0, 1.45];
+/* 植物摆动速率 / 幅度：无风完全静止并回正，小 / 中 / 大风的摆动幅度和快慢逐档拉开 */
+const WIND_ANIM_RATE = [0, 0.62, 1.0, 1.5];
+const WIND_ANIM_AMP = [0, 0.42, 0.88, 1.75];
 /* 每档风力下飘叶 / 风线的数量（纯氛围） */
 const WIND_PARTICLE_CNT = [0, 10, 24, 46];
 
@@ -1148,6 +1179,75 @@ const BEAST_START_CHANCE = 0.10;     // 初始 10%，未袭击则翻倍
 const BEAST_NIGHT_START = 19;        // 19:00 入夜
 const BEAST_NIGHT_END = 5;           // 次日 05:00 天亮
 const BEAST_FIRE_RADIUS = 3.4;       // 营火 / 泥灶驱兽半径
+
+/* ===== js/10-data/combat.js (67 行) ===== */
+/* =========================================================
+ * 战斗与人物属性数据（v0.21）
+ *   - 武器：徒手 / 火把 / 小刀 / 石镐 / 石斧 / 竹矛，伤害、出手速度、暴击倍率各不相同
+ *   - 野生可战斗动物：野猪、花斑蛇（有生命值，会反击）
+ *   - 人物五维属性：初始均为 10，上限为初始的 2 倍（20），通过锻炼 / 打斗 / 奔跑 / 采集 / 制作缓慢成长
+ * ========================================================= */
+
+/* 每次攻击（人物打动物、动物反击、夜间野兽咬人）都有 20% 概率触发「效果拔群」暴击 */
+const CRIT_CHANCE = 0.20;
+
+/* 武器表：dmg 基础伤害；dur 出手基础耗时（秒）；critMul 效果拔群倍率 */
+const WEAPONS = {
+  fist:  { n: '徒手',   ic: '✊',  dmg: 5,  dur: 0.80, critMul: 2.0, d: '赤手空拳，伤害最低，但永远不会丢。' },
+  torch: { n: '火把',   ic: '🕯️', dmg: 8,  dur: 0.80, critMul: 2.0, d: '木棍缠草，能照明也能抡人；别指望它有多锋利。' },
+  knife: { n: '瑞士军刀', ic: '🔪', dmg: 11, dur: 0.65, critMul: 2.0, d: '小巧锋利，出手快，适合贴身补刀。' },
+  pick:  { n: '石镐',   ic: '⛏️', dmg: 14, dur: 0.95, critMul: 2.0, d: '镐头沉重，抡起来慢，但砸一下很扎实。' },
+  axe:   { n: '石斧',   ic: '🪓', dmg: 18, dur: 0.90, critMul: 2.0, d: '厚背石斧，砍树顺手，砍野兽同样凶狠。' },
+  spear: { n: '竹矛',   ic: '🔱', dmg: 24, dur: 0.85, critMul: 2.0, d: '削尖的竹矛，伤害最高；夜里被野兽扑咬时横矛还能减免近半伤害。' },
+};
+const WEAPON_CYCLE = ['fist', 'torch', 'knife', 'pick', 'axe', 'spear'];
+
+/* 可主动战斗的野生动物：原本一次性随机结算，现在改为有血量的多回合打斗 */
+const WILD_ANIMALS = {
+  boar: {
+    key: 'boar', n: '野猪', emoji: '🐗', hp: 58, maxHp: 58, dmg: 9, vary: 0.15, critMul: 1.6, dur: 1.0,
+    dodge: 0.04, poison: 0, desc: '皮糙肉厚，冲撞起来很疼；血量高、伤害高，但动作慢，容易躲开。',
+    onWin: { str: 0.28, vit: 0.14, agi: 0.10, dex: 0.06, sta: 0.06 },
+    onHit: { str: 0.06, agi: 0.025 }, onHurt: { vit: 0.05 }, onDodge: { agi: 0.06 },
+  },
+  snake: {
+    key: 'snake', n: '花斑蛇', emoji: '🐍', hp: 24, maxHp: 24, dmg: 6, vary: 0.15, critMul: 1.6, dur: 0.6,
+    dodge: 0.10, poison: 1, desc: '血薄、动作快，偶尔能闪过攻击；被它咬中会中毒，记得备清热草。',
+    onWin: { str: 0.14, vit: 0.08, agi: 0.16, dex: 0.08, sta: 0.04 },
+    onHit: { str: 0.035, agi: 0.03 }, onHurt: { vit: 0.035 }, onDodge: { agi: 0.045 },
+  },
+};
+
+/* 五维属性：初始 base=10，上限 cap=20（初始的 2 倍） */
+const ATTR_ORDER = ['str', 'vit', 'agi', 'sta', 'dex'];
+const ATTR_DEFS = {
+  str: { n: '力量', ic: '💪', base: 10, cap: 20, color: '#e07a5f', per: '每点 +3% 武器伤害' },
+  vit: { n: '体魄', ic: '🛡️', base: 10, cap: 20, color: '#6fb1e0', per: '每点 -2% 野兽/动物伤害' },
+  agi: { n: '敏捷', ic: '⚡', base: 10, cap: 20, color: '#e9c46a', per: '每点 +2% 出手速度、+1% 闪避' },
+  sta: { n: '耐力', ic: '🏃', base: 10, cap: 20, color: '#7fb069', per: '每点 -1% 饱食 / 水分消耗' },
+  dex: { n: '巧手', ic: '🖐️', base: 10, cap: 20, color: '#c792ea', per: '每点 +2% 采集 / 制作 / 行动速度' },
+};
+
+/* 一次行动完成时（按对象类型）获得的微量成长：属于“做中学”，比专门锻炼慢 */
+const ACTION_TRAIN = {
+  wood: { str: 0.020, dex: 0.012, sta: 0.006 },
+  rock: { str: 0.022, dex: 0.010, sta: 0.008 },
+  fish: { agi: 0.022, dex: 0.020, sta: 0.008 },
+  tide: { agi: 0.012, dex: 0.014 },
+  build: { dex: 0.012, str: 0.006 },
+  gather: { dex: 0.014, agi: 0.006 },
+};
+const ACTION_TRAIN_KIND = {
+  tree: 'wood', bamboo: 'wood', palm: 'wood', banyan: 'wood', ironwood: 'wood', teak: 'wood',
+  fir: 'wood', banana: 'wood', papaya: 'wood', betel: 'wood', fanpalm: 'wood', willow: 'wood',
+  oak: 'wood', birch: 'wood', pandanus: 'wood', mangrove: 'wood',
+  rock: 'rock', cave: 'rock', wreck: 'rock',
+  fish: 'fish',
+  crab: 'tide', shrimp: 'tide', clam: 'tide', sdead: 'tide', shell: 'tide', hermit: 'tide', starfish: 'tide',
+  urchin: 'tide', seaweed: 'tide', sargassum: 'tide', oyster: 'tide', barnacle: 'tide', turtlenest: 'tide',
+  campfire: 'build', stove: 'build', shelter: 'build', bamboohut: 'build', bamhouse: 'build', stonehouse: 'build',
+  cavehome: 'build', spout: 'build', saltpan: 'build', rack: 'build', trap: 'build', snare: 'build',
+};
 
 /* ===== js/20-world/meta.js (31 行) ===== */
 /* 元存档：生存点 / 解锁 / 图鉴 / 首次成就 */
@@ -1232,7 +1332,7 @@ DENSITY[T.JUNGLE] = { tree: 0.046, banyan: 0.010, ironwood: 0.012, teak: 0.012, 
 DENSITY[T.HIGHLAND] = { rock: 0.022, flint: 0.010, grass: 0.012, fern: 0.008, fir: 0.018, oak: 0.014, birch: 0.014, bilberry: 0.014, willow: 0.006, moss: 0.020, lichen: 0.016, flower: 0.004, bamboo: 0.004, potato: 0.008, garlic: 0.006, herb: 0.006, lizard: 0.005 };
 DENSITY[T.ROCK] = { rock: 0.070, flint: 0.014, lichen: 0.030, moss: 0.026, gecko: 0.010 };
 
-/* ===== js/20-world/newgame.js (200 行) ===== */
+/* ===== js/20-world/newgame.js (203 行) ===== */
 /* 新开一局：初始化玩家、背包、世界物件、天气与潮汐 */
 function newGame(cfg) {
   const N = cfg.size, S = cfg.seedInt, rich = cfg.rich, diff = DIFFS[cfg.diffKey];
@@ -1424,6 +1524,9 @@ function newGame(cfg) {
     lightning: 0,
     flags: {},
     respawns: [],       // 消失型可再生资源的重生队列（按 G.gm 到点原地重生）
+    attrs: normalizeAttrs(null), // 五维属性：力量/体魄/敏捷/耐力/巧手（初始 10，上限 20）
+    attrMilestone: {},  // 属性成长到整数时的提示记录（随存档保存，避免读档后重复提示）
+    weapon: null,       // 当前武器：null 时自动取背包里最好的一把（fist/torch/knife/pick/axe/spear）
     tally: 0,           // 玩家自己刻下的天数
     tallyDay: 1,        // 上一次刻日对应的真实天
     deathCause: '',
@@ -1474,7 +1577,7 @@ function blockedAt(G, x, y) {
   return false;
 }
 
-/* ===== js/20-world/save.js (55 行) ===== */
+/* ===== js/20-world/save.js (60 行) ===== */
 /* 存档读写（localStorage） */
 /* ---------- 存档序列化 ---------- */
 function saveGame() {
@@ -1521,6 +1624,11 @@ function loadGame() {
     if (s.beast.misses === undefined) s.beast.misses = 0;
     if (s.beast.last === undefined) s.beast.last = null;
     s.beastFx = null;
+    /* v0.21 属性与武器兼容旧存档：旧档没有这些字段就从初始值补起 */
+    s.attrs = normalizeAttrs(s.attrs);
+    if (!s.attrMilestone || typeof s.attrMilestone !== 'object') s.attrMilestone = {};
+    if (!s.weapon || !WEAPONS[s.weapon]) s.weapon = null;
+    if (Array.isArray(s.objs)) for (const o of s.objs) if (WILD_ANIMALS[o.t]) ensureAnimalState(o);
     s.daySec = (+s.daySec > 0) ? +s.daySec : ((s.cfg && +s.cfg.daySec > 0) ? +s.cfg.daySec : 240);
     if (s.cfg) s.cfg.daySec = s.daySec;
     s.target = null;
@@ -2236,7 +2344,7 @@ function aa2(tt) {
 /* 湿沙带边缘的轻微扰动 */
 function fnWet(gx, gy) { return (lutS(LUT_WY, gx * 2.1 + 5, gy * 2.1 + 9) - 0.5) * 0.9; }
 
-/* ===== js/30-render/objects/index.js (105 行) ===== */
+/* ===== js/30-render/objects/index.js (107 行) ===== */
 /* =========================================================
  * 物件绘制注册表
  *   blobShadow / leafBlob / leafDab : 公共绘制小工具（油画感）
@@ -2326,7 +2434,9 @@ function leafDab(x, y, len, ang, col, litCol, wpc) {
  *   - 无风（wind=0）：animT 冻结 → 叶子的 sin(time…) 常量，完全静止；
  *   - 小/中/大风：animT 以 0.55 / 1.0 / 1.45 倍速前进 → 风越大摆得越快。
  *   - 动物、火焰、水波、晾晒等非植物仍用真实 time，保持各自的常驻动画。 */
-const WIND_STATE = { level: 0, rate: 0, animT: 0 };
+const WIND_STATE = { level: 0, rate: 0, amp: 0, animT: 0 };
+/* 植物摆动幅度缩放：无风时 amp=0，所有植物严格回正不动；小 / 中 / 大风按 WIND_ANIM_AMP 逐档放大 */
+function wsway(v) { return v * (WIND_STATE.amp || 0); }
 const WIND_PLANTS = {
   palm: 1, tree: 1, bush: 1, fern: 1, flower: 1, bamboo: 1, grass: 1, vine: 1, mush: 1,
   pandanus: 1, seagrape: 1, saltgrass: 1, glasswort: 1, mangrove: 1,
@@ -2354,7 +2464,7 @@ const VGP = {
 /* 一片羽毛状叶（棕榈 / 蕨 通用）：沿二次贝塞尔叶轴两侧长出渐短的小叶
  * 颜色按层（back / mid / front）切换明暗，自动带受光面 */
 function paintFrond(ox, oy, ang, len, layer, time, phase, droop) {
-  const a = ang + Math.sin(time * 1.1 + phase) * 0.05;
+  const a = ang + wsway(Math.sin(time * 1.1 + phase) * 0.05);
   const k = layer === 0 ? 0.84 : layer === 1 ? 0.95 : 1.04;
   const L = len * k;
   // 叶轴：先拱起再随重力下垂
@@ -2462,7 +2572,7 @@ OBJ_PAINTERS['tree'] = function (o, sx, sy, time, seed) {
   const sc = 0.86 + hash2(o.x, o.y, 5) * 0.40;
   if (o.avail) {
     blobShadow(sx + 5, sy + 3, 35 * sc, 13.5 * sc);
-    const sway = Math.sin(time * 1.05 + sd * 6.283) * 1.7;
+    const sway = wsway(Math.sin(time * 1.05 + sd * 6.283) * 1.7);
     // 根盘
     poly([[sx - 15 * sc, sy + 1], [sx - 12 * sc, sy - 8 * sc], [sx - 4 * sc, sy - 5 * sc], [sx - 2 * sc, sy + 1]], VGP.barkM);
     poly([[sx + 15 * sc, sy + 1], [sx + 11 * sc, sy - 8 * sc], [sx + 4 * sc, sy - 5 * sc], [sx + 2 * sc, sy + 1]], VGP.barkS);
@@ -2515,7 +2625,7 @@ OBJ_PAINTERS['tree'] = function (o, sx, sy, time, seed) {
 
 OBJ_PAINTERS['bush'] = function (o, sx, sy, time, seed) {
   blobShadow(sx + 3, sy + 3, 25, 9);
-  const sw = Math.sin(time * 1.2 + seed) * 0.8;
+  const sw = wsway(Math.sin(time * 1.2 + seed) * 0.8);
   if (o.avail) {
     leafBlob(sx - 12, sy - 12, 13, '#2b7a4c', 2.2); leafBlob(sx + 12 + sw * 0.5, sy - 11, 13, '#318550', 2.2);
     leafBlob(sx - 2 + sw * 0.6, sy - 20, 14, '#3f9754', 2.2); leafBlob(sx - 8, sy - 26, 8.6, '#5db456', 2); leafBlob(sx + 9 + sw, sy - 22, 8, '#63ba58', 2);
@@ -2547,7 +2657,7 @@ OBJ_PAINTERS['fern'] = function (o, sx, sy, time, seed) {
   blobShadow(sx + 2, sy + 1.6, 18, 6.4, 0.8);
   const cols = [['#1c6046', '#2f844c', '#57b152'], ['#236e48', '#3c9650', '#8ccf58'], ['#2b7c4a', '#55ae52', '#c0e870']];
   for (let i = 0; i < 7; i++) {
-    const a = -2.82 + i * (2.26 / 6) + Math.sin(time * 1.3 + i + seed) * 0.045;
+    const a = -2.82 + i * (2.26 / 6) + wsway(Math.sin(time * 1.3 + i + seed) * 0.045);
     const len = 26 + (i % 2) * 7;
     const layer = i === 3 || i === 2 || i === 4 ? 2 : (i === 1 || i === 5 ? 1 : 0);
     const p = cols[layer];
@@ -2577,7 +2687,7 @@ OBJ_PAINTERS['fern'] = function (o, sx, sy, time, seed) {
 
 OBJ_PAINTERS['flower'] = function (o, sx, sy, time, seed) {
   const pal = [['#fff6e0', '#fffdf4', '#ffd77a'], ['#ffe066', '#fff3a8', '#ff9d3a'], ['#ff9fb8', '#ffd2de', '#ffe066'], ['#ff9d54', '#ffc48c', '#ffe9a0'], ['#c9a4ff', '#e6d6ff', '#fff0a0']][Math.floor(hash2(o.x, o.y, 3) * 5)];
-  const sway = Math.sin(time * 2 + seed) * 2.2;
+  const sway = wsway(Math.sin(time * 2 + seed) * 2.2);
   // 茎 + 两片叶
   ctx.strokeStyle = '#3f8a46'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + sway * 0.4, sy - 7, sx + sway, sy - 13); ctx.stroke();
@@ -2609,7 +2719,7 @@ OBJ_PAINTERS['bamboo'] = function (o, sx, sy, time, seed) {
   const stalks = [[-15, 100, 0.86], [-7, 122, 0.94], [2, 136, 1], [10, 116, 0.92], [18, 94, 0.85]];
   for (let i = 0; i < stalks.length; i++) {
     const dx = stalks[i][0], hh2 = stalks[i][1], w = stalks[i][2];
-    const sway = Math.sin(time * 1.2 + i * 0.9 + seed) * 3.2;
+    const sway = wsway(Math.sin(time * 1.2 + i * 0.9 + seed) * 3.2);
     const bx = sx + dx, ty = sy - hh2, tx = bx + sway * 2.2;
     ctx.lineCap = 'round';
     const seg = (lw, col, off) => {
@@ -2630,7 +2740,7 @@ OBJ_PAINTERS['bamboo'] = function (o, sx, sy, time, seed) {
     }
     // 顶叶：几片朝外舒展的细长叶
     for (let k = 0; k < 5; k++) {
-      const a = -2.7 + k * 0.55 + Math.sin(time * 1.3 + i + k) * 0.07;
+      const a = -2.7 + k * 0.55 + wsway(Math.sin(time * 1.3 + i + k) * 0.07);
       const L = 17 + (k % 2) * 5;
       leafDab(tx + Math.cos(a) * 2, ty + 3, L * w, a * 0.82 + 0.3, k % 2 ? '#3f8f4a' : '#57a84e', k % 2 ? '#b6e468' : '#d6f28e', 0.6);
     }
@@ -2643,7 +2753,7 @@ OBJ_PAINTERS['grass'] = function (o, sx, sy, time, seed) {
   const sd = hash2(o.x, o.y, 13);
   ctx.save(); ctx.lineCap = 'round';
   if (o.avail) {
-    const sway = Math.sin(time * 1.6 + seed) * 1.2;
+    const sway = wsway(Math.sin(time * 1.6 + seed) * 1.2);
     // 暗底叶（后层）
     for (let i = -3; i <= 3; i++) {
       const bx = sx + i * 3.1, h = 13 + (i % 2 ? 3 : 0) + (hash2(i + 9, o.x, o.y) * 3);
@@ -2827,7 +2937,7 @@ OBJ_PAINTERS['garlic'] = OBJ_PAINTERS['crop_garlic'] = function (o, sx, sy, time
   }
   if (!o.avail && !isCrop) { for (let i = -1; i <= 1; i++) line(sx + i * 4, sy, sx + i * 5, sy - 5, '#7fa85a', 2.2); return; }
   blobShadow(sx, sy + 2, 16, 6, 0.8);
-  const sway = Math.sin(time * 1.8 + seed) * 1.6;
+  const sway = wsway(Math.sin(time * 1.8 + seed) * 1.6);
   for (let i = -2; i <= 2; i++) {
     const k = i * 2.6;
     ctx.beginPath(); ctx.moveTo(sx + i * 3, sy);
@@ -2851,7 +2961,7 @@ OBJ_PAINTERS['garlic'] = OBJ_PAINTERS['crop_garlic'] = function (o, sx, sy, time
 
 OBJ_PAINTERS['banana'] = function (o, sx, sy, time, seed) {
   blobShadow(sx, sy + 2, 23, 8.5);
-  const sw2 = Math.sin(time * 1.1 + seed) * 1.6;
+  const sw2 = wsway(Math.sin(time * 1.1 + seed) * 1.6);
   // 假茎
   poly([[sx - 4.6, sy], [sx - 2.8, sy - 26], [sx + 2.8, sy - 26], [sx + 4.6, sy]], '#8da65a', OUT, 2.2);
   poly([[sx + 1.2, sy], [sx + 0.8, sy - 26], [sx + 2.8, sy - 26], [sx + 4.4, sy]], '#6f8a45');
@@ -2859,7 +2969,7 @@ OBJ_PAINTERS['banana'] = function (o, sx, sy, time, seed) {
   // 大叶
   const la = [-2.85, -2.4, -1.95, -1.57, -1.18, -0.72, -0.28];
   for (let i = 0; i < la.length; i++) {
-    const a = la[i] + Math.sin(time * 1.2 + i + seed) * 0.05;
+    const a = la[i] + wsway(Math.sin(time * 1.2 + i + seed) * 0.05);
     const len = 30 + (i % 2) * 6;
     const tx = sx + sw2 * 0.4, ty = sy - 26;
     const ex = tx + Math.cos(a) * len, ey = ty + Math.sin(a) * len * 0.78 + 10;
@@ -2892,7 +3002,7 @@ OBJ_PAINTERS['banana'] = function (o, sx, sy, time, seed) {
 OBJ_PAINTERS['papaya'] = function (o, sx, sy, time, seed) {
   blobShadow(sx, sy + 2, 24, 9);
   const sd2 = hash2(o.x, o.y, 27);
-  const sw3 = Math.sin(time * 1.05 + sd2 * 6) * 1.8;
+  const sw3 = wsway(Math.sin(time * 1.05 + sd2 * 6) * 1.8);
   // 树干（灰褐、有叶痕）
   const trunk = (w, col) => {
     ctx.beginPath(); ctx.moveTo(sx, sy - 1); ctx.quadraticCurveTo(sx - 3, sy - 28, sx + 2, sy - 56);
@@ -2907,7 +3017,7 @@ OBJ_PAINTERS['papaya'] = function (o, sx, sy, time, seed) {
   // 掌状大叶
   const la = [-2.95, -2.42, -1.85, -1.3, -0.75, -0.2];
   for (let i = 0; i < la.length; i++) {
-    const a = la[i] + Math.sin(time * 1.15 + i * 1.3 + seed) * 0.06;
+    const a = la[i] + wsway(Math.sin(time * 1.15 + i * 1.3 + seed) * 0.06);
     const lx = tx + Math.cos(a) * 22, ly = ty + Math.sin(a) * 15 + 3;
     ctx.save(); ctx.translate((tx + lx) / 2, (ty + ly) / 2); ctx.rotate(Math.atan2(ly - ty, lx - tx));
     ell(0, 0, 16, 8.6, i % 2 ? '#4c8f3f' : '#5ea54c', OUT, 2.2);
@@ -2930,7 +3040,7 @@ OBJ_PAINTERS['papaya'] = function (o, sx, sy, time, seed) {
 
 OBJ_PAINTERS['herb'] = function (o, sx, sy, time, seed) {
   blobShadow(sx, sy + 1.5, 13, 5, 0.7);
-  const sw4 = Math.sin(time * 1.6 + seed) * 1.2;
+  const sw4 = wsway(Math.sin(time * 1.6 + seed) * 1.2);
   const blades = [[-9, -11, -0.5], [-4.4, -15, -0.2], [0.4, -17, 0], [4.6, -14, 0.2], [9, -10, 0.5], [-2.4, -10, -0.35], [3, -9, 0.3]];
   for (let i = 0; i < blades.length; i++) {
     const [dx, dy, a] = blades[i];
@@ -3681,7 +3791,7 @@ OBJ_PAINTERS['cave'] = OBJ_PAINTERS['cavehome'] = function (o, sx, sy, time, see
 /* 海岸带生态：露兜树 / 马鞍藤 / 海滨莎草 / 盐地碱蓬 / 红树林 / 牡蛎礁 / 藤壶礁 / 海龟蛋窝 / 玳瑁海龟 / 海鸟栖息地 */
 
 OBJ_PAINTERS['pandanus'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 61), sway = Math.sin(time * 1.05 + sd * 6.28) * 1.6;
+  const sd = hash2(o.x, o.y, 61), sway = wsway(Math.sin(time * 1.05 + sd * 6.28) * 1.6);
   blobShadow(sx, sy + 3, 27, 10.5);
   // 支柱根：从树干下部呈放射状扎进沙里
   const root = (x1, y1, x2, y2, w) => {
@@ -3706,7 +3816,7 @@ OBJ_PAINTERS['pandanus'] = function (o, sx, sy, time, seed) {
   // 剑形长叶：从顶端螺旋放射，暗底 + 中绿 + 受光细边（不描边，靠明暗分层）
   const angs = [-2.92, -2.45, -1.95, -1.5, -1.05, -0.55, -0.12, 0.25];
   for (let i = 0; i < angs.length; i++) {
-    const a = angs[i] + Math.sin(time * 1.2 + i + sd * 5) * 0.05;
+    const a = angs[i] + wsway(Math.sin(time * 1.2 + i + sd * 5) * 0.05);
     const len = 36 + (i % 3) * 6;
     const ex = tx + Math.cos(a) * len, ey = ty + Math.sin(a) * len * 0.55 + 12;
     const mx = tx + Math.cos(a) * len * 0.55, my = ty + Math.sin(a) * len * 0.55 - 12;
@@ -3737,7 +3847,7 @@ OBJ_PAINTERS['pandanus'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['seagrape'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 67), sway = Math.sin(time * 1.4 + sd * 6.28) * 1.2;
+  const sd = hash2(o.x, o.y, 67), sway = wsway(Math.sin(time * 1.4 + sd * 6.28) * 1.2);
   blobShadow(sx, sy + 2, 24, 8.4, 0.85);
   // 匍匐藤茎
   const vine = (pts, w) => {
@@ -3780,7 +3890,7 @@ OBJ_PAINTERS['seagrape'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['saltgrass'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 71), sway = Math.sin(time * 1.7 + sd * 6.28) * 2;
+  const sd = hash2(o.x, o.y, 71), sway = wsway(Math.sin(time * 1.7 + sd * 6.28) * 2);
   blobShadow(sx, sy + 1, 15, 5.2, 0.7);
   if (o.avail) {
     for (let i = 0; i < 11; i++) {
@@ -3806,7 +3916,7 @@ OBJ_PAINTERS['saltgrass'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['glasswort'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 73), sway = Math.sin(time * 1.3 + sd * 6.28) * 1;
+  const sd = hash2(o.x, o.y, 73), sway = wsway(Math.sin(time * 1.3 + sd * 6.28) * 1);
   blobShadow(sx, sy + 1, 14, 4.8, 0.7);
   if (o.avail) {
     // 肉质分枝：节节相套的小圆柱，下部青绿、梢头泛红
@@ -3830,7 +3940,7 @@ OBJ_PAINTERS['glasswort'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['mangrove'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 79), sway = Math.sin(time * 0.95 + sd * 6.28) * 1.4;
+  const sd = hash2(o.x, o.y, 79), sway = wsway(Math.sin(time * 0.95 + sd * 6.28) * 1.4);
   // 水面涟漪
   ell(sx, sy + 1, 25, 9.4, 'rgba(90,150,160,.36)');
   ell(sx, sy + 1, 17, 6, 'rgba(140,200,205,.22)');
@@ -4016,7 +4126,7 @@ OBJ_PAINTERS['birdcolony'] = function (o, sx, sy, time, seed) {
 /* 内陆与高地森林：槟榔树 / 蒲葵 / 榕树 / 铁木 / 柚木 / 冷杉 / 栎树 / 桦树 / 矮柳 / 越橘丛 / 苔藓 / 地衣 */
 
 OBJ_PAINTERS['betel'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 83), sway = Math.sin(time * 1.1 + sd * 6.28) * 2;
+  const sd = hash2(o.x, o.y, 83), sway = wsway(Math.sin(time * 1.1 + sd * 6.28) * 2);
   blobShadow(sx, sy + 3, 22, 8.5);
   // 细长环纹树干（槟榔树标志性的竹节状环痕）
   const tx = sx + 3, ty = sy - 96;
@@ -4036,7 +4146,7 @@ OBJ_PAINTERS['betel'] = function (o, sx, sy, time, seed) {
   // 羽状叶（比椰子更细密）
   const angs = [-2.85, -2.42, -1.98, -1.57, -1.15, -0.72, -0.28];
   for (let i = 0; i < angs.length; i++) {
-    const a = angs[i] + Math.sin(time * 1.25 + i + sd * 4) * 0.05;
+    const a = angs[i] + wsway(Math.sin(time * 1.25 + i + sd * 4) * 0.05);
     const len = 30 + (i % 3) * 5;
     const ex = cx + Math.cos(a) * len, ey = cy + 4 + Math.sin(a) * len * 0.68 + 10;
     const mx = cx + Math.cos(a) * len * 0.55, my = cy + Math.sin(a) * len * 0.55 - 8;
@@ -4058,7 +4168,7 @@ OBJ_PAINTERS['betel'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['fanpalm'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 89), sway = Math.sin(time * 1.0 + sd * 6.28) * 2;
+  const sd = hash2(o.x, o.y, 89), sway = wsway(Math.sin(time * 1.0 + sd * 6.28) * 2);
   blobShadow(sx, sy + 3, 25, 9.5);
   // 短粗纤维状树干
   poly([[sx - 8, sy], [sx - 6, sy - 34], [sx + 6, sy - 34], [sx + 8, sy]], '#6d5034', OUT, 2.6);
@@ -4097,7 +4207,7 @@ OBJ_PAINTERS['fanpalm'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['banyan'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 97), sway = Math.sin(time * 0.9 + sd * 6.28) * 2.2;
+  const sd = hash2(o.x, o.y, 97), sway = wsway(Math.sin(time * 0.9 + sd * 6.28) * 2.2);
   if (!o.avail) {
     // 砍过后的榕树桩 + 新芽
     blobShadow(sx, sy + 3, 30, 11);
@@ -4141,7 +4251,7 @@ OBJ_PAINTERS['banyan'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['ironwood'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 101), sway = Math.sin(time * 1.0 + sd * 6.28) * 1.8;
+  const sd = hash2(o.x, o.y, 101), sway = wsway(Math.sin(time * 1.0 + sd * 6.28) * 1.8);
   if (!o.avail) {
     blobShadow(sx, sy + 3, 24, 9);
     ell(sx, sy - 3, 16, 8, '#4a3222', OUT, 2.4);
@@ -4165,7 +4275,7 @@ OBJ_PAINTERS['ironwood'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['teak'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 103), sway = Math.sin(time * 1.0 + sd * 6.28) * 2;
+  const sd = hash2(o.x, o.y, 103), sway = wsway(Math.sin(time * 1.0 + sd * 6.28) * 2);
   if (!o.avail) {
     blobShadow(sx, sy + 3, 24, 9);
     ell(sx, sy - 3, 17, 8.4, '#6b563c', OUT, 2.4);
@@ -4201,7 +4311,7 @@ OBJ_PAINTERS['teak'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['fir'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 107), sway = Math.sin(time * 0.9 + sd * 6.28) * 1.6;
+  const sd = hash2(o.x, o.y, 107), sway = wsway(Math.sin(time * 0.9 + sd * 6.28) * 1.6);
   if (!o.avail) {
     blobShadow(sx, sy + 3, 22, 8.4);
     ell(sx, sy - 3, 13, 6.6, '#5c4630', OUT, 2.3);
@@ -4228,7 +4338,7 @@ OBJ_PAINTERS['fir'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['oak'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 109), sway = Math.sin(time * 1.05 + sd * 6.28) * 1.8;
+  const sd = hash2(o.x, o.y, 109), sway = wsway(Math.sin(time * 1.05 + sd * 6.28) * 1.8);
   if (!o.avail) {
     blobShadow(sx, sy + 3, 24, 9);
     ell(sx, sy - 3, 15, 7.4, '#5a3e24', OUT, 2.3);
@@ -4262,7 +4372,7 @@ OBJ_PAINTERS['oak'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['birch'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 113), sway = Math.sin(time * 1.15 + sd * 6.28) * 2;
+  const sd = hash2(o.x, o.y, 113), sway = wsway(Math.sin(time * 1.15 + sd * 6.28) * 2);
   if (!o.avail) {
     blobShadow(sx, sy + 3, 20, 8);
     ell(sx, sy - 3, 12, 6.2, '#e4ddcc', OUT, 2.3);
@@ -4293,7 +4403,7 @@ OBJ_PAINTERS['birch'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['willow'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 127), sway = Math.sin(time * 1.3 + sd * 6.28) * 2;
+  const sd = hash2(o.x, o.y, 127), sway = wsway(Math.sin(time * 1.3 + sd * 6.28) * 2);
   blobShadow(sx, sy + 2, 22, 8);
   if (!o.avail) {
     for (const [dx, h] of [[-8, 14], [0, 18], [8, 13]]) { line(sx + dx, sy, sx + dx * 1.2, sy - h, OUT, 5.4); line(sx + dx, sy, sx + dx * 1.2, sy - h, '#8a7648', 2.8); }
@@ -4319,7 +4429,7 @@ OBJ_PAINTERS['willow'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['bilberry'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 131), sway = Math.sin(time * 1.5 + sd * 6.28) * 1;
+  const sd = hash2(o.x, o.y, 131), sway = wsway(Math.sin(time * 1.5 + sd * 6.28) * 1);
   blobShadow(sx, sy + 2, 17, 6, 0.8);
   // 低矮圆丛：深绿小叶
   for (const [dx, dy, r] of [[-9, -9, 8], [0, -14, 9.4], [9, -9, 8], [-4, -6, 7], [6, -6, 7]]) leafBlob(sx + dx + sway * 0.4, sy + dy, r, '#2e5e3c', 2);
@@ -4346,8 +4456,8 @@ OBJ_PAINTERS['moss'] = function (o, sx, sy, time, seed) {
   // 细小的孢蒴柄
   if (o.avail) {
     for (const [dx, dy, len] of [[-8, -5, 7], [-1, -7, 8], [6, -6, 7], [10, -4, 6]]) {
-      line(sx + dx, sy + dy, sx + dx + Math.sin(time * 2 + dx) * 0.8, sy + dy - len, '#7a9a4a', 1.4);
-      ell(sx + dx + Math.sin(time * 2 + dx) * 0.8, sy + dy - len - 1, 1.5, 1.9, '#c9a44a', OUT, 1);
+      line(sx + dx, sy + dy, sx + dx + wsway(Math.sin(time * 2 + dx) * 0.8), sy + dy - len, '#7a9a4a', 1.4);
+      ell(sx + dx + wsway(Math.sin(time * 2 + dx) * 0.8), sy + dy - len - 1, 1.5, 1.9, '#c9a44a', OUT, 1);
     }
   }
 };
@@ -5589,7 +5699,7 @@ function drawPlayerAt(sx, sy, p, time) {
   }
 }
 
-/* ===== js/30-render/scene.js (474 行) ===== */
+/* ===== js/30-render/scene.js (476 行) ===== */
 /* ---------- 主场景渲染 ---------- */
 let camSX = 0, camSY = 0, camSG = null, grainPat = null;
 /* 各物件从脚底锚点向上的绘制高度（同时用于：遮挡主角时半透明、F 标记位置、鼠标悬停命中框） */
@@ -5608,10 +5718,11 @@ function renderGame(G, time, dt) {
   const camX = Math.round(camSX), camY = Math.round(camSY);
   G.camX = camX; G.camY = camY;
 
-  // 风力驱动植物动画时钟：无风时时钟冻结（叶子不再一直晃），有风才摆、风越大摆得越快
+  // 风力驱动植物动画：无风时幅度归零（叶子回正完全静止）；小 / 中 / 大风摆动幅度与频率逐档拉开
   WIND_STATE.level = clamp(G.wind || 0, 0, 3);
   const wTarget = WIND_ANIM_RATE[WIND_STATE.level] || 0;
   WIND_STATE.rate += (wTarget - WIND_STATE.rate) * Math.min(1, (dt || 0.016) * 2.5);
+  WIND_STATE.amp = WIND_ANIM_AMP[WIND_STATE.level] || 0;
   WIND_STATE.animT += (dt || 0) * WIND_STATE.rate;
 
   ctx.fillStyle = '#179ec2'; ctx.fillRect(0, 0, W, H);
@@ -5801,6 +5912,7 @@ function renderGame(G, time, dt) {
     const cover = e.d > p.x + p.y && hgt >= 30 && e.sx + bw > pSx - 14 && e.sx - bw < pSx + 14 && e.sy > pSy - 80 && e.sy - hgt < pSy;
     if (cover) ctx.globalAlpha = 0.38;
     drawObjShape(e.o, e.sx, e.sy, time);
+    if (typeof drawAnimalHpBar === 'function' && WILD_ANIMALS[e.o.t]) drawAnimalHpBar(e.o, e.sx, e.sy);
     if (cover) ctx.globalAlpha = 1;
   }
 
@@ -7702,9 +7814,9 @@ function rollWind(w, day) {
   const r = hash2(day, 517, (G && G.seedInt) || 1);
   if (w === 'storm') return 3;
   if (w === 'rain') return r < 0.62 ? 3 : 2;
-  if (w === 'cloud') return r < 0.5 ? 2 : 1;
-  // 晴天：约 42% 无风，44% 小风，14% 中风（干燥的晴天也可能刮风）
-  return r < 0.42 ? 0 : (r < 0.86 ? 1 : 2);
+  if (w === 'cloud') return r < 0.32 ? 0 : (r < 0.82 ? 1 : 2);
+  // 晴天：约 55% 无风，35% 小风，10% 中风（平时叶子完全静止，起风才会摆）
+  return r < 0.55 ? 0 : (r < 0.90 ? 1 : 2);
 }
 function windName(w) { return WIND_NAMES[clamp(Math.round(w || 0), 0, 3)]; }
 /* 当前风损倍率（暴风雨 / 雨天会额外放大一点） */
@@ -7816,7 +7928,224 @@ function shelterDurText(o) {
 }
 function ruinLootText(o) { return '可回收：' + lootText(o.loot); }
 
-/* ===== js/40-logic/beasts.js (172 行) ===== */
+/* ===== js/40-logic/combat.js (215 行) ===== */
+/* =========================================================
+ * 战斗与属性成长逻辑（v0.21）
+ *   - 属性：五维浮点存储，初始 10，上限 20（初始 2 倍）；trainAttr 统一封顶
+ *   - 武器：当前武器自动选背包里最好的一把，Q 可循环切换
+ *   - 打斗：野猪 / 花斑蛇有生命值，按 F 用当前武器攻击 → 没死会反击
+ *     每次攻击（人物与动物）独立 20% 概率「效果拔群」暴击
+ *   - 成长：锻炼（T）、打斗、奔跑 / 行走、采集 / 钓鱼 / 建造 / 制作都会缓慢提升
+ * ========================================================= */
+
+/* ---------- 属性 ---------- */
+function normalizeAttrs(a) {
+  const out = {};
+  for (const k of ATTR_ORDER) {
+    const def = ATTR_DEFS[k];
+    let v = a && typeof a[k] === 'number' && isFinite(a[k]) ? a[k] : def.base;
+    v = clamp(v, 0, def.cap);
+    out[k] = v;
+  }
+  return out;
+}
+function ensureAttrs() {
+  if (!G) return;
+  G.attrs = normalizeAttrs(G.attrs);
+  ensureWeapon();
+}
+function attrVal(k) {
+  if (!G) return ATTR_DEFS[k] ? ATTR_DEFS[k].base : 10;
+  if (!G.attrs || typeof G.attrs[k] !== 'number') return ATTR_DEFS[k] ? ATTR_DEFS[k].base : 10;
+  return clamp(G.attrs[k], 0, ATTR_DEFS[k].cap);
+}
+function attrCap(k) { return ATTR_DEFS[k].cap; }
+/* 相对初始 10 点的成长点数（0 ~ 10），用于计算各项加成 */
+function attrBonus(k) {
+  const def = ATTR_DEFS[k]; if (!def) return 0;
+  return clamp(attrVal(k) - def.base, 0, def.cap - def.base);
+}
+function attrDamageMul() { return 1 + attrBonus('str') * 0.03; }     // 力量：每点 +3% 伤害（最高 +30%）
+function attrDefenseMul() { return 1 - attrBonus('vit') * 0.02; }    // 体魄：每点 -2% 受伤（最高 -20%）
+function attrAgiSpeed() { return 1 + attrBonus('agi') * 0.02; }      // 敏捷：每点 +2% 出手速度
+function attrWorkSpeed() { return 1 + attrBonus('dex') * 0.02; }     // 巧手：每点 +2% 行动 / 采集 / 制作速度
+function attrStaminaMul() { return 1 - attrBonus('sta') * 0.01; }    // 耐力：每点 -1% 饱食 / 水分消耗
+function attrDodgeChance() { return Math.min(0.30, attrBonus('agi') * 0.01); } // 敏捷：每点 +1% 闪避
+
+/* 增加一项属性：所有成长入口都必须经过这里，因此永远不会突破初始值 2 倍的上限 */
+function trainAttr(k, amt) {
+  if (!G || !(amt > 0) || !ATTR_DEFS[k]) return 0;
+  ensureAttrs();
+  const def = ATTR_DEFS[k];
+  const cur = attrVal(k);
+  if (cur >= def.cap) return 0;
+  const nv = Math.min(def.cap, cur + amt);
+  G.attrs[k] = nv;
+  if (!G.attrMilestone) G.attrMilestone = {};
+  const m0 = G.attrMilestone[k] === undefined ? Math.floor(cur) : G.attrMilestone[k];
+  G.attrMilestone[k] = m0;
+  const m1 = Math.floor(nv + 1e-9);
+  if (m1 > m0) {
+    G.attrMilestone[k] = m1;
+    if (m1 >= def.cap) toast(`💪 ${def.n}磨炼到了上限 ${def.cap}！`, 'good');
+    else toast(`💪 ${def.n}提升到 ${m1}（上限 ${def.cap}）：${def.per}`, 'good');
+  }
+  G.dirtyHud = true;
+  return nv - cur;
+}
+function trainMany(obj) { if (obj) for (const k in obj) trainAttr(k, obj[k]); }
+
+/* 从一次行动完成里获得微量成长（打斗走 playerAttackAnimal，这里跳过动物和锻炼） */
+function trainFromAction(o) {
+  if (!o || !o.t || WILD_ANIMALS[o.t] || o.t === 'exercise') return;
+  const kind = ACTION_TRAIN_KIND[o.t] || 'gather';
+  trainMany(ACTION_TRAIN[kind]);
+}
+/* 跑 / 走带来的耐力与敏捷成长（由 updateGame 每帧按受倍速影响的 gdt 调用） */
+function trainFromMovement(gdt, running, moving) {
+  if (!G || !(gdt > 0) || !moving) return;
+  if (running) { trainAttr('agi', 0.0015 * gdt); trainAttr('sta', 0.0012 * gdt); }
+  else { trainAttr('sta', 0.0004 * gdt); }
+}
+
+/* ---------- 武器 ---------- */
+function ownedWeapons() {
+  const list = [];
+  for (const id of WEAPON_CYCLE) if (id === 'fist' || has(id)) list.push(id);
+  return list;
+}
+function ensureWeapon() {
+  if (!G) return 'fist';
+  if (G.weapon && WEAPONS[G.weapon] && (G.weapon === 'fist' || has(G.weapon))) return G.weapon;
+  const owned = ownedWeapons();
+  G.weapon = owned[owned.length - 1] || 'fist';
+  return G.weapon;
+}
+function currentWeaponId() { return ensureWeapon(); }
+function currentWeapon() { return WEAPONS[ensureWeapon()] || WEAPONS.fist; }
+function cycleWeapon() {
+  if (!G || G.over) return;
+  ensureAttrs();
+  const owned = ownedWeapons();
+  if (owned.length <= 1) { toast('你手里没有别的武器——先做一把石斧 / 竹矛，或带上小刀，再按 Q 切换。'); return; }
+  let i = owned.indexOf(G.weapon); if (i < 0) i = 0;
+  G.weapon = owned[(i + 1) % owned.length];
+  const w = WEAPONS[G.weapon];
+  toast(`${w.ic} 换上 ${w.n}（基础伤害 ${w.dmg}，20% 概率效果拔群）`, 'good');
+  G.dirtyHud = true;
+}
+
+/* 人物一次攻击的伤害：str 加成 + ±10% 浮动 + 20% 效果拔群；rolls 仅用于测试时确定性注入 */
+function calcPlayerDamage(wpn, allowCrit, rolls) {
+  wpn = wpn || currentWeapon();
+  const vary = rolls && typeof rolls.vary === 'number' ? rolls.vary : 0.9 + rnd() * 0.2;
+  const crit = allowCrit ? ((rolls && typeof rolls.crit === 'boolean') ? rolls.crit : rnd() < CRIT_CHANCE) : false;
+  const dmg = Math.max(1, Math.round(wpn.dmg * attrDamageMul() * vary * (crit ? wpn.critMul : 1)));
+  return { dmg, crit, weapon: wpn };
+}
+/* 动物一次攻击：先判敏捷闪避，再判 20% 效果拔群，最后按体魄减伤 */
+function calcAnimalAttack(baseDmg, critMul, rolls, extra) {
+  const dodgeCh = Math.min(0.30, attrDodgeChance() + ((extra && extra.dodgeAdd) || 0));
+  const dodgeRoll = rolls && typeof rolls.dodge === 'number' ? rolls.dodge : rnd();
+  if (dodgeRoll < dodgeCh) return { dodged: true, dmg: 0, crit: false };
+  const crit = (rolls && typeof rolls.crit === 'boolean') ? rolls.crit : rnd() < CRIT_CHANCE;
+  const vary = rolls && typeof rolls.vary === 'number' ? rolls.vary : 0.9 + rnd() * 0.2;
+  const dmg = Math.max(1, Math.round(baseDmg * attrDefenseMul() * vary * (crit ? (critMul || 1.6) : 1)));
+  return { dodged: false, dmg, crit };
+}
+
+/* ---------- 野生动物生命值 / 战斗 ---------- */
+function ensureAnimalState(o) {
+  if (!o) return null;
+  const def = WILD_ANIMALS[o.t];
+  if (!def) return null;
+  if (!(o.maxHp > 0)) o.maxHp = def.maxHp;
+  if (!(o.hp > 0)) o.hp = o.maxHp;
+  if (o.hp > o.maxHp) o.hp = o.maxHp;
+  return o;
+}
+function animalSubLabel(o) {
+  const def = WILD_ANIMALS[o.t]; if (!def) return '';
+  ensureAnimalState(o);
+  const wpn = currentWeapon();
+  const dmg = Math.round(wpn.dmg * attrDamageMul());
+  return `${def.emoji} 生命 ${Math.ceil(o.hp)}/${o.maxHp} · 你的武器：${wpn.ic} ${wpn.n}（伤害约 ${dmg}，20% 效果拔群）`;
+}
+function drawAnimalHpBar(o, sx, sy) {
+  const def = WILD_ANIMALS[o.t]; if (!def) return;
+  ensureAnimalState(o);
+  if (o.hp >= o.maxHp) return; // 满血不画，受伤后才显示血条
+  const w = Math.max(30, Math.min(54, o.maxHp * 0.6)), h = 4.5;
+  const x = sx - w / 2, y = sy - (OBJ_HOFF[o.t] || 40) - 9;
+  ctx.fillStyle = 'rgba(12,16,24,.8)'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  const pct = clamp(o.hp / o.maxHp, 0, 1);
+  ctx.fillStyle = pct > 0.5 ? '#7fb069' : pct > 0.25 ? '#e9a84c' : '#d9534f';
+  ctx.fillRect(x, y, w * pct, h);
+}
+
+/* 结算一次「玩家打动物」：命中 → 动物没死则反击；任一方血尽即结束 */
+function playerAttackAnimal(o, rolls) {
+  const p = G.player, def = WILD_ANIMALS[o.t];
+  if (!def || G.over) return;
+  ensureAttrs();
+  ensureAnimalState(o);
+  const wpn = currentWeapon();
+  const hit = calcPlayerDamage(wpn, true, rolls && rolls.hit);
+  o.hp = Math.max(0, o.hp - hit.dmg);
+  trainMany(def.onHit);
+  const left = Math.max(0, Math.ceil(o.hp));
+  const critTxt = hit.crit ? '💥 效果拔群！' : '';
+  toast(`${critTxt}你用${wpn.n}击中${def.n}，造成 ${hit.dmg} 点伤害（剩余生命 ${left}/${o.maxHp}）。`, hit.crit ? 'good' : '');
+  if (o.hp <= 0) { animalVictory(o, def, wpn); return; }
+
+  const c = calcAnimalAttack(def.dmg, def.critMul, rolls && rolls.counter);
+  if (c.dodged) {
+    trainMany(def.onDodge);
+    toast(`你侧身一闪，躲开了${def.n}的反扑！`, 'good');
+    return;
+  }
+  p.hp = clamp(p.hp - c.dmg, 0, 100);
+  p.hurtBy = 'beast';
+  trainMany(def.onHurt);
+  const cTxt = c.crit ? '💥 效果拔群！' : '';
+  toast(`${cTxt}${def.n}的反扑击中了你（生命 -${c.dmg}，还剩 ${Math.ceil(p.hp)}）。`, 'warn');
+  if (def.poison && p.hp > 0) {
+    const poisoned = (rolls && rolls.counter && typeof rolls.counter.poison === 'boolean') ? rolls.counter.poison : rnd() < 0.45;
+    if (poisoned) { p.poison = true; toast('伤口一阵发麻——蛇毒在身体里蔓延，嚼清热草能解！', 'warn'); }
+  }
+  if (p.hp <= 0) { p.hp = 0; ending('beast'); }
+}
+function animalVictory(o, def, wpn) {
+  trainMany(def.onWin);
+  if (o.t === 'boar') {
+    const n = 2 + (rnd() < 0.35 ? 1 : 0);
+    give('boar_raw', n);
+    toast(`你用${wpn.n}击倒了野猪！得到 ${n} 份野猪肉，力量和体魄都长进了一截。`, 'good');
+  } else {
+    const got = rnd() < (has('spear') ? 0.9 : 0.85) ? 2 : 1;
+    give('snake_raw', got);
+    toast(`你打死了花斑蛇，剥下 ${got} 份蛇肉；身手又灵活了一点。`, 'good');
+  }
+  const x = o.x, y = o.y, t = o.t;
+  scheduleRespawn(o);
+  G.flags.lastHunt = { t, x, y, gm: G.gm };
+}
+
+/* ---------- 锻炼（T 键） ---------- */
+function doExercise() {
+  if (!G || G.over) return;
+  const p = G.player;
+  if (p.action) { toast('先把手里的事做完。'); return; }
+  if (p.hunger < 22 || p.thirst < 22) {
+    toast(`${p.hunger < 22 ? '饿' : '渴'}得没力气，先吃点东西 / 喝水再来锻炼。`, 'warn');
+    return;
+  }
+  const dur = 1.35;
+  const o = { t: 'exercise', fake: true };
+  p.action = { o, label: '锻炼', start: G.gm, dur: dur * gameMinPerSec(G), end: G.gm + dur * gameMinPerSec(G) };
+}
+
+/* ===== js/40-logic/beasts.js (183 行) ===== */
 /* =========================================================
  * 夜间野兽袭击逻辑（v0.20）
  *   - 概率状态存在 G.beast：{ prob, timer, nightId, attacks, misses, last }
@@ -7881,22 +8210,33 @@ function beastsSummary(list) {
   return Object.keys(cnt).map(k => `${BEASTS[k].n}×${cnt[k]}`).join('、');
 }
 
-/* 野兽咬人（醒着被袭 / 撞塌庇护所后被咬）：有竹矛能挡掉大半伤害 */
+/* 野兽咬人（醒着被袭 / 撞塌庇护所后被咬）：
+ *   v0.21 起同样走战斗结算——20% 效果拔群暴击、敏捷可闪避、体魄减伤；
+ *   有竹矛横起来还能挡掉近半伤害；每次挨咬 / 闪避都会让体魄或敏捷微涨。 */
 function beastBitePlayer(key, opts) {
   const beast = BEASTS[key] || BEASTS.wolf;
   const p = G.player;
-  let dmg = beast.dmg;
+  ensureAttrs();
+  const lead = opts && opts.wake
+    ? `你被撞门声惊醒——${beast.emoji} ${beast.n}${beast.verb}过来！`
+    : `${beast.emoji} ${beast.n}从黑暗里扑出来，${beast.verb}你！`;
+  const c = calcAnimalAttack(beast.dmg, 1.6, opts && opts.attackRoll);
+  if (c.dodged) {
+    trainAttr('agi', 0.05);
+    toast(`${lead}你猛地侧身一闪，${beast.n}扑了个空！`, 'good');
+    return { dead: false, dmg: 0, dodged: true };
+  }
+  let dmg = c.dmg;
   let how;
   if (has('spear')) { dmg = Math.max(1, Math.ceil(dmg * 0.45)); how = '你横起竹矛顶住它，被撕开一道口子'; }
   else how = '你手里没有长兵器，只能硬挨这一下';
   p.hp = clamp(p.hp - dmg, 0, 100);
   p.san = clamp(p.san - (beast.san || 6), 0, 100);
   p.hurtBy = 'beast';
+  trainAttr('vit', 0.05);
   showBeastFx(key);
-  const lead = opts && opts.wake
-    ? `你被撞门声惊醒——${beast.emoji} ${beast.n}${beast.verb}过来！`
-    : `${beast.emoji} ${beast.n}从黑暗里扑出来，${beast.verb}你！`;
-  toast(`${lead}${how}（生命 -${Math.round(dmg)}，精神 -${beast.san || 6}）`, 'warn');
+  const critTxt = c.crit ? '💥 效果拔群！' : '';
+  toast(`${lead}${critTxt}${how}（生命 -${Math.round(dmg)}，精神 -${beast.san || 6}）`, 'warn');
   if (p.hp <= 0) { ending('beast'); return { dead: true, dmg }; }
   return { dead: false, dmg };
 }
@@ -8065,7 +8405,7 @@ function settleTraps() {
   if (got > 0) toast('潮水退下去，竹鱼笼里有动静了——去收笼！', 'good');
 }
 
-/* ===== js/40-logic/targeting.js (103 行) ===== */
+/* ===== js/40-logic/targeting.js (109 行) ===== */
 /* ---------- 距离 / 邻近判定 ---------- */
 function nearLitFire(x, y, r) {
   for (const o of G.objs) {
@@ -8144,13 +8484,19 @@ function actionInfo(o) {
   if (o.t === 'trap') { label = o.catch ? '收笼（有货）' : '看看鱼笼'; dur = o.catch ? 0.6 : 0.4; }
   if (o.t === 'snare') { label = o.catch ? '收获猎物' : '查看套索'; dur = o.catch ? 0.6 : 0.4; }
   if (o.t === 'fish' && has('spear')) dur *= 0.7;
-  if (o.t === 'snake') { label = has('spear') ? '竹矛打蛇' : '试着打蛇'; dur = has('spear') ? 0.9 : 1.2; }
-  if (o.t === 'boar') { label = has('spear') ? '竹矛猎野猪' : '看看野猪'; dur = has('spear') ? 1.4 : 0.4; }
   if (['banyan', 'ironwood', 'teak', 'fir'].includes(o.t)) { if (has('knife')) dur *= 0.6; }
   if (o.t === 'turtlenest' && !o.avail) { label = '看看蛋窝'; dur = 0.4; }
   if (o.t === 'turtle' && !o.avail) { label = '看看海龟'; dur = 0.4; }
   if (o.t === 'birdcolony' && !o.avail) { label = '看看海鸟'; dur = 0.4; }
   if (has('knife') && ['tree', 'palm', 'rock', 'grass', 'bush', 'vine', 'wreck', 'fern', 'pandanus', 'seagrape', 'saltgrass', 'fanpalm', 'willow', 'birch', 'betel', 'moss', 'lichen'].includes(o.t)) dur *= 0.55;
+  /* 可战斗动物：按当前武器决定文案与出手速度（敏捷加快出手，巧手不再重复加速） */
+  if (WILD_ANIMALS[o.t]) {
+    const ad = WILD_ANIMALS[o.t], wpn = currentWeapon();
+    ensureAnimalState(o);
+    return { label: `攻击${ad.n}（${wpn.n}）`, dur: wpn.dur / attrAgiSpeed() };
+  }
+  /* 巧手：所有采集 / 制作 / 行动都略快一些 */
+  dur /= attrWorkSpeed();
   return { label, dur };
 }
 
@@ -8169,11 +8515,18 @@ function tryInteract() {
   G.player.action.end = G.gm + G.player.action.dur;
 }
 
-/* ===== js/40-logic/actions.js (492 行) ===== */
+/* ===== js/40-logic/actions.js (470 行) ===== */
 function finishAction(a) {
   const o = a.o, p = G.player;
   const S = G.seedInt;
   switch (o.t) {
+    case 'exercise': {
+      p.hunger = clamp(p.hunger - 1.8, 0, 100);
+      p.thirst = clamp(p.thirst - 1.8, 0, 100);
+      trainMany({ str: 0.035, vit: 0.03, sta: 0.025, agi: 0.012 });
+      toast('你做了几组俯卧撑、深蹲和挥拳——力量、体魄和耐力都在慢慢长进。', 'good');
+      break;
+    }
     case 'palm': {
       if (o.avail) {
         const n = ri(1, 2); give('coconut', n);
@@ -8588,40 +8941,10 @@ function finishAction(a) {
       break;
     }
 
-    /* ===================== 生态扩展：野生动物 ===================== */
-    case 'snake': {
-      const spear = has('spear');
-      if (spear) {
-        if (rnd() < 0.85) { give('snake_raw', 1); toast('竹矛眼疾手快，一杆叉住蛇头——今晚有蛇肉吃了。', 'good'); scheduleRespawn(o); }
-        else {
-          p.hp = clamp(p.hp - 5, 0, 100); p.poison = true; p.hurtBy = p.hp <= 0 ? 'poison' : p.hurtBy;
-          toast('竹矛擦了个空，花斑蛇反口咬中你的小腿！伤口发麻……赶紧嚼清热草解毒！', 'warn');
-        }
-      } else {
-        const r = rnd();
-        if (r < 0.40) { give('snake_raw', 1); toast('你抄起石头砸晕了蛇，小心剥下一条蛇肉。', 'good'); scheduleRespawn(o); }
-        else if (r < 0.78) {
-          p.hp = clamp(p.hp - 7, 0, 100); p.poison = true; p.hurtBy = p.hp <= 0 ? 'poison' : p.hurtBy;
-          toast('徒手打蛇太冒险——手背被花斑蛇咬了一口，伤口发麻！赶紧嚼清热草解毒！', 'warn');
-        } else toast('花斑蛇刺溜一声钻进草丛不见了。', 'warn');
-      }
-      break;
-    }
+    /* ===================== 生态扩展：野生动物（多回合打斗，见 40-logic/combat.js） ===================== */
+    case 'snake':
     case 'boar': {
-      if (!has('spear')) {
-        if (rnd() < 0.5) {
-          p.hp = clamp(p.hp - 8, 0, 100); p.hurtBy = p.hp <= 0 ? 'beast' : p.hurtBy;
-          toast('野猪低下头，獠牙一挑把你顶翻在地！徒手别惹它——削根竹矛再来。', 'warn');
-        } else toast('野猪喷着粗气瞪你一眼，哼哧哼哧拱着泥土走开了。带上竹矛再来吧。');
-        break;
-      }
-      if (rnd() < 0.65) {
-        give('boar_raw', 2); toast('竹矛深深扎进野猪的肩胛——你猎到了一头野猪，扛回两块上好的野猪肉！', 'good');
-        removeObj(o);
-      } else {
-        p.hp = clamp(p.hp - 12, 0, 100); p.hurtBy = p.hp <= 0 ? 'beast' : p.hurtBy;
-        toast('竹矛没扎中要害，野猪发狂撞了过来——你被獠牙划开一道口子！（生命 -12）', 'warn');
-      }
+      playerAttackAnimal(o);
       break;
     }
     case 'lizard': {
@@ -8659,6 +8982,7 @@ function finishAction(a) {
     case 'seaweed': { const n = ri(1, 2); give('seaweed', n); toast(`捡起滑溜溜的石莼海藻，得到 ${n} 份。`, 'good'); G.flags.firstTide = true; removeObj(o); break; }
     case 'sargassum': { const n = ri(1, 2); give('seaweed', n); toast(`从湿沙上捞起 ${n} 份马尾藻，串串气囊像小铃铛。`, 'good'); G.flags.firstTide = true; removeObj(o); break; }
   }
+  trainFromAction(o);
   G.player.action = null;
 }
 
@@ -8848,7 +9172,7 @@ function fmtDur(min) {
   return (d > 0 ? d + ' 天 ' : '') + (h > 0 ? h + ' 小时 ' : '') + m + ' 分';
 }
 
-/* ===== js/40-logic/craft.js (89 行) ===== */
+/* ===== js/40-logic/craft.js (92 行) ===== */
 /* ---------- 制作 ---------- */
 function recipeNeed(r) {
   const need = Object.assign({}, r.need);
@@ -8917,6 +9241,7 @@ function craft(r) {
       toast(wm || (isCrop ? '附近没有能种东西的草地，往草地上站站。' : '周围没有空地可以放置，换个位置试试。'), 'warn'); return;
     }
     for (const k in need) take(k, need[k]);
+    trainMany({ dex: 0.025, str: 0.008 });
     if (r.out === '__campfire') toast('营火搭好了，靠近按 F 把它点着。', 'good');
     else if (isCrop) {
       toast('种下去了。过几个小时回来看，成熟了按 F 收获。', 'good');
@@ -8935,7 +9260,9 @@ function craft(r) {
   }
   for (const k in need) take(k, need[k]);
   give(r.out, 1);
-  toast(`做好了：${ITEMS[r.out].n}`, 'good');
+  trainMany({ dex: 0.03, str: 0.01 });
+  if (WEAPONS[r.out]) { G.weapon = r.out; ensureWeapon(); }
+  toast(`做好了：${ITEMS[r.out].n}${WEAPONS[r.out] ? '（已自动装备，按 Q 可切换武器）' : ''}`, 'good');
 }
 
 /* ===== js/40-logic/weather.js (42 行) ===== */
@@ -8981,7 +9308,7 @@ function onNewDay() {
   }
 }
 
-/* ===== js/40-logic/update.js (227 行) ===== */
+/* ===== js/40-logic/update.js (233 行) ===== */
 /* ---------- 主更新 ---------- */
 let targetTimer = 0;
 function updateGame(dt) {
@@ -9052,6 +9379,10 @@ function updateGame(dt) {
   /* 动作完成 */
   if (p.action && G.gm >= p.action.end) finishAction(p.action);
   if (G.over) return; // 睡觉时被野兽咬死 / 结局已触发
+  ensureAttrs();
+
+  /* 属性成长：奔跑练敏捷 / 耐力，走路也缓慢练耐力（受倍速影响） */
+  if (p.moving && spd > 0.04) trainFromMovement(gdt, p.running, true);
 
   /* 目标选择（限频） */
   targetTimer -= dt;
@@ -9105,8 +9436,10 @@ function updateGame(dt) {
   const hour = hourOf(G);
   const sickF = p.sick ? 1.3 : 1;
 
-  p.hunger = clamp(p.hunger - (p.running ? 0.086 : p.moving ? 0.050 : 0.032) * dg * sickF, 0, 100);
-  p.thirst = clamp(p.thirst - (p.running ? 0.098 : p.moving ? 0.062 : 0.042) * dg * sickF * (hour >= 11 && hour < 16 ? 1.2 : 1), 0, 100);
+  /* 耐力属性：每点减少 1% 饱食 / 水分消耗（最高 -10%） */
+  const staMul = attrStaminaMul();
+  p.hunger = clamp(p.hunger - (p.running ? 0.086 : p.moving ? 0.050 : 0.032) * dg * sickF * staMul, 0, 100);
+  p.thirst = clamp(p.thirst - (p.running ? 0.098 : p.moving ? 0.062 : 0.042) * dg * sickF * staMul * (hour >= 11 && hour < 16 ? 1.2 : 1), 0, 100);
 
   // 潮湿
   let wetRate = 0;
@@ -9544,7 +9877,7 @@ function showEnding(info) {
   refreshMenu();
 }
 
-/* ===== js/50-ui/hud.js (157 行) ===== */
+/* ===== js/50-ui/hud.js (164 行) ===== */
 /* 游戏内 HUD：状态条 / 环境信息 / 物品栏 / 提示 / 刻日 */
 /* =========================================================
  * HUD
@@ -9666,6 +9999,12 @@ function updateHUD(force) {
   } else cr.textContent = '永不救援 · 靠自己活下去';
   const ctide = $('cTide');
   if (ctide) ctide.textContent = `潮汐：${typeof tideName === 'function' ? tideName() : '—'}${G.tideExposed ? '（可赶海）' : ''}`;
+  const cwp = $('cWeapon');
+  if (cwp) {
+    ensureAttrs();
+    const w = currentWeapon();
+    cwp.textContent = `武器：${w.ic} ${w.n}（伤害约 ${Math.round(w.dmg * attrDamageMul())} · 20% 效果拔群）`;
+  }
   cw.textContent = `${wxName[wx]} · ${windName(G.wind || 0)} · 体感${Math.round(26 + 6 * Math.cos((hour - 14) / 24 * 6.2832) - ((hour >= 19 || hour < 6) ? 5 : 0) - (wx === 'rain' ? 6 : wx === 'storm' ? 8 : 0))}°C`;
 
   // 提示
@@ -9675,11 +10014,12 @@ function updateHUD(force) {
     const extra = ((G.target.t === 'campfire' || G.target.t === 'stove') && !G.target.lit && !(G.lighterFuel > 0) && !has('torch')) ? '（需火源：镁棒+引火物 / 燧石+干草 / 木材+树枝）' : '';
     const dem = (SHELTERS[G.target.t] && G.target.t !== 'cavehome') ? ' · <b>X</b> 拆除回收部分材料' : '';
     const nightBeast = (SHELTERS[G.target.t] && typeof isBeastNightNow === 'function' && isBeastNightNow() && !shelterHasFire(G.target)) ? ' · 屋里没火，睡觉得防野兽撞门' : '';
-    hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}${nightBeast}`;
+    const atkTip = WILD_ANIMALS[G.target.t] ? ' · <b>Q</b> 换武器' : '';
+    hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}${nightBeast}${atkTip}`;
   } else if (p.action) {
     hint.innerHTML = `正在 ${p.action.label}……`;
   } else {
-    hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动 · <b>C</b> 制作${G.cognition === 'exact' ? '' : ' · <b>R</b> 刻日'}`;
+    hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动 · <b>C</b> 制作 · <b>V</b> 属性 · <b>T</b> 锻炼 · <b>Q</b> 换武器${G.cognition === 'exact' ? '' : ' · <b>R</b> 刻日'}`;
   }
 
   // 快捷栏
@@ -9702,7 +10042,7 @@ function doTally() {
   toast(`你在木签上郑重划下一道刻痕：已刻 ${G.tally} 天。`, 'good');
 }
 
-/* ===== js/50-ui/hover.js (121 行) ===== */
+/* ===== js/50-ui/hover.js (123 行) ===== */
 /* =========================================================
  * 悬停提示：鼠标指向场景物件 / 物品栏格子时，即时浮出名称
  *   - 场景物件：按绘制高度做椭圆命中，优先小物件（燧石 / 贝壳不会被身后的大树抢走）
@@ -9732,6 +10072,7 @@ function objSubLabel(o) {
     if (o.lit) return o.dying ? '火快灭了，得添柴' : '燃烧中';
     return (G.lighterFuel > 0 || has('torch')) ? '未点燃 · 可以生火' : '已熄灭 · 缺火源';
   }
+  if (WILD_ANIMALS[o.t]) return animalSubLabel(o);
   if (o.t === 'palm') return (!o.avail && o.regrow > G.gm) ? `约 ${fmtDur(o.regrow - G.gm)}后重新结果` : (o.avail ? '树上有椰子' : '');
   if (o.t === 'fish') return o.regrow > G.gm ? `鱼群受惊散开了 · 约 ${fmtDur(o.regrow - G.gm)}后聚群` : '';
   if (o.t === 'crop_potato' || o.t === 'crop_chili' || o.t === 'crop_garlic') return G.gm >= (o.growAt || 0) ? '已成熟，可以收获' : '还在生长';
@@ -9806,9 +10147,10 @@ function updateHoverTip() {
       const sub = objSubLabel(obj);
       const isT = G.target === obj && !G.player.action;
       const canDem = isT && !!SHELTERS[obj.t] && obj.t !== 'cavehome';
-      key = 'o:' + obj.id + ':' + sub + ':' + (isT ? actionInfo(obj).label : '') + ':' + (canDem ? 'x' : '');
+      const canAtk = isT && !!WILD_ANIMALS[obj.t];
+      key = 'o:' + obj.id + ':' + sub + ':' + (isT ? actionInfo(obj).label : '') + ':' + (canDem ? 'x' : '') + ':' + (obj.hp !== undefined ? Math.ceil(obj.hp) : '');
       html = `<div class="tipName">${def.n}</div>` + (sub ? `<div class="tipSub">${sub}</div>` : '') +
-        (isT ? `<div class="tipKey"><b>F</b>${actionInfo(obj).label}</div>` : '') +
+        (isT ? `<div class="tipKey"><b>F</b>${actionInfo(obj).label}${canAtk ? ' · <b>Q</b>切换武器' : ''}</div>` : '') +
         (canDem ? `<div class="tipKey"><b>X</b>拆除庇护所 · 返还部分材料</div>` : '');
     }
   }
@@ -9825,16 +10167,26 @@ function updateHoverTip() {
 
 initHover();
 
-/* ===== js/50-ui/craft-panel.js (33 行) ===== */
+/* ===== js/50-ui/craft-panel.js (43 行) ===== */
 /* ---------- 制作面板 ---------- */
 function toggleCraft() {
   if (!G || G.over) return;
   const panel = $('craftPanel');
-  const open = panel.classList.toggle('hidden');
-  if (!open) { renderCraft(); G.paused = true; }
-  else G.paused = false;
+  const willOpen = panel.classList.contains('hidden');
+  if (willOpen) {
+    // 制作与属性面板互斥，避免两个面板同时抢暂停状态
+    const ap = $('attrPanel'); if (ap) ap.classList.add('hidden');
+    panel.classList.remove('hidden'); renderCraft(); G.paused = true;
+  } else {
+    panel.classList.add('hidden');
+    const ap = $('attrPanel'); if (!ap || ap.classList.contains('hidden')) G.paused = false;
+  }
 }
-function closeCraft() { if (G) G.paused = false; $('craftPanel').classList.add('hidden'); }
+function closeCraft() {
+  const ap = $('attrPanel');
+  if (G && (!ap || ap.classList.contains('hidden'))) G.paused = false;
+  $('craftPanel').classList.add('hidden');
+}
 function renderCraft() {
   if (!G) return;
   const box = $('craftList'); box.innerHTML = '';
@@ -9857,6 +10209,56 @@ function renderCraft() {
     d.appendChild(b);
     box.appendChild(d);
   }
+}
+
+/* ===== js/50-ui/attr-panel.js (48 行) ===== */
+/* =========================================================
+ * 角色与属性面板（V）
+ *   - 显示五维属性当前值 / 上限 20（初始 10 的 2 倍）及各自效果
+ *   - 列出所有武器（徒手 + 背包中持有的），点击或按 Q 切换当前武器
+ * ========================================================= */
+function toggleAttr() {
+  if (!G || G.over) return;
+  const panel = $('attrPanel'); if (!panel) return;
+  const willOpen = panel.classList.contains('hidden');
+  if (willOpen) {
+    // 与制作面板互斥，避免抢暂停状态
+    const cp = $('craftPanel'); if (cp) cp.classList.add('hidden');
+    panel.classList.remove('hidden'); renderAttr(); G.paused = true;
+  } else {
+    panel.classList.add('hidden');
+    const cp = $('craftPanel'); if (!cp || cp.classList.contains('hidden')) G.paused = false;
+  }
+}
+function closeAttr() {
+  const cp = $('craftPanel');
+  if (G && (!cp || cp.classList.contains('hidden'))) G.paused = false;
+  const ap = $('attrPanel'); if (ap) ap.classList.add('hidden');
+}
+function renderAttr() {
+  if (!G) return;
+  const box = $('attrList'); if (!box) return;
+  ensureAttrs();
+  const wpn = currentWeapon();
+  const dmgNow = Math.round(wpn.dmg * attrDamageMul());
+  let html = `<div class="attrWpnHead">当前武器：<b>${wpn.ic} ${wpn.n}</b> · 伤害约 ${dmgNow} · 出手 ${(wpn.dur / attrAgiSpeed()).toFixed(2)}s · 每次攻击 20% 概率「效果拔群」（×${wpn.critMul}）</div><div class="attrWpns">`;
+  for (const id of WEAPON_CYCLE) {
+    const w = WEAPONS[id], have = id === 'fist' || has(id);
+    html += `<button class="attrWpnBtn${G.weapon === id ? ' on' : ''}" data-wpn="${id}" ${have ? '' : 'disabled'}>${w.ic} ${w.n}<small>伤害 ${w.dmg}${have ? '' : ' · 未持有'}</small></button>`;
+  }
+  html += `</div><div class="attrTip">按 <b>Q</b> 快速切换武器 · 按 <b>T</b> 锻炼（消耗少量饱食 / 水分）· 攻击动物时按 <b>F</b> 出手，每次攻击 20% 触发「效果拔群」。奔跑、打斗、采集、钓鱼、建造、制作都会让属性缓慢成长；所有属性上限为初始值 10 的 2 倍。</div>`;
+  for (const k of ATTR_ORDER) {
+    const def = ATTR_DEFS[k], val = attrVal(k), cap = attrCap(k);
+    const pct = Math.max(0, Math.min(100, (val - def.base) / (cap - def.base) * 100));
+    html += `<div class="attrRow"><div class="attrName">${def.ic} ${def.n}</div><div class="attrBar"><i style="width:${pct.toFixed(1)}%;background:${def.color}"></i></div><div class="attrVal">${val.toFixed(1)} / ${cap}</div><div class="attrDesc">${def.per}</div></div>`;
+  }
+  box.innerHTML = html;
+  box.querySelectorAll('.attrWpnBtn').forEach(btn => {
+    btn.onclick = () => {
+      if (btn.disabled || !G || G.over) return;
+      G.weapon = btn.dataset.wpn; ensureWeapon(); renderAttr(); updateHUD(true);
+    };
+  });
 }
 
 /* ===== js/50-ui/cg.js (52 行) ===== */
@@ -9931,7 +10333,7 @@ function startGame(cfg) {
   saveGame();
 }
 
-/* ===== js/50-ui/input.js (32 行) ===== */
+/* ===== js/50-ui/input.js (39 行) ===== */
 /* =========================================================
  * 输入
  * ========================================================= */
@@ -9945,9 +10347,16 @@ window.addEventListener('keydown', e => {
   if (k === 'f') tryInteract();
   else if (k === 'x') tryDemolish();
   else if (k === 'c') toggleCraft();
+  else if (k === 'v') toggleAttr();
+  else if (k === 't') doExercise();
+  else if (k === 'q') cycleWeapon();
   else if (k === 'm') G.showMap = !G.showMap;
   else if (k === 'r') doTally();
-  else if (k === 'escape') { if (!$('craftPanel').classList.contains('hidden')) toggleCraft(); else G.showMap = false; }
+  else if (k === 'escape') {
+    if (!$('craftPanel').classList.contains('hidden')) toggleCraft();
+    else if ($('attrPanel') && !$('attrPanel').classList.contains('hidden')) toggleAttr();
+    else G.showMap = false;
+  }
   else if (k === ' ') { G.speed = G.speed === 0 ? 1 : 0; syncSpeedBtns(); }
   else if (/^[0-9]$/.test(k)) {
     const n = k === '0' ? 9 : (+k - 1);
@@ -9964,7 +10373,7 @@ function syncSpeedBtns() {
   document.querySelectorAll('#speedBtns button').forEach(b => b.classList.toggle('on', +b.dataset.sp === G.speed));
 }
 
-/* ===== js/50-ui/bindings.js (42 行) ===== */
+/* ===== js/50-ui/bindings.js (45 行) ===== */
 /* =========================================================
  * 事件绑定
  * ========================================================= */
@@ -9995,6 +10404,9 @@ $('btnGo').onclick = () => {
 $('cgSkip').onclick = () => { if (curScreen === 'cg') startGame(cg.pending); };
 $('btnCloseCraft').onclick = () => toggleCraft();
 $('hbCraft').onclick = () => toggleCraft();
+$('hbAttr').onclick = () => toggleAttr();
+$('hbTrain').onclick = () => doExercise();
+$('btnCloseAttr').onclick = () => toggleAttr();
 $('hbMap').onclick = () => { if (G) G.showMap = !G.showMap; };
 $('hbTally').onclick = () => doTally();
 $('hbSave').onclick = () => { if (G && !G.over) { saveGame(); toast('已存档。', 'good'); } };

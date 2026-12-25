@@ -2,11 +2,21 @@
 function toggleCraft() {
   if (!G || G.over) return;
   const panel = $('craftPanel');
-  const open = panel.classList.toggle('hidden');
-  if (!open) { renderCraft(); G.paused = true; }
-  else G.paused = false;
+  const willOpen = panel.classList.contains('hidden');
+  if (willOpen) {
+    // 制作与属性面板互斥，避免两个面板同时抢暂停状态
+    const ap = $('attrPanel'); if (ap) ap.classList.add('hidden');
+    panel.classList.remove('hidden'); renderCraft(); G.paused = true;
+  } else {
+    panel.classList.add('hidden');
+    const ap = $('attrPanel'); if (!ap || ap.classList.contains('hidden')) G.paused = false;
+  }
 }
-function closeCraft() { if (G) G.paused = false; $('craftPanel').classList.add('hidden'); }
+function closeCraft() {
+  const ap = $('attrPanel');
+  if (G && (!ap || ap.classList.contains('hidden'))) G.paused = false;
+  $('craftPanel').classList.add('hidden');
+}
 function renderCraft() {
   if (!G) return;
   const box = $('craftList'); box.innerHTML = '';

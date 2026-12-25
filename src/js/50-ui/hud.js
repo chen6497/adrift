@@ -119,6 +119,12 @@ function updateHUD(force) {
   } else cr.textContent = '永不救援 · 靠自己活下去';
   const ctide = $('cTide');
   if (ctide) ctide.textContent = `潮汐：${typeof tideName === 'function' ? tideName() : '—'}${G.tideExposed ? '（可赶海）' : ''}`;
+  const cwp = $('cWeapon');
+  if (cwp) {
+    ensureAttrs();
+    const w = currentWeapon();
+    cwp.textContent = `武器：${w.ic} ${w.n}（伤害约 ${Math.round(w.dmg * attrDamageMul())} · 20% 效果拔群）`;
+  }
   cw.textContent = `${wxName[wx]} · ${windName(G.wind || 0)} · 体感${Math.round(26 + 6 * Math.cos((hour - 14) / 24 * 6.2832) - ((hour >= 19 || hour < 6) ? 5 : 0) - (wx === 'rain' ? 6 : wx === 'storm' ? 8 : 0))}°C`;
 
   // 提示
@@ -128,11 +134,12 @@ function updateHUD(force) {
     const extra = ((G.target.t === 'campfire' || G.target.t === 'stove') && !G.target.lit && !(G.lighterFuel > 0) && !has('torch')) ? '（需火源：镁棒+引火物 / 燧石+干草 / 木材+树枝）' : '';
     const dem = (SHELTERS[G.target.t] && G.target.t !== 'cavehome') ? ' · <b>X</b> 拆除回收部分材料' : '';
     const nightBeast = (SHELTERS[G.target.t] && typeof isBeastNightNow === 'function' && isBeastNightNow() && !shelterHasFire(G.target)) ? ' · 屋里没火，睡觉得防野兽撞门' : '';
-    hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}${nightBeast}`;
+    const atkTip = WILD_ANIMALS[G.target.t] ? ' · <b>Q</b> 换武器' : '';
+    hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}${nightBeast}${atkTip}`;
   } else if (p.action) {
     hint.innerHTML = `正在 ${p.action.label}……`;
   } else {
-    hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动 · <b>C</b> 制作${G.cognition === 'exact' ? '' : ' · <b>R</b> 刻日'}`;
+    hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动 · <b>C</b> 制作 · <b>V</b> 属性 · <b>T</b> 锻炼 · <b>Q</b> 换武器${G.cognition === 'exact' ? '' : ' · <b>R</b> 刻日'}`;
   }
 
   // 快捷栏

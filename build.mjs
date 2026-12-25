@@ -58,6 +58,7 @@ const SCRIPTS = [
   'js/10-data/respawn.js',
   'js/10-data/shelters.js',
   'js/10-data/beasts.js',
+  'js/10-data/combat.js',
 
   'js/20-world/meta.js',
   'js/20-world/gen.js',
@@ -84,6 +85,7 @@ const SCRIPTS = [
   'js/40-logic/state.js',
   'js/40-logic/respawn.js',
   'js/40-logic/shelter.js',
+  'js/40-logic/combat.js',
   'js/40-logic/beasts.js',
   'js/40-logic/tide.js',
   'js/40-logic/targeting.js',
@@ -106,6 +108,7 @@ const SCRIPTS = [
   'js/50-ui/hud.js',
   'js/50-ui/hover.js',
   'js/50-ui/craft-panel.js',
+  'js/50-ui/attr-panel.js',
   'js/50-ui/cg.js',
   'js/50-ui/game-start.js',
   'js/50-ui/input.js',

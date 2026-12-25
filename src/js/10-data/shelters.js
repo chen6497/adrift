@@ -44,7 +44,8 @@ const SHELTERS = {
 const WIND_NAMES = ['无风', '小风', '中风', '大风'];
 /* 每一现实「游戏小时」对 resist=1.0 庇护所造成的基础风损（耐久点） */
 const WIND_DMG_PER_HR = [0, 0.35, 1.6, 5.2];
-/* 植物摆动速率：无风完全静止，风越大摆得越快 */
-const WIND_ANIM_RATE = [0, 0.55, 1.0, 1.45];
+/* 植物摆动速率 / 幅度：无风完全静止并回正，小 / 中 / 大风的摆动幅度和快慢逐档拉开 */
+const WIND_ANIM_RATE = [0, 0.62, 1.0, 1.5];
+const WIND_ANIM_AMP = [0, 0.42, 0.88, 1.75];
 /* 每档风力下飘叶 / 风线的数量（纯氛围） */
 const WIND_PARTICLE_CNT = [0, 10, 24, 46];

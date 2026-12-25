@@ -1,7 +1,7 @@
 /* 内陆与高地森林：槟榔树 / 蒲葵 / 榕树 / 铁木 / 柚木 / 冷杉 / 栎树 / 桦树 / 矮柳 / 越橘丛 / 苔藓 / 地衣 */
 
 OBJ_PAINTERS['betel'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 83), sway = Math.sin(time * 1.1 + sd * 6.28) * 2;
+  const sd = hash2(o.x, o.y, 83), sway = wsway(Math.sin(time * 1.1 + sd * 6.28) * 2);
   blobShadow(sx, sy + 3, 22, 8.5);
   // 细长环纹树干（槟榔树标志性的竹节状环痕）
   const tx = sx + 3, ty = sy - 96;
@@ -21,7 +21,7 @@ OBJ_PAINTERS['betel'] = function (o, sx, sy, time, seed) {
   // 羽状叶（比椰子更细密）
   const angs = [-2.85, -2.42, -1.98, -1.57, -1.15, -0.72, -0.28];
   for (let i = 0; i < angs.length; i++) {
-    const a = angs[i] + Math.sin(time * 1.25 + i + sd * 4) * 0.05;
+    const a = angs[i] + wsway(Math.sin(time * 1.25 + i + sd * 4) * 0.05);
     const len = 30 + (i % 3) * 5;
     const ex = cx + Math.cos(a) * len, ey = cy + 4 + Math.sin(a) * len * 0.68 + 10;
     const mx = cx + Math.cos(a) * len * 0.55, my = cy + Math.sin(a) * len * 0.55 - 8;
@@ -43,7 +43,7 @@ OBJ_PAINTERS['betel'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['fanpalm'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 89), sway = Math.sin(time * 1.0 + sd * 6.28) * 2;
+  const sd = hash2(o.x, o.y, 89), sway = wsway(Math.sin(time * 1.0 + sd * 6.28) * 2);
   blobShadow(sx, sy + 3, 25, 9.5);
   // 短粗纤维状树干
   poly([[sx - 8, sy], [sx - 6, sy - 34], [sx + 6, sy - 34], [sx + 8, sy]], '#6d5034', OUT, 2.6);
@@ -82,7 +82,7 @@ OBJ_PAINTERS['fanpalm'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['banyan'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 97), sway = Math.sin(time * 0.9 + sd * 6.28) * 2.2;
+  const sd = hash2(o.x, o.y, 97), sway = wsway(Math.sin(time * 0.9 + sd * 6.28) * 2.2);
   if (!o.avail) {
     // 砍过后的榕树桩 + 新芽
     blobShadow(sx, sy + 3, 30, 11);
@@ -126,7 +126,7 @@ OBJ_PAINTERS['banyan'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['ironwood'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 101), sway = Math.sin(time * 1.0 + sd * 6.28) * 1.8;
+  const sd = hash2(o.x, o.y, 101), sway = wsway(Math.sin(time * 1.0 + sd * 6.28) * 1.8);
   if (!o.avail) {
     blobShadow(sx, sy + 3, 24, 9);
     ell(sx, sy - 3, 16, 8, '#4a3222', OUT, 2.4);
@@ -150,7 +150,7 @@ OBJ_PAINTERS['ironwood'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['teak'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 103), sway = Math.sin(time * 1.0 + sd * 6.28) * 2;
+  const sd = hash2(o.x, o.y, 103), sway = wsway(Math.sin(time * 1.0 + sd * 6.28) * 2);
   if (!o.avail) {
     blobShadow(sx, sy + 3, 24, 9);
     ell(sx, sy - 3, 17, 8.4, '#6b563c', OUT, 2.4);
@@ -186,7 +186,7 @@ OBJ_PAINTERS['teak'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['fir'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 107), sway = Math.sin(time * 0.9 + sd * 6.28) * 1.6;
+  const sd = hash2(o.x, o.y, 107), sway = wsway(Math.sin(time * 0.9 + sd * 6.28) * 1.6);
   if (!o.avail) {
     blobShadow(sx, sy + 3, 22, 8.4);
     ell(sx, sy - 3, 13, 6.6, '#5c4630', OUT, 2.3);
@@ -213,7 +213,7 @@ OBJ_PAINTERS['fir'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['oak'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 109), sway = Math.sin(time * 1.05 + sd * 6.28) * 1.8;
+  const sd = hash2(o.x, o.y, 109), sway = wsway(Math.sin(time * 1.05 + sd * 6.28) * 1.8);
   if (!o.avail) {
     blobShadow(sx, sy + 3, 24, 9);
     ell(sx, sy - 3, 15, 7.4, '#5a3e24', OUT, 2.3);
@@ -247,7 +247,7 @@ OBJ_PAINTERS['oak'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['birch'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 113), sway = Math.sin(time * 1.15 + sd * 6.28) * 2;
+  const sd = hash2(o.x, o.y, 113), sway = wsway(Math.sin(time * 1.15 + sd * 6.28) * 2);
   if (!o.avail) {
     blobShadow(sx, sy + 3, 20, 8);
     ell(sx, sy - 3, 12, 6.2, '#e4ddcc', OUT, 2.3);
@@ -278,7 +278,7 @@ OBJ_PAINTERS['birch'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['willow'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 127), sway = Math.sin(time * 1.3 + sd * 6.28) * 2;
+  const sd = hash2(o.x, o.y, 127), sway = wsway(Math.sin(time * 1.3 + sd * 6.28) * 2);
   blobShadow(sx, sy + 2, 22, 8);
   if (!o.avail) {
     for (const [dx, h] of [[-8, 14], [0, 18], [8, 13]]) { line(sx + dx, sy, sx + dx * 1.2, sy - h, OUT, 5.4); line(sx + dx, sy, sx + dx * 1.2, sy - h, '#8a7648', 2.8); }
@@ -304,7 +304,7 @@ OBJ_PAINTERS['willow'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['bilberry'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 131), sway = Math.sin(time * 1.5 + sd * 6.28) * 1;
+  const sd = hash2(o.x, o.y, 131), sway = wsway(Math.sin(time * 1.5 + sd * 6.28) * 1);
   blobShadow(sx, sy + 2, 17, 6, 0.8);
   // 低矮圆丛：深绿小叶
   for (const [dx, dy, r] of [[-9, -9, 8], [0, -14, 9.4], [9, -9, 8], [-4, -6, 7], [6, -6, 7]]) leafBlob(sx + dx + sway * 0.4, sy + dy, r, '#2e5e3c', 2);
@@ -331,8 +331,8 @@ OBJ_PAINTERS['moss'] = function (o, sx, sy, time, seed) {
   // 细小的孢蒴柄
   if (o.avail) {
     for (const [dx, dy, len] of [[-8, -5, 7], [-1, -7, 8], [6, -6, 7], [10, -4, 6]]) {
-      line(sx + dx, sy + dy, sx + dx + Math.sin(time * 2 + dx) * 0.8, sy + dy - len, '#7a9a4a', 1.4);
-      ell(sx + dx + Math.sin(time * 2 + dx) * 0.8, sy + dy - len - 1, 1.5, 1.9, '#c9a44a', OUT, 1);
+      line(sx + dx, sy + dy, sx + dx + wsway(Math.sin(time * 2 + dx) * 0.8), sy + dy - len, '#7a9a4a', 1.4);
+      ell(sx + dx + wsway(Math.sin(time * 2 + dx) * 0.8), sy + dy - len - 1, 1.5, 1.9, '#c9a44a', OUT, 1);
     }
   }
 };

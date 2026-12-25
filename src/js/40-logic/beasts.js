@@ -62,22 +62,33 @@ function beastsSummary(list) {
   return Object.keys(cnt).map(k => `${BEASTS[k].n}×${cnt[k]}`).join('、');
 }
 
-/* 野兽咬人（醒着被袭 / 撞塌庇护所后被咬）：有竹矛能挡掉大半伤害 */
+/* 野兽咬人（醒着被袭 / 撞塌庇护所后被咬）：
+ *   v0.21 起同样走战斗结算——20% 效果拔群暴击、敏捷可闪避、体魄减伤；
+ *   有竹矛横起来还能挡掉近半伤害；每次挨咬 / 闪避都会让体魄或敏捷微涨。 */
 function beastBitePlayer(key, opts) {
   const beast = BEASTS[key] || BEASTS.wolf;
   const p = G.player;
-  let dmg = beast.dmg;
+  ensureAttrs();
+  const lead = opts && opts.wake
+    ? `你被撞门声惊醒——${beast.emoji} ${beast.n}${beast.verb}过来！`
+    : `${beast.emoji} ${beast.n}从黑暗里扑出来，${beast.verb}你！`;
+  const c = calcAnimalAttack(beast.dmg, 1.6, opts && opts.attackRoll);
+  if (c.dodged) {
+    trainAttr('agi', 0.05);
+    toast(`${lead}你猛地侧身一闪，${beast.n}扑了个空！`, 'good');
+    return { dead: false, dmg: 0, dodged: true };
+  }
+  let dmg = c.dmg;
   let how;
   if (has('spear')) { dmg = Math.max(1, Math.ceil(dmg * 0.45)); how = '你横起竹矛顶住它，被撕开一道口子'; }
   else how = '你手里没有长兵器，只能硬挨这一下';
   p.hp = clamp(p.hp - dmg, 0, 100);
   p.san = clamp(p.san - (beast.san || 6), 0, 100);
   p.hurtBy = 'beast';
+  trainAttr('vit', 0.05);
   showBeastFx(key);
-  const lead = opts && opts.wake
-    ? `你被撞门声惊醒——${beast.emoji} ${beast.n}${beast.verb}过来！`
-    : `${beast.emoji} ${beast.n}从黑暗里扑出来，${beast.verb}你！`;
-  toast(`${lead}${how}（生命 -${Math.round(dmg)}，精神 -${beast.san || 6}）`, 'warn');
+  const critTxt = c.crit ? '💥 效果拔群！' : '';
+  toast(`${lead}${critTxt}${how}（生命 -${Math.round(dmg)}，精神 -${beast.san || 6}）`, 'warn');
   if (p.hp <= 0) { ending('beast'); return { dead: true, dmg }; }
   return { dead: false, dmg };
 }

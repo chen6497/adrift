@@ -28,9 +28,9 @@ function rollWind(w, day) {
   const r = hash2(day, 517, (G && G.seedInt) || 1);
   if (w === 'storm') return 3;
   if (w === 'rain') return r < 0.62 ? 3 : 2;
-  if (w === 'cloud') return r < 0.5 ? 2 : 1;
-  // 晴天：约 42% 无风，44% 小风，14% 中风（干燥的晴天也可能刮风）
-  return r < 0.42 ? 0 : (r < 0.86 ? 1 : 2);
+  if (w === 'cloud') return r < 0.32 ? 0 : (r < 0.82 ? 1 : 2);
+  // 晴天：约 55% 无风，35% 小风，10% 中风（平时叶子完全静止，起风才会摆）
+  return r < 0.55 ? 0 : (r < 0.90 ? 1 : 2);
 }
 function windName(w) { return WIND_NAMES[clamp(Math.round(w || 0), 0, 3)]; }
 /* 当前风损倍率（暴风雨 / 雨天会额外放大一点） */

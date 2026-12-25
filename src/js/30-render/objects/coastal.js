@@ -1,7 +1,7 @@
 /* 海岸带生态：露兜树 / 马鞍藤 / 海滨莎草 / 盐地碱蓬 / 红树林 / 牡蛎礁 / 藤壶礁 / 海龟蛋窝 / 玳瑁海龟 / 海鸟栖息地 */
 
 OBJ_PAINTERS['pandanus'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 61), sway = Math.sin(time * 1.05 + sd * 6.28) * 1.6;
+  const sd = hash2(o.x, o.y, 61), sway = wsway(Math.sin(time * 1.05 + sd * 6.28) * 1.6);
   blobShadow(sx, sy + 3, 27, 10.5);
   // 支柱根：从树干下部呈放射状扎进沙里
   const root = (x1, y1, x2, y2, w) => {
@@ -26,7 +26,7 @@ OBJ_PAINTERS['pandanus'] = function (o, sx, sy, time, seed) {
   // 剑形长叶：从顶端螺旋放射，暗底 + 中绿 + 受光细边（不描边，靠明暗分层）
   const angs = [-2.92, -2.45, -1.95, -1.5, -1.05, -0.55, -0.12, 0.25];
   for (let i = 0; i < angs.length; i++) {
-    const a = angs[i] + Math.sin(time * 1.2 + i + sd * 5) * 0.05;
+    const a = angs[i] + wsway(Math.sin(time * 1.2 + i + sd * 5) * 0.05);
     const len = 36 + (i % 3) * 6;
     const ex = tx + Math.cos(a) * len, ey = ty + Math.sin(a) * len * 0.55 + 12;
     const mx = tx + Math.cos(a) * len * 0.55, my = ty + Math.sin(a) * len * 0.55 - 12;
@@ -57,7 +57,7 @@ OBJ_PAINTERS['pandanus'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['seagrape'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 67), sway = Math.sin(time * 1.4 + sd * 6.28) * 1.2;
+  const sd = hash2(o.x, o.y, 67), sway = wsway(Math.sin(time * 1.4 + sd * 6.28) * 1.2);
   blobShadow(sx, sy + 2, 24, 8.4, 0.85);
   // 匍匐藤茎
   const vine = (pts, w) => {
@@ -100,7 +100,7 @@ OBJ_PAINTERS['seagrape'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['saltgrass'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 71), sway = Math.sin(time * 1.7 + sd * 6.28) * 2;
+  const sd = hash2(o.x, o.y, 71), sway = wsway(Math.sin(time * 1.7 + sd * 6.28) * 2);
   blobShadow(sx, sy + 1, 15, 5.2, 0.7);
   if (o.avail) {
     for (let i = 0; i < 11; i++) {
@@ -126,7 +126,7 @@ OBJ_PAINTERS['saltgrass'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['glasswort'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 73), sway = Math.sin(time * 1.3 + sd * 6.28) * 1;
+  const sd = hash2(o.x, o.y, 73), sway = wsway(Math.sin(time * 1.3 + sd * 6.28) * 1);
   blobShadow(sx, sy + 1, 14, 4.8, 0.7);
   if (o.avail) {
     // 肉质分枝：节节相套的小圆柱，下部青绿、梢头泛红
@@ -150,7 +150,7 @@ OBJ_PAINTERS['glasswort'] = function (o, sx, sy, time, seed) {
 };
 
 OBJ_PAINTERS['mangrove'] = function (o, sx, sy, time, seed) {
-  const sd = hash2(o.x, o.y, 79), sway = Math.sin(time * 0.95 + sd * 6.28) * 1.4;
+  const sd = hash2(o.x, o.y, 79), sway = wsway(Math.sin(time * 0.95 + sd * 6.28) * 1.4);
   // 水面涟漪
   ell(sx, sy + 1, 25, 9.4, 'rgba(90,150,160,.36)');
   ell(sx, sy + 1, 17, 6, 'rgba(140,200,205,.22)');

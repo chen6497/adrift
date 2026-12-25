@@ -2,6 +2,13 @@ function finishAction(a) {
   const o = a.o, p = G.player;
   const S = G.seedInt;
   switch (o.t) {
+    case 'exercise': {
+      p.hunger = clamp(p.hunger - 1.8, 0, 100);
+      p.thirst = clamp(p.thirst - 1.8, 0, 100);
+      trainMany({ str: 0.035, vit: 0.03, sta: 0.025, agi: 0.012 });
+      toast('你做了几组俯卧撑、深蹲和挥拳——力量、体魄和耐力都在慢慢长进。', 'good');
+      break;
+    }
     case 'palm': {
       if (o.avail) {
         const n = ri(1, 2); give('coconut', n);
@@ -416,40 +423,10 @@ function finishAction(a) {
       break;
     }
 
-    /* ===================== 生态扩展：野生动物 ===================== */
-    case 'snake': {
-      const spear = has('spear');
-      if (spear) {
-        if (rnd() < 0.85) { give('snake_raw', 1); toast('竹矛眼疾手快，一杆叉住蛇头——今晚有蛇肉吃了。', 'good'); scheduleRespawn(o); }
-        else {
-          p.hp = clamp(p.hp - 5, 0, 100); p.poison = true; p.hurtBy = p.hp <= 0 ? 'poison' : p.hurtBy;
-          toast('竹矛擦了个空，花斑蛇反口咬中你的小腿！伤口发麻……赶紧嚼清热草解毒！', 'warn');
-        }
-      } else {
-        const r = rnd();
-        if (r < 0.40) { give('snake_raw', 1); toast('你抄起石头砸晕了蛇，小心剥下一条蛇肉。', 'good'); scheduleRespawn(o); }
-        else if (r < 0.78) {
-          p.hp = clamp(p.hp - 7, 0, 100); p.poison = true; p.hurtBy = p.hp <= 0 ? 'poison' : p.hurtBy;
-          toast('徒手打蛇太冒险——手背被花斑蛇咬了一口，伤口发麻！赶紧嚼清热草解毒！', 'warn');
-        } else toast('花斑蛇刺溜一声钻进草丛不见了。', 'warn');
-      }
-      break;
-    }
+    /* ===================== 生态扩展：野生动物（多回合打斗，见 40-logic/combat.js） ===================== */
+    case 'snake':
     case 'boar': {
-      if (!has('spear')) {
-        if (rnd() < 0.5) {
-          p.hp = clamp(p.hp - 8, 0, 100); p.hurtBy = p.hp <= 0 ? 'beast' : p.hurtBy;
-          toast('野猪低下头，獠牙一挑把你顶翻在地！徒手别惹它——削根竹矛再来。', 'warn');
-        } else toast('野猪喷着粗气瞪你一眼，哼哧哼哧拱着泥土走开了。带上竹矛再来吧。');
-        break;
-      }
-      if (rnd() < 0.65) {
-        give('boar_raw', 2); toast('竹矛深深扎进野猪的肩胛——你猎到了一头野猪，扛回两块上好的野猪肉！', 'good');
-        removeObj(o);
-      } else {
-        p.hp = clamp(p.hp - 12, 0, 100); p.hurtBy = p.hp <= 0 ? 'beast' : p.hurtBy;
-        toast('竹矛没扎中要害，野猪发狂撞了过来——你被獠牙划开一道口子！（生命 -12）', 'warn');
-      }
+      playerAttackAnimal(o);
       break;
     }
     case 'lizard': {
@@ -487,5 +464,6 @@ function finishAction(a) {
     case 'seaweed': { const n = ri(1, 2); give('seaweed', n); toast(`捡起滑溜溜的石莼海藻，得到 ${n} 份。`, 'good'); G.flags.firstTide = true; removeObj(o); break; }
     case 'sargassum': { const n = ri(1, 2); give('seaweed', n); toast(`从湿沙上捞起 ${n} 份马尾藻，串串气囊像小铃铛。`, 'good'); G.flags.firstTide = true; removeObj(o); break; }
   }
+  trainFromAction(o);
   G.player.action = null;
 }

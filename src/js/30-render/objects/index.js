@@ -87,7 +87,9 @@ function leafDab(x, y, len, ang, col, litCol, wpc) {
  *   - 无风（wind=0）：animT 冻结 → 叶子的 sin(time…) 常量，完全静止；
  *   - 小/中/大风：animT 以 0.55 / 1.0 / 1.45 倍速前进 → 风越大摆得越快。
  *   - 动物、火焰、水波、晾晒等非植物仍用真实 time，保持各自的常驻动画。 */
-const WIND_STATE = { level: 0, rate: 0, animT: 0 };
+const WIND_STATE = { level: 0, rate: 0, amp: 0, animT: 0 };
+/* 植物摆动幅度缩放：无风时 amp=0，所有植物严格回正不动；小 / 中 / 大风按 WIND_ANIM_AMP 逐档放大 */
+function wsway(v) { return v * (WIND_STATE.amp || 0); }
 const WIND_PLANTS = {
   palm: 1, tree: 1, bush: 1, fern: 1, flower: 1, bamboo: 1, grass: 1, vine: 1, mush: 1,
   pandanus: 1, seagrape: 1, saltgrass: 1, glasswort: 1, mangrove: 1,

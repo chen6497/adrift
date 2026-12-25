@@ -189,6 +189,9 @@ function newGame(cfg) {
     lightning: 0,
     flags: {},
     respawns: [],       // 消失型可再生资源的重生队列（按 G.gm 到点原地重生）
+    attrs: normalizeAttrs(null), // 五维属性：力量/体魄/敏捷/耐力/巧手（初始 10，上限 20）
+    attrMilestone: {},  // 属性成长到整数时的提示记录（随存档保存，避免读档后重复提示）
+    weapon: null,       // 当前武器：null 时自动取背包里最好的一把（fist/torch/knife/pick/axe/spear）
     tally: 0,           // 玩家自己刻下的天数
     tallyDay: 1,        // 上一次刻日对应的真实天
     deathCause: '',

@@ -84,7 +84,7 @@ OBJ_PAINTERS['garlic'] = OBJ_PAINTERS['crop_garlic'] = function (o, sx, sy, time
   }
   if (!o.avail && !isCrop) { for (let i = -1; i <= 1; i++) line(sx + i * 4, sy, sx + i * 5, sy - 5, '#7fa85a', 2.2); return; }
   blobShadow(sx, sy + 2, 16, 6, 0.8);
-  const sway = Math.sin(time * 1.8 + seed) * 1.6;
+  const sway = wsway(Math.sin(time * 1.8 + seed) * 1.6);
   for (let i = -2; i <= 2; i++) {
     const k = i * 2.6;
     ctx.beginPath(); ctx.moveTo(sx + i * 3, sy);
@@ -108,7 +108,7 @@ OBJ_PAINTERS['garlic'] = OBJ_PAINTERS['crop_garlic'] = function (o, sx, sy, time
 
 OBJ_PAINTERS['banana'] = function (o, sx, sy, time, seed) {
   blobShadow(sx, sy + 2, 23, 8.5);
-  const sw2 = Math.sin(time * 1.1 + seed) * 1.6;
+  const sw2 = wsway(Math.sin(time * 1.1 + seed) * 1.6);
   // 假茎
   poly([[sx - 4.6, sy], [sx - 2.8, sy - 26], [sx + 2.8, sy - 26], [sx + 4.6, sy]], '#8da65a', OUT, 2.2);
   poly([[sx + 1.2, sy], [sx + 0.8, sy - 26], [sx + 2.8, sy - 26], [sx + 4.4, sy]], '#6f8a45');
@@ -116,7 +116,7 @@ OBJ_PAINTERS['banana'] = function (o, sx, sy, time, seed) {
   // 大叶
   const la = [-2.85, -2.4, -1.95, -1.57, -1.18, -0.72, -0.28];
   for (let i = 0; i < la.length; i++) {
-    const a = la[i] + Math.sin(time * 1.2 + i + seed) * 0.05;
+    const a = la[i] + wsway(Math.sin(time * 1.2 + i + seed) * 0.05);
     const len = 30 + (i % 2) * 6;
     const tx = sx + sw2 * 0.4, ty = sy - 26;
     const ex = tx + Math.cos(a) * len, ey = ty + Math.sin(a) * len * 0.78 + 10;
@@ -149,7 +149,7 @@ OBJ_PAINTERS['banana'] = function (o, sx, sy, time, seed) {
 OBJ_PAINTERS['papaya'] = function (o, sx, sy, time, seed) {
   blobShadow(sx, sy + 2, 24, 9);
   const sd2 = hash2(o.x, o.y, 27);
-  const sw3 = Math.sin(time * 1.05 + sd2 * 6) * 1.8;
+  const sw3 = wsway(Math.sin(time * 1.05 + sd2 * 6) * 1.8);
   // 树干（灰褐、有叶痕）
   const trunk = (w, col) => {
     ctx.beginPath(); ctx.moveTo(sx, sy - 1); ctx.quadraticCurveTo(sx - 3, sy - 28, sx + 2, sy - 56);
@@ -164,7 +164,7 @@ OBJ_PAINTERS['papaya'] = function (o, sx, sy, time, seed) {
   // 掌状大叶
   const la = [-2.95, -2.42, -1.85, -1.3, -0.75, -0.2];
   for (let i = 0; i < la.length; i++) {
-    const a = la[i] + Math.sin(time * 1.15 + i * 1.3 + seed) * 0.06;
+    const a = la[i] + wsway(Math.sin(time * 1.15 + i * 1.3 + seed) * 0.06);
     const lx = tx + Math.cos(a) * 22, ly = ty + Math.sin(a) * 15 + 3;
     ctx.save(); ctx.translate((tx + lx) / 2, (ty + ly) / 2); ctx.rotate(Math.atan2(ly - ty, lx - tx));
     ell(0, 0, 16, 8.6, i % 2 ? '#4c8f3f' : '#5ea54c', OUT, 2.2);
@@ -187,7 +187,7 @@ OBJ_PAINTERS['papaya'] = function (o, sx, sy, time, seed) {
 
 OBJ_PAINTERS['herb'] = function (o, sx, sy, time, seed) {
   blobShadow(sx, sy + 1.5, 13, 5, 0.7);
-  const sw4 = Math.sin(time * 1.6 + seed) * 1.2;
+  const sw4 = wsway(Math.sin(time * 1.6 + seed) * 1.2);
   const blades = [[-9, -11, -0.5], [-4.4, -15, -0.2], [0.4, -17, 0], [4.6, -14, 0.2], [9, -10, 0.5], [-2.4, -10, -0.35], [3, -9, 0.3]];
   for (let i = 0; i < blades.length; i++) {
     const [dx, dy, a] = blades[i];

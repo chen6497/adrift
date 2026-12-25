@@ -27,6 +27,7 @@ function objSubLabel(o) {
     if (o.lit) return o.dying ? '火快灭了，得添柴' : '燃烧中';
     return (G.lighterFuel > 0 || has('torch')) ? '未点燃 · 可以生火' : '已熄灭 · 缺火源';
   }
+  if (WILD_ANIMALS[o.t]) return animalSubLabel(o);
   if (o.t === 'palm') return (!o.avail && o.regrow > G.gm) ? `约 ${fmtDur(o.regrow - G.gm)}后重新结果` : (o.avail ? '树上有椰子' : '');
   if (o.t === 'fish') return o.regrow > G.gm ? `鱼群受惊散开了 · 约 ${fmtDur(o.regrow - G.gm)}后聚群` : '';
   if (o.t === 'crop_potato' || o.t === 'crop_chili' || o.t === 'crop_garlic') return G.gm >= (o.growAt || 0) ? '已成熟，可以收获' : '还在生长';
@@ -101,9 +102,10 @@ function updateHoverTip() {
       const sub = objSubLabel(obj);
       const isT = G.target === obj && !G.player.action;
       const canDem = isT && !!SHELTERS[obj.t] && obj.t !== 'cavehome';
-      key = 'o:' + obj.id + ':' + sub + ':' + (isT ? actionInfo(obj).label : '') + ':' + (canDem ? 'x' : '');
+      const canAtk = isT && !!WILD_ANIMALS[obj.t];
+      key = 'o:' + obj.id + ':' + sub + ':' + (isT ? actionInfo(obj).label : '') + ':' + (canDem ? 'x' : '') + ':' + (obj.hp !== undefined ? Math.ceil(obj.hp) : '');
       html = `<div class="tipName">${def.n}</div>` + (sub ? `<div class="tipSub">${sub}</div>` : '') +
-        (isT ? `<div class="tipKey"><b>F</b>${actionInfo(obj).label}</div>` : '') +
+        (isT ? `<div class="tipKey"><b>F</b>${actionInfo(obj).label}${canAtk ? ' · <b>Q</b>切换武器' : ''}</div>` : '') +
         (canDem ? `<div class="tipKey"><b>X</b>拆除庇护所 · 返还部分材料</div>` : '');
     }
   }

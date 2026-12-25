@@ -41,7 +41,8 @@
         │   ├── objdef.js              # 场景物件定义 OBJ_DEF（名称、动词、耗时、阻挡）
         │   ├── respawn.js             # 可再生资源刷新冷却表 RESPAWN_CD（游戏分钟）
         │   ├── shelters.js            # 庇护所等级表 SHELTERS（Lv.1–5 耐久/抗风/材料）+ 风力配置 WIND_NAMES / WIND_DMG_PER_HR
-        │   └── beasts.js              # 夜间野兽表 BEASTS（狼/野猪/豹/熊/虎 权重·伤害）+ 15s/10%/19–05 点/3.4 格驱兽常量
+        │   ├── beasts.js              # 夜间野兽表 BEASTS（狼/野猪/豹/熊/虎 权重·伤害）+ 15s/10%/19–05 点/3.4 格驱兽常量
+        │   └── combat.js              # 战斗与属性：武器 WEAPONS（6 种伤害/出手耗时）、可战斗动物 WILD_ANIMALS（野猪/花斑蛇血量）、五维属性 ATTR_DEFS（初始 10 / 上限 20）、行动成长表
         ├── 20-world/                  # 世界与存档
         │   ├── meta.js                # 元存档（生存点、解锁、图鉴）
         │   ├── gen.js                 # 岛屿生成、潮间带、资源密度
@@ -52,7 +53,7 @@
         │   ├── canvas.js              # 画布、DPR、基础绘图原语（poly/circ/ell/line…）
         │   ├── terrain-bake.js        # 地形预烘焙（浅滩/沙地/草地/丛林/悬崖/细节）
         │   ├── objects/               # 物件绘制注册表：每种 obj.t 一个 painter
-        │   │   ├── index.js           # OBJ_PAINTERS + drawObjShape 分发 + WIND_STATE 风力动画时钟 + blobShadow / leafBlob
+        │   │   ├── index.js           # OBJ_PAINTERS + drawObjShape 分发 + WIND_STATE 风力时钟（amp 摆幅 / rate 速率）+ wsway() 摆幅缩放 + blobShadow / leafBlob
         │   │   ├── nature-veg.js      # 棕榈/乔木/灌木/蕨/竹/藤/菇/草/石/燧石
         │   │   ├── nature-food.js     # 野土豆/辣椒/大蒜（含作物）/香蕉/木瓜/清热草/蜂巢
         │   │   ├── shore.js           # 蟹/虾/蛤/搁浅鱼/浮木/贝壳/水塘/游鱼/沉船
@@ -69,7 +70,8 @@
         │   ├── state.js               # G / KEYS / 时间换算 / 背包增删 / toast / 物件增删
         │   ├── respawn.js             # 可再生资源全局刷新（respawnTick：按 G.gm 到点恢复 / 原地重生）
         │   ├── shelter.js             # 风力重掷 / 庇护所耐久风损 / 坍塌与拆除留废墟 / 废墟回收 / 旧档迁移
-        │   ├── beasts.js             # 夜间野兽袭击：概率翻倍判定 / 五兽随机 / 无火撞门 / 睡梦中惊醒与扑咬 / 火堆驱兽
+        │   ├── combat.js              # 战斗与属性成长：五维属性/上限、武器切换与伤害、20% 效果拔群、野猪/花斑蛇多回合打斗、T 锻炼
+        │   ├── beasts.js              # 夜间野兽袭击：概率翻倍判定 / 五兽随机 / 无火撞门 / 睡梦中惊醒与扑咬 / 火堆驱兽（v0.21 咬人接入暴击/闪避/体魄减伤）
         │   ├── tide.js                # 潮汐涨退、潮间带拾取物、鱼笼结算
         │   ├── targeting.js           # 附近的火/庇护所、生病判定、目标选择、F 键交互
         │   ├── actions.js             # finishAction：砍伐/采集/挖掘/建造等动作结算
@@ -91,6 +93,7 @@
             ├── hud.js                 # 游戏内 HUD + 结算统计（doTally）
             ├── hover.js               # 鼠标悬停显示名称（场景物件命中 + 物品栏提示）
             ├── craft-panel.js         # 制作面板
+            ├── attr-panel.js          # 角色 · 属性面板（V 打开：五维属性条 + 武器切换 + 当前武器伤害）
             ├── cg.js                  # CG 字幕与状态机
             ├── game-start.js          # startGame：进入游戏
             ├── input.js               # 键盘按键、失焦处理、倍速按钮
@@ -153,8 +156,9 @@ bash tools/publish.sh     # 先 build，再 lark-cli apps +deploy 到 app_17mkmz
 | 新增一个物种 / 物件 | `objdef.js` 加定义 → `gen.js` 的 `DENSITY` 或 `newgame.js` 加生成 → `objects/` 对应文件注册 painter → `actions.js` 写交互结果 →（需要时）`items.js` 加产物与 `endings.js` 加死因 |
 | 改资源刷新 CD / 加可再生物件 | `10-data/respawn.js` 的 `RESPAWN_CD` 加 / 改游戏分钟数；采走会消失的物件在 `actions.js` 用 `scheduleRespawn(o)`，采空等待的用 `o.avail = false; o.regrow = G.gm + respawnCd(o.t)` |
 | 改风力 / 加庇护所等级 | `10-data/shelters.js` 的 `SHELTERS`（等级、耐久、抗风系数、最低受损风力、完整材料）与 `WIND_DMG_PER_HR`；`40-logic/shelter.js` 的 `rollWind()` 改各天气风力分布；新等级需在 `recipes.js` 加 `__<type>` 配方、`craft.js` 加落位、`objdef.js` + `structures.js` 加 painter |
-| 改植物随风摆动 | `30-render/objects/index.js` 的 `WIND_PLANTS` 名单（名单内改用 `WIND_STATE.animT`，无风冻结）；`scene.js` 每帧按 `G.wind` 调 `WIND_STATE` 速率 |
-| 改夜间野兽 / 概率 | `10-data/beasts.js` 的 `BEASTS`（权重 / 咬人 / 撞棚 / 精神伤害）与 `BEAST_CHECK_SEC` / `BEAST_START_CHANCE` / `BEAST_NIGHT_START` / `BEAST_NIGHT_END` / `BEAST_FIRE_RADIUS`；`40-logic/beasts.js` 的 `beastTick()`（醒着判定）、`simulateSleepNight()`（关门睡觉模拟）、`beastBitePlayer()`（咬人 / 竹矛减伤）；`scene.js` 的 `G.beastFx` 画袭击反馈 |
+| 改植物随风摆动 | `30-render/objects/index.js` 的 `WIND_PLANTS` 名单（名单内用 `WIND_STATE.animT`）与 `wsway()` 摆幅缩放；`10-data/shelters.js` 的 `WIND_ANIM_RATE`（0 / 0.62 / 1.0 / 1.5）与 `WIND_ANIM_AMP`（0 / 0.42 / 0.88 / 1.75）；`scene.js` 每帧按 `G.wind` 同步 `WIND_STATE.amp/rate`，无风时 amp=0 全部回正不动 |
+| 改武器 / 动物 / 属性成长 | `10-data/combat.js` 的 `WEAPONS`（伤害、出手耗时、暴击倍率）、`WILD_ANIMALS`（野猪/花斑蛇血量、伤害、闪避、毒、成长奖励）、`ATTR_DEFS`（五维初始 10 / 上限 20 与每点加成）、`ACTION_TRAIN`（行动成长）；`40-logic/combat.js` 的伤害/暴击/属性结算与 `doExercise()`；`50-ui/attr-panel.js` 属性面板 |
+| 改夜间野兽 / 概率 | `10-data/beasts.js` 的 `BEASTS`（权重 / 咬人 / 撞棚 / 精神伤害）与 `BEAST_CHECK_SEC` / `BEAST_START_CHANCE` / `BEAST_NIGHT_START` / `BEAST_NIGHT_END` / `BEAST_FIRE_RADIUS`；`40-logic/beasts.js` 的 `beastTick()`（醒着判定）、`simulateSleepNight()`（关门睡觉模拟）、`beastBitePlayer()`（咬人 / 竹矛减伤 / 接入 `calcAnimalAttack` 暴击与闪避）；`scene.js` 的 `G.beastFx` 画袭击反馈 |
 | 改界面样式 | `src/styles/*.css` |
 
 ## 生态分区（v0.8 起）
@@ -164,7 +168,7 @@ bash tools/publish.sh     # 先 build，再 lark-cli apps +deploy 到 app_17mkmz
 | 潮间带 · 浅滩 | 红树林（气根附生牡蛎） | 石莼、马尾藻、海星、海胆、寄居蟹、牡蛎礁、青蟹/海虾/蛤蜊/搁浅鱼 |
 | 沙滩 | 椰子树、露兜树、马鞍藤、海滨莎草、盐地碱蓬 | 海龟与海龟蛋窝、海鸟栖息地（鸟粪/羽毛）、藤壶礁、贝壳、浮木 |
 | 草地 | 蒲葵、槟榔树、野香蕉、野木瓜、矮柳、越橘丛 | 草蜥、蝴蝶、独角仙、蚁丘、野花、蝴蝶、蚊虫（傍晚丛林） |
-| 丛林 | 榕树、铁木、柚木、竹丛、藤蔓、蕨丛、野蜂巢 | 花斑蛇（会咬伤中毒）、野猪（需竹矛猎杀）、壁虎、蝴蝶、蚁丘、独角仙 |
+| 丛林 | 榕树、铁木、柚木、竹丛、藤蔓、蕨丛、野蜂巢 | 花斑蛇（可多回合打斗，会咬伤中毒）、野猪（可多回合打猎，推荐带竹矛）、壁虎、蝴蝶、蚁丘、独角仙 |
 | 高地 · 岩地 | 冷杉、栎树、桦树、越橘、苔藓、地衣 | 草蜥、壁虎、岩石与燧石 |
 
 - 引火物优先级：干草 → 棕榈叶 → 树枝 → 火绒（苔藓/地衣）→ 桦树皮 → 松针 → 海鸟羽毛。

@@ -199,21 +199,27 @@
       <div class="rs" id="cRescue"></div>
       <div class="wx" id="cWx"></div>
       <div class="wx" id="cTide"></div>
+      <div class="wx" id="cWeapon"></div>
       <div id="speedBtns">
         <button data-sp="0">⏸</button><button data-sp="1" class="on">1x</button><button data-sp="2">2x</button><button data-sp="4">4x</button>
       </div>
     </div>
     <div id="toasts"></div>
     <div id="hint"></div>
-    <div class="keysTip">WASD / 方向键 移动 · Shift 奔跑 · F 交互 · C 制作 · 1~0 使用物品 · M 地图 · R 刻日</div>
+    <div class="keysTip">WASD 移动 · Shift 奔跑 · F 交互/攻击 · Q 换武器 · T 锻炼 · V 属性 · C 制作 · 1~0 物品 · M 地图 · R 刻日</div>
     <div id="hotbar"></div>
     <div id="hudButtons">
-      <div class="row"><button id="hbCraft">制作 C</button><button id="hbMap">地图 M</button><button id="hbTally">刻日 R</button></div>
-      <div class="row"><button id="hbSave">存档</button><button id="hbQuit">放弃并返回</button></div>
+      <div class="row"><button id="hbCraft">制作 C</button><button id="hbAttr">属性 V</button><button id="hbTrain">锻炼 T</button></div>
+      <div class="row"><button id="hbMap">地图 M</button><button id="hbTally">刻日 R</button><button id="hbSave">存档</button></div>
+      <div class="row"><button id="hbQuit">放弃并返回</button></div>
     </div>
     <div id="craftPanel" class="hidden">
       <h3>制 作 <button id="btnCloseCraft">关闭 C</button></h3>
       <div id="craftList"></div>
+    </div>
+    <div id="attrPanel" class="hidden">
+      <h3>角 色 · 属 性 <button id="btnCloseAttr">关闭 V</button></h3>
+      <div id="attrList"></div>
     </div>
   </div>
 

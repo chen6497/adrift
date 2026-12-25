@@ -1,0 +1,215 @@
+/* =========================================================
+ * 战斗与属性成长逻辑（v0.21）
+ *   - 属性：五维浮点存储，初始 10，上限 20（初始 2 倍）；trainAttr 统一封顶
+ *   - 武器：当前武器自动选背包里最好的一把，Q 可循环切换
+ *   - 打斗：野猪 / 花斑蛇有生命值，按 F 用当前武器攻击 → 没死会反击
+ *     每次攻击（人物与动物）独立 20% 概率「效果拔群」暴击
+ *   - 成长：锻炼（T）、打斗、奔跑 / 行走、采集 / 钓鱼 / 建造 / 制作都会缓慢提升
+ * ========================================================= */
+
+/* ---------- 属性 ---------- */
+function normalizeAttrs(a) {
+  const out = {};
+  for (const k of ATTR_ORDER) {
+    const def = ATTR_DEFS[k];
+    let v = a && typeof a[k] === 'number' && isFinite(a[k]) ? a[k] : def.base;
+    v = clamp(v, 0, def.cap);
+    out[k] = v;
+  }
+  return out;
+}
+function ensureAttrs() {
+  if (!G) return;
+  G.attrs = normalizeAttrs(G.attrs);
+  ensureWeapon();
+}
+function attrVal(k) {
+  if (!G) return ATTR_DEFS[k] ? ATTR_DEFS[k].base : 10;
+  if (!G.attrs || typeof G.attrs[k] !== 'number') return ATTR_DEFS[k] ? ATTR_DEFS[k].base : 10;
+  return clamp(G.attrs[k], 0, ATTR_DEFS[k].cap);
+}
+function attrCap(k) { return ATTR_DEFS[k].cap; }
+/* 相对初始 10 点的成长点数（0 ~ 10），用于计算各项加成 */
+function attrBonus(k) {
+  const def = ATTR_DEFS[k]; if (!def) return 0;
+  return clamp(attrVal(k) - def.base, 0, def.cap - def.base);
+}
+function attrDamageMul() { return 1 + attrBonus('str') * 0.03; }     // 力量：每点 +3% 伤害（最高 +30%）
+function attrDefenseMul() { return 1 - attrBonus('vit') * 0.02; }    // 体魄：每点 -2% 受伤（最高 -20%）
+function attrAgiSpeed() { return 1 + attrBonus('agi') * 0.02; }      // 敏捷：每点 +2% 出手速度
+function attrWorkSpeed() { return 1 + attrBonus('dex') * 0.02; }     // 巧手：每点 +2% 行动 / 采集 / 制作速度
+function attrStaminaMul() { return 1 - attrBonus('sta') * 0.01; }    // 耐力：每点 -1% 饱食 / 水分消耗
+function attrDodgeChance() { return Math.min(0.30, attrBonus('agi') * 0.01); } // 敏捷：每点 +1% 闪避
+
+/* 增加一项属性：所有成长入口都必须经过这里，因此永远不会突破初始值 2 倍的上限 */
+function trainAttr(k, amt) {
+  if (!G || !(amt > 0) || !ATTR_DEFS[k]) return 0;
+  ensureAttrs();
+  const def = ATTR_DEFS[k];
+  const cur = attrVal(k);
+  if (cur >= def.cap) return 0;
+  const nv = Math.min(def.cap, cur + amt);
+  G.attrs[k] = nv;
+  if (!G.attrMilestone) G.attrMilestone = {};
+  const m0 = G.attrMilestone[k] === undefined ? Math.floor(cur) : G.attrMilestone[k];
+  G.attrMilestone[k] = m0;
+  const m1 = Math.floor(nv + 1e-9);
+  if (m1 > m0) {
+    G.attrMilestone[k] = m1;
+    if (m1 >= def.cap) toast(`💪 ${def.n}磨炼到了上限 ${def.cap}！`, 'good');
+    else toast(`💪 ${def.n}提升到 ${m1}（上限 ${def.cap}）：${def.per}`, 'good');
+  }
+  G.dirtyHud = true;
+  return nv - cur;
+}
+function trainMany(obj) { if (obj) for (const k in obj) trainAttr(k, obj[k]); }
+
+/* 从一次行动完成里获得微量成长（打斗走 playerAttackAnimal，这里跳过动物和锻炼） */
+function trainFromAction(o) {
+  if (!o || !o.t || WILD_ANIMALS[o.t] || o.t === 'exercise') return;
+  const kind = ACTION_TRAIN_KIND[o.t] || 'gather';
+  trainMany(ACTION_TRAIN[kind]);
+}
+/* 跑 / 走带来的耐力与敏捷成长（由 updateGame 每帧按受倍速影响的 gdt 调用） */
+function trainFromMovement(gdt, running, moving) {
+  if (!G || !(gdt > 0) || !moving) return;
+  if (running) { trainAttr('agi', 0.0015 * gdt); trainAttr('sta', 0.0012 * gdt); }
+  else { trainAttr('sta', 0.0004 * gdt); }
+}
+
+/* ---------- 武器 ---------- */
+function ownedWeapons() {
+  const list = [];
+  for (const id of WEAPON_CYCLE) if (id === 'fist' || has(id)) list.push(id);
+  return list;
+}
+function ensureWeapon() {
+  if (!G) return 'fist';
+  if (G.weapon && WEAPONS[G.weapon] && (G.weapon === 'fist' || has(G.weapon))) return G.weapon;
+  const owned = ownedWeapons();
+  G.weapon = owned[owned.length - 1] || 'fist';
+  return G.weapon;
+}
+function currentWeaponId() { return ensureWeapon(); }
+function currentWeapon() { return WEAPONS[ensureWeapon()] || WEAPONS.fist; }
+function cycleWeapon() {
+  if (!G || G.over) return;
+  ensureAttrs();
+  const owned = ownedWeapons();
+  if (owned.length <= 1) { toast('你手里没有别的武器——先做一把石斧 / 竹矛，或带上小刀，再按 Q 切换。'); return; }
+  let i = owned.indexOf(G.weapon); if (i < 0) i = 0;
+  G.weapon = owned[(i + 1) % owned.length];
+  const w = WEAPONS[G.weapon];
+  toast(`${w.ic} 换上 ${w.n}（基础伤害 ${w.dmg}，20% 概率效果拔群）`, 'good');
+  G.dirtyHud = true;
+}
+
+/* 人物一次攻击的伤害：str 加成 + ±10% 浮动 + 20% 效果拔群；rolls 仅用于测试时确定性注入 */
+function calcPlayerDamage(wpn, allowCrit, rolls) {
+  wpn = wpn || currentWeapon();
+  const vary = rolls && typeof rolls.vary === 'number' ? rolls.vary : 0.9 + rnd() * 0.2;
+  const crit = allowCrit ? ((rolls && typeof rolls.crit === 'boolean') ? rolls.crit : rnd() < CRIT_CHANCE) : false;
+  const dmg = Math.max(1, Math.round(wpn.dmg * attrDamageMul() * vary * (crit ? wpn.critMul : 1)));
+  return { dmg, crit, weapon: wpn };
+}
+/* 动物一次攻击：先判敏捷闪避，再判 20% 效果拔群，最后按体魄减伤 */
+function calcAnimalAttack(baseDmg, critMul, rolls, extra) {
+  const dodgeCh = Math.min(0.30, attrDodgeChance() + ((extra && extra.dodgeAdd) || 0));
+  const dodgeRoll = rolls && typeof rolls.dodge === 'number' ? rolls.dodge : rnd();
+  if (dodgeRoll < dodgeCh) return { dodged: true, dmg: 0, crit: false };
+  const crit = (rolls && typeof rolls.crit === 'boolean') ? rolls.crit : rnd() < CRIT_CHANCE;
+  const vary = rolls && typeof rolls.vary === 'number' ? rolls.vary : 0.9 + rnd() * 0.2;
+  const dmg = Math.max(1, Math.round(baseDmg * attrDefenseMul() * vary * (crit ? (critMul || 1.6) : 1)));
+  return { dodged: false, dmg, crit };
+}
+
+/* ---------- 野生动物生命值 / 战斗 ---------- */
+function ensureAnimalState(o) {
+  if (!o) return null;
+  const def = WILD_ANIMALS[o.t];
+  if (!def) return null;
+  if (!(o.maxHp > 0)) o.maxHp = def.maxHp;
+  if (!(o.hp > 0)) o.hp = o.maxHp;
+  if (o.hp > o.maxHp) o.hp = o.maxHp;
+  return o;
+}
+function animalSubLabel(o) {
+  const def = WILD_ANIMALS[o.t]; if (!def) return '';
+  ensureAnimalState(o);
+  const wpn = currentWeapon();
+  const dmg = Math.round(wpn.dmg * attrDamageMul());
+  return `${def.emoji} 生命 ${Math.ceil(o.hp)}/${o.maxHp} · 你的武器：${wpn.ic} ${wpn.n}（伤害约 ${dmg}，20% 效果拔群）`;
+}
+function drawAnimalHpBar(o, sx, sy) {
+  const def = WILD_ANIMALS[o.t]; if (!def) return;
+  ensureAnimalState(o);
+  if (o.hp >= o.maxHp) return; // 满血不画，受伤后才显示血条
+  const w = Math.max(30, Math.min(54, o.maxHp * 0.6)), h = 4.5;
+  const x = sx - w / 2, y = sy - (OBJ_HOFF[o.t] || 40) - 9;
+  ctx.fillStyle = 'rgba(12,16,24,.8)'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  const pct = clamp(o.hp / o.maxHp, 0, 1);
+  ctx.fillStyle = pct > 0.5 ? '#7fb069' : pct > 0.25 ? '#e9a84c' : '#d9534f';
+  ctx.fillRect(x, y, w * pct, h);
+}
+
+/* 结算一次「玩家打动物」：命中 → 动物没死则反击；任一方血尽即结束 */
+function playerAttackAnimal(o, rolls) {
+  const p = G.player, def = WILD_ANIMALS[o.t];
+  if (!def || G.over) return;
+  ensureAttrs();
+  ensureAnimalState(o);
+  const wpn = currentWeapon();
+  const hit = calcPlayerDamage(wpn, true, rolls && rolls.hit);
+  o.hp = Math.max(0, o.hp - hit.dmg);
+  trainMany(def.onHit);
+  const left = Math.max(0, Math.ceil(o.hp));
+  const critTxt = hit.crit ? '💥 效果拔群！' : '';
+  toast(`${critTxt}你用${wpn.n}击中${def.n}，造成 ${hit.dmg} 点伤害（剩余生命 ${left}/${o.maxHp}）。`, hit.crit ? 'good' : '');
+  if (o.hp <= 0) { animalVictory(o, def, wpn); return; }
+
+  const c = calcAnimalAttack(def.dmg, def.critMul, rolls && rolls.counter);
+  if (c.dodged) {
+    trainMany(def.onDodge);
+    toast(`你侧身一闪，躲开了${def.n}的反扑！`, 'good');
+    return;
+  }
+  p.hp = clamp(p.hp - c.dmg, 0, 100);
+  p.hurtBy = 'beast';
+  trainMany(def.onHurt);
+  const cTxt = c.crit ? '💥 效果拔群！' : '';
+  toast(`${cTxt}${def.n}的反扑击中了你（生命 -${c.dmg}，还剩 ${Math.ceil(p.hp)}）。`, 'warn');
+  if (def.poison && p.hp > 0) {
+    const poisoned = (rolls && rolls.counter && typeof rolls.counter.poison === 'boolean') ? rolls.counter.poison : rnd() < 0.45;
+    if (poisoned) { p.poison = true; toast('伤口一阵发麻——蛇毒在身体里蔓延，嚼清热草能解！', 'warn'); }
+  }
+  if (p.hp <= 0) { p.hp = 0; ending('beast'); }
+}
+function animalVictory(o, def, wpn) {
+  trainMany(def.onWin);
+  if (o.t === 'boar') {
+    const n = 2 + (rnd() < 0.35 ? 1 : 0);
+    give('boar_raw', n);
+    toast(`你用${wpn.n}击倒了野猪！得到 ${n} 份野猪肉，力量和体魄都长进了一截。`, 'good');
+  } else {
+    const got = rnd() < (has('spear') ? 0.9 : 0.85) ? 2 : 1;
+    give('snake_raw', got);
+    toast(`你打死了花斑蛇，剥下 ${got} 份蛇肉；身手又灵活了一点。`, 'good');
+  }
+  const x = o.x, y = o.y, t = o.t;
+  scheduleRespawn(o);
+  G.flags.lastHunt = { t, x, y, gm: G.gm };
+}
+
+/* ---------- 锻炼（T 键） ---------- */
+function doExercise() {
+  if (!G || G.over) return;
+  const p = G.player;
+  if (p.action) { toast('先把手里的事做完。'); return; }
+  if (p.hunger < 22 || p.thirst < 22) {
+    toast(`${p.hunger < 22 ? '饿' : '渴'}得没力气，先吃点东西 / 喝水再来锻炼。`, 'warn');
+    return;
+  }
+  const dur = 1.35;
+  const o = { t: 'exercise', fake: true };
+  p.action = { o, label: '锻炼', start: G.gm, dur: dur * gameMinPerSec(G), end: G.gm + dur * gameMinPerSec(G) };
+}

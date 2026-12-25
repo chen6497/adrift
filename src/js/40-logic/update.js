@@ -68,6 +68,10 @@ function updateGame(dt) {
   /* 动作完成 */
   if (p.action && G.gm >= p.action.end) finishAction(p.action);
   if (G.over) return; // 睡觉时被野兽咬死 / 结局已触发
+  ensureAttrs();
+
+  /* 属性成长：奔跑练敏捷 / 耐力，走路也缓慢练耐力（受倍速影响） */
+  if (p.moving && spd > 0.04) trainFromMovement(gdt, p.running, true);
 
   /* 目标选择（限频） */
   targetTimer -= dt;
@@ -121,8 +125,10 @@ function updateGame(dt) {
   const hour = hourOf(G);
   const sickF = p.sick ? 1.3 : 1;
 
-  p.hunger = clamp(p.hunger - (p.running ? 0.086 : p.moving ? 0.050 : 0.032) * dg * sickF, 0, 100);
-  p.thirst = clamp(p.thirst - (p.running ? 0.098 : p.moving ? 0.062 : 0.042) * dg * sickF * (hour >= 11 && hour < 16 ? 1.2 : 1), 0, 100);
+  /* 耐力属性：每点减少 1% 饱食 / 水分消耗（最高 -10%） */
+  const staMul = attrStaminaMul();
+  p.hunger = clamp(p.hunger - (p.running ? 0.086 : p.moving ? 0.050 : 0.032) * dg * sickF * staMul, 0, 100);
+  p.thirst = clamp(p.thirst - (p.running ? 0.098 : p.moving ? 0.062 : 0.042) * dg * sickF * staMul * (hour >= 11 && hour < 16 ? 1.2 : 1), 0, 100);
 
   // 潮湿
   let wetRate = 0;

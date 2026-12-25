@@ -16,10 +16,11 @@ function renderGame(G, time, dt) {
   const camX = Math.round(camSX), camY = Math.round(camSY);
   G.camX = camX; G.camY = camY;
 
-  // 风力驱动植物动画时钟：无风时时钟冻结（叶子不再一直晃），有风才摆、风越大摆得越快
+  // 风力驱动植物动画：无风时幅度归零（叶子回正完全静止）；小 / 中 / 大风摆动幅度与频率逐档拉开
   WIND_STATE.level = clamp(G.wind || 0, 0, 3);
   const wTarget = WIND_ANIM_RATE[WIND_STATE.level] || 0;
   WIND_STATE.rate += (wTarget - WIND_STATE.rate) * Math.min(1, (dt || 0.016) * 2.5);
+  WIND_STATE.amp = WIND_ANIM_AMP[WIND_STATE.level] || 0;
   WIND_STATE.animT += (dt || 0) * WIND_STATE.rate;
 
   ctx.fillStyle = '#179ec2'; ctx.fillRect(0, 0, W, H);
@@ -209,6 +210,7 @@ function renderGame(G, time, dt) {
     const cover = e.d > p.x + p.y && hgt >= 30 && e.sx + bw > pSx - 14 && e.sx - bw < pSx + 14 && e.sy > pSy - 80 && e.sy - hgt < pSy;
     if (cover) ctx.globalAlpha = 0.38;
     drawObjShape(e.o, e.sx, e.sy, time);
+    if (typeof drawAnimalHpBar === 'function' && WILD_ANIMALS[e.o.t]) drawAnimalHpBar(e.o, e.sx, e.sy);
     if (cover) ctx.globalAlpha = 1;
   }
 

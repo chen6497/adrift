@@ -66,6 +66,7 @@ function craft(r) {
       toast(wm || (isCrop ? '附近没有能种东西的草地，往草地上站站。' : '周围没有空地可以放置，换个位置试试。'), 'warn'); return;
     }
     for (const k in need) take(k, need[k]);
+    trainMany({ dex: 0.025, str: 0.008 });
     if (r.out === '__campfire') toast('营火搭好了，靠近按 F 把它点着。', 'good');
     else if (isCrop) {
       toast('种下去了。过几个小时回来看，成熟了按 F 收获。', 'good');
@@ -84,5 +85,7 @@ function craft(r) {
   }
   for (const k in need) take(k, need[k]);
   give(r.out, 1);
-  toast(`做好了：${ITEMS[r.out].n}`, 'good');
+  trainMany({ dex: 0.03, str: 0.01 });
+  if (WEAPONS[r.out]) { G.weapon = r.out; ensureWeapon(); }
+  toast(`做好了：${ITEMS[r.out].n}${WEAPONS[r.out] ? '（已自动装备，按 Q 可切换武器）' : ''}`, 'good');
 }

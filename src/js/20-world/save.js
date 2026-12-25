@@ -44,6 +44,11 @@ function loadGame() {
     if (s.beast.misses === undefined) s.beast.misses = 0;
     if (s.beast.last === undefined) s.beast.last = null;
     s.beastFx = null;
+    /* v0.21 属性与武器兼容旧存档：旧档没有这些字段就从初始值补起 */
+    s.attrs = normalizeAttrs(s.attrs);
+    if (!s.attrMilestone || typeof s.attrMilestone !== 'object') s.attrMilestone = {};
+    if (!s.weapon || !WEAPONS[s.weapon]) s.weapon = null;
+    if (Array.isArray(s.objs)) for (const o of s.objs) if (WILD_ANIMALS[o.t]) ensureAnimalState(o);
     s.daySec = (+s.daySec > 0) ? +s.daySec : ((s.cfg && +s.cfg.daySec > 0) ? +s.cfg.daySec : 240);
     if (s.cfg) s.cfg.daySec = s.daySec;
     s.target = null;

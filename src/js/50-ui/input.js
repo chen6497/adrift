@@ -11,9 +11,16 @@ window.addEventListener('keydown', e => {
   if (k === 'f') tryInteract();
   else if (k === 'x') tryDemolish();
   else if (k === 'c') toggleCraft();
+  else if (k === 'v') toggleAttr();
+  else if (k === 't') doExercise();
+  else if (k === 'q') cycleWeapon();
   else if (k === 'm') G.showMap = !G.showMap;
   else if (k === 'r') doTally();
-  else if (k === 'escape') { if (!$('craftPanel').classList.contains('hidden')) toggleCraft(); else G.showMap = false; }
+  else if (k === 'escape') {
+    if (!$('craftPanel').classList.contains('hidden')) toggleCraft();
+    else if ($('attrPanel') && !$('attrPanel').classList.contains('hidden')) toggleAttr();
+    else G.showMap = false;
+  }
   else if (k === ' ') { G.speed = G.speed === 0 ? 1 : 0; syncSpeedBtns(); }
   else if (/^[0-9]$/.test(k)) {
     const n = k === '0' ? 9 : (+k - 1);

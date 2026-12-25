@@ -8,7 +8,7 @@ const VGP = {
 /* 一片羽毛状叶（棕榈 / 蕨 通用）：沿二次贝塞尔叶轴两侧长出渐短的小叶
  * 颜色按层（back / mid / front）切换明暗，自动带受光面 */
 function paintFrond(ox, oy, ang, len, layer, time, phase, droop) {
-  const a = ang + Math.sin(time * 1.1 + phase) * 0.05;
+  const a = ang + wsway(Math.sin(time * 1.1 + phase) * 0.05);
   const k = layer === 0 ? 0.84 : layer === 1 ? 0.95 : 1.04;
   const L = len * k;
   // 叶轴：先拱起再随重力下垂
@@ -116,7 +116,7 @@ OBJ_PAINTERS['tree'] = function (o, sx, sy, time, seed) {
   const sc = 0.86 + hash2(o.x, o.y, 5) * 0.40;
   if (o.avail) {
     blobShadow(sx + 5, sy + 3, 35 * sc, 13.5 * sc);
-    const sway = Math.sin(time * 1.05 + sd * 6.283) * 1.7;
+    const sway = wsway(Math.sin(time * 1.05 + sd * 6.283) * 1.7);
     // 根盘
     poly([[sx - 15 * sc, sy + 1], [sx - 12 * sc, sy - 8 * sc], [sx - 4 * sc, sy - 5 * sc], [sx - 2 * sc, sy + 1]], VGP.barkM);
     poly([[sx + 15 * sc, sy + 1], [sx + 11 * sc, sy - 8 * sc], [sx + 4 * sc, sy - 5 * sc], [sx + 2 * sc, sy + 1]], VGP.barkS);
@@ -169,7 +169,7 @@ OBJ_PAINTERS['tree'] = function (o, sx, sy, time, seed) {
 
 OBJ_PAINTERS['bush'] = function (o, sx, sy, time, seed) {
   blobShadow(sx + 3, sy + 3, 25, 9);
-  const sw = Math.sin(time * 1.2 + seed) * 0.8;
+  const sw = wsway(Math.sin(time * 1.2 + seed) * 0.8);
   if (o.avail) {
     leafBlob(sx - 12, sy - 12, 13, '#2b7a4c', 2.2); leafBlob(sx + 12 + sw * 0.5, sy - 11, 13, '#318550', 2.2);
     leafBlob(sx - 2 + sw * 0.6, sy - 20, 14, '#3f9754', 2.2); leafBlob(sx - 8, sy - 26, 8.6, '#5db456', 2); leafBlob(sx + 9 + sw, sy - 22, 8, '#63ba58', 2);
@@ -201,7 +201,7 @@ OBJ_PAINTERS['fern'] = function (o, sx, sy, time, seed) {
   blobShadow(sx + 2, sy + 1.6, 18, 6.4, 0.8);
   const cols = [['#1c6046', '#2f844c', '#57b152'], ['#236e48', '#3c9650', '#8ccf58'], ['#2b7c4a', '#55ae52', '#c0e870']];
   for (let i = 0; i < 7; i++) {
-    const a = -2.82 + i * (2.26 / 6) + Math.sin(time * 1.3 + i + seed) * 0.045;
+    const a = -2.82 + i * (2.26 / 6) + wsway(Math.sin(time * 1.3 + i + seed) * 0.045);
     const len = 26 + (i % 2) * 7;
     const layer = i === 3 || i === 2 || i === 4 ? 2 : (i === 1 || i === 5 ? 1 : 0);
     const p = cols[layer];
@@ -231,7 +231,7 @@ OBJ_PAINTERS['fern'] = function (o, sx, sy, time, seed) {
 
 OBJ_PAINTERS['flower'] = function (o, sx, sy, time, seed) {
   const pal = [['#fff6e0', '#fffdf4', '#ffd77a'], ['#ffe066', '#fff3a8', '#ff9d3a'], ['#ff9fb8', '#ffd2de', '#ffe066'], ['#ff9d54', '#ffc48c', '#ffe9a0'], ['#c9a4ff', '#e6d6ff', '#fff0a0']][Math.floor(hash2(o.x, o.y, 3) * 5)];
-  const sway = Math.sin(time * 2 + seed) * 2.2;
+  const sway = wsway(Math.sin(time * 2 + seed) * 2.2);
   // 茎 + 两片叶
   ctx.strokeStyle = '#3f8a46'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + sway * 0.4, sy - 7, sx + sway, sy - 13); ctx.stroke();
@@ -263,7 +263,7 @@ OBJ_PAINTERS['bamboo'] = function (o, sx, sy, time, seed) {
   const stalks = [[-15, 100, 0.86], [-7, 122, 0.94], [2, 136, 1], [10, 116, 0.92], [18, 94, 0.85]];
   for (let i = 0; i < stalks.length; i++) {
     const dx = stalks[i][0], hh2 = stalks[i][1], w = stalks[i][2];
-    const sway = Math.sin(time * 1.2 + i * 0.9 + seed) * 3.2;
+    const sway = wsway(Math.sin(time * 1.2 + i * 0.9 + seed) * 3.2);
     const bx = sx + dx, ty = sy - hh2, tx = bx + sway * 2.2;
     ctx.lineCap = 'round';
     const seg = (lw, col, off) => {
@@ -284,7 +284,7 @@ OBJ_PAINTERS['bamboo'] = function (o, sx, sy, time, seed) {
     }
     // 顶叶：几片朝外舒展的细长叶
     for (let k = 0; k < 5; k++) {
-      const a = -2.7 + k * 0.55 + Math.sin(time * 1.3 + i + k) * 0.07;
+      const a = -2.7 + k * 0.55 + wsway(Math.sin(time * 1.3 + i + k) * 0.07);
       const L = 17 + (k % 2) * 5;
       leafDab(tx + Math.cos(a) * 2, ty + 3, L * w, a * 0.82 + 0.3, k % 2 ? '#3f8f4a' : '#57a84e', k % 2 ? '#b6e468' : '#d6f28e', 0.6);
     }
@@ -297,7 +297,7 @@ OBJ_PAINTERS['grass'] = function (o, sx, sy, time, seed) {
   const sd = hash2(o.x, o.y, 13);
   ctx.save(); ctx.lineCap = 'round';
   if (o.avail) {
-    const sway = Math.sin(time * 1.6 + seed) * 1.2;
+    const sway = wsway(Math.sin(time * 1.6 + seed) * 1.2);
     // 暗底叶（后层）
     for (let i = -3; i <= 3; i++) {
       const bx = sx + i * 3.1, h = 13 + (i % 2 ? 3 : 0) + (hash2(i + 9, o.x, o.y) * 3);

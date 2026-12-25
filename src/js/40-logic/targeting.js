@@ -76,13 +76,19 @@ function actionInfo(o) {
   if (o.t === 'trap') { label = o.catch ? '收笼（有货）' : '看看鱼笼'; dur = o.catch ? 0.6 : 0.4; }
   if (o.t === 'snare') { label = o.catch ? '收获猎物' : '查看套索'; dur = o.catch ? 0.6 : 0.4; }
   if (o.t === 'fish' && has('spear')) dur *= 0.7;
-  if (o.t === 'snake') { label = has('spear') ? '竹矛打蛇' : '试着打蛇'; dur = has('spear') ? 0.9 : 1.2; }
-  if (o.t === 'boar') { label = has('spear') ? '竹矛猎野猪' : '看看野猪'; dur = has('spear') ? 1.4 : 0.4; }
   if (['banyan', 'ironwood', 'teak', 'fir'].includes(o.t)) { if (has('knife')) dur *= 0.6; }
   if (o.t === 'turtlenest' && !o.avail) { label = '看看蛋窝'; dur = 0.4; }
   if (o.t === 'turtle' && !o.avail) { label = '看看海龟'; dur = 0.4; }
   if (o.t === 'birdcolony' && !o.avail) { label = '看看海鸟'; dur = 0.4; }
   if (has('knife') && ['tree', 'palm', 'rock', 'grass', 'bush', 'vine', 'wreck', 'fern', 'pandanus', 'seagrape', 'saltgrass', 'fanpalm', 'willow', 'birch', 'betel', 'moss', 'lichen'].includes(o.t)) dur *= 0.55;
+  /* 可战斗动物：按当前武器决定文案与出手速度（敏捷加快出手，巧手不再重复加速） */
+  if (WILD_ANIMALS[o.t]) {
+    const ad = WILD_ANIMALS[o.t], wpn = currentWeapon();
+    ensureAnimalState(o);
+    return { label: `攻击${ad.n}（${wpn.n}）`, dur: wpn.dur / attrAgiSpeed() };
+  }
+  /* 巧手：所有采集 / 制作 / 行动都略快一些 */
+  dur /= attrWorkSpeed();
   return { label, dur };
 }
 
