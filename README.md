@@ -107,6 +107,9 @@ node build.mjs --watch    # 可选：监听 src/ 改动自动重建
 
 工程根目录是一个 Git 仓库（默认分支 `main`），每个版本对应一个注释标签 `vX.Y`（已有 `v0.16`），`dist/荒岛求生.html` 一并入库，切到任意标签都能直接打开那一版的成品。
 
+- 远程仓库：`origin` → `https://github.com/chen6497/-.git`（GitHub 私有），本地 `main` 已跟踪 `origin/main`。
+- 每轮打完标签后同步远端：`git push --follow-tags`（或 `git push origin main vX`）。
+
 ```bash
 git status                        # 看哪些文件改了
 git log --oneline --decorate      # 看提交历史与标签
