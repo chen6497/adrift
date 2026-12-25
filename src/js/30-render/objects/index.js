@@ -98,10 +98,79 @@ const WIND_PLANTS = {
   fir: 1, oak: 1, birch: 1, willow: 1, bilberry: 1, moss: 1, lichen: 1,
 };
 
-function drawObjShape(o, sx, sy, time) {
+/* ---------- v0.22 物件贴图缓存 ----------
+ * 探索越深、视口内可见的植物/石块越多，原来的逐帧矢量重绘会从几毫秒涨到几十毫秒。
+ * 静态植被与地面小物件首次出现时离屏画成一张小贴图（每种 8 个形态 × 左右翻转），
+ * 之后每帧只 drawImage；有风时在贴图上做锚定根部的轻微剪切摆动，保持「无风静止 / 风大更晃」。 */
+const OBJ_SPRITE_TYPES = Object.assign({}, WIND_PLANTS, {
+  rock: 1, flint: 1, drift: 1, shell: 1, clam: 1, sdead: 1, turtlenest: 1, oyster: 1, barnacle: 1,
+});
+const OBJ_SPRITE_BUCKETS = 8, OBJ_SPRITE_PIXEL_CAP = 26e6; // 约 100MB 封顶，超出按插入顺序淘汰
+let objSpriteCache = new Map(), objSpritePixels = 0;
+function clearObjSpriteCache() { objSpriteCache = new Map(); objSpritePixels = 0; }
+
+function objSpriteKey(o) {
   const seed = (o.x * 13 + o.y * 7) % 97;
+  const bkt = ((seed % OBJ_SPRITE_BUCKETS) + OBJ_SPRITE_BUCKETS) % OBJ_SPRITE_BUCKETS;
+  let st = (o.avail === false ? 0 : 1) + (o.looted ? 4 : 0);
+  if (o.growAt) st += (typeof G !== 'undefined' && G && G.gm >= o.growAt) ? 2 : 0;
+  return o.t + '|' + st + '|' + bkt;
+}
+
+function buildObjSprite(o, bkt) {
+  const h = OBJ_HOFF[o.t] || 60;
+  const cw = Math.ceil(Math.max(96, h * 1.65));
+  const ch = Math.ceil(h * 1.55 + 46);
+  // DPR 上限 1.5：高分屏仍清晰，同时避免贴图缓存吃掉过多显存 / 内存
+  const pr = Math.min(Math.max(DPR || 1, 1), 1.5);
+  const w = Math.ceil(cw * pr), hh = Math.ceil(ch * pr);
+  const c = document.createElement('canvas'); c.width = w; c.height = hh;
+  const g = c.getContext('2d');
+  g.setTransform(pr, 0, 0, pr, 0, 0);
+  const ax = w / (2 * pr), ay = hh / pr - 22;
+  const saveCtx = ctx, saveAmp = WIND_STATE.amp, saveAnimT = WIND_STATE.animT;
+  ctx = g; WIND_STATE.amp = 0; WIND_STATE.animT = 0;
+  try {
+    // 用同一桶的坐标替代真实坐标：画家里的 hash2(o.x,o.y,…) 形态变化保持稳定可复用
+    const proxy = Object.assign({}, o, { x: bkt * 5 + 1, y: bkt * 3 + 2 });
+    OBJ_PAINTERS[o.t](proxy, ax, ay, 0, (proxy.x * 13 + proxy.y * 7) % 97);
+  } finally {
+    ctx = saveCtx; WIND_STATE.amp = saveAmp; WIND_STATE.animT = saveAnimT;
+  }
+  return { c, ax, ay, w: w / pr, h: hh / pr, px: w * hh };
+}
+
+function drawObjSprite(o, sx, sy) {
+  const key = objSpriteKey(o), bkt = +key.slice(key.lastIndexOf('|') + 1);
+  let sp = objSpriteCache.get(key);
+  if (!sp) {
+    sp = buildObjSprite(o, bkt);
+    objSpriteCache.set(key, sp); objSpritePixels += sp.px;
+    while (objSpritePixels > OBJ_SPRITE_PIXEL_CAP && objSpriteCache.size > 1) {
+      const fk = objSpriteCache.keys().next().value, fs = objSpriteCache.get(fk);
+      objSpriteCache.delete(fk); objSpritePixels -= fs.px;
+    }
+  }
+  const seed = (o.x * 13 + o.y * 7) % 97;
+  const flip = ((o.x * 5 + o.y * 11) & 1) === 1;
+  let k = 0;
+  if (WIND_PLANTS[o.t] && WIND_STATE.amp > 0) {
+    k = WIND_STATE.amp * 0.022 * Math.sin(WIND_STATE.animT * (0.85 + (seed % 9) * 0.04) + seed * 0.7);
+  }
+  if (!flip && !k) { ctx.drawImage(sp.c, sx - sp.ax, sy - sp.ay, sp.w, sp.h); return; }
+  ctx.save();
+  ctx.translate(sx, sy);
+  if (flip) ctx.scale(-1, 1);
+  if (k) ctx.transform(1, 0, -k, 1, 0, 0);
+  ctx.drawImage(sp.c, -sp.ax, -sp.ay, sp.w, sp.h);
+  ctx.restore();
+}
+
+function drawObjShape(o, sx, sy, time) {
   const paint = OBJ_PAINTERS[o.t];
   if (!paint) return;
+  if (OBJ_SPRITE_TYPES[o.t]) { drawObjSprite(o, sx, sy); return; }
+  const seed = (o.x * 13 + o.y * 7) % 97;
   const t = WIND_PLANTS[o.t] ? WIND_STATE.animT : time;
   paint(o, sx, sy, t, seed);
 }

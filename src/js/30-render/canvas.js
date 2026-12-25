@@ -123,6 +123,8 @@ function resize() {
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   lightCv.width = cv.width; lightCv.height = cv.height;
+  // 分辨率 / DPR 变了，物件贴图缓存需要按新清晰度重建（首次渲染时按需生成）
+  if (typeof clearObjSpriteCache === 'function' && cv.width) clearObjSpriteCache();
 }
 
 /* ---------- 基础形状 ---------- */

@@ -5,7 +5,7 @@ function saveGame() {
   try {
     const s = {};
     for (const k in G) {
-      if (k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx') continue;
+      if (k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx' || k === 'groves') continue;
       s[k] = G[k];
     }
     s.map = Array.from(G.map); s.seen = Array.from(G.seen); s.tidal = Array.from(G.tidal);
@@ -53,6 +53,7 @@ function loadGame() {
     if (s.cfg) s.cfg.daySec = s.daySec;
     s.target = null;
     s.shore = null;
+    if (!Array.isArray(s.groves)) s.groves = [];
     return s;
   } catch (e) { return null; }
 }

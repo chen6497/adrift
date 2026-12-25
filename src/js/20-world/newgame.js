@@ -11,9 +11,51 @@ function newGame(cfg) {
     const o = Object.assign({ id, t, x, y, avail: true, regrow: 0 }, extra || {});
     objs.push(o); grid[y * N + x] = id; return o;
   }
-  /* 1) 按地形撒物件 */
+  /* 0) 先定位沉船与出生沙滩（种群种植要避开出生点，并让第一片竹林靠近出生地） */
+  const c = (N - 1) / 2;
+  let best = -1, bestD = 1e9;
+  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+    const idx = y * N + x;
+    if (map[idx] !== T.SAND) continue;
+    const d = Math.abs(x - c) + Math.abs(y - c) + hash2(x, y, S + 7) * 4;
+    if (d < bestD) {
+      let sandN = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (map[(y + dy) * N + x + dx] === T.SAND) sandN++;
+      if (sandN >= 5) { bestD = d; best = idx; }
+    }
+  }
+  if (best < 0) { for (let i = 0; i < N * N; i++) if (map[i] === T.SAND) { best = i; break; } }
+  if (best < 0) { // 极端兜底：中心造一块沙滩
+    const cx = (N / 2) | 0, cy = (N / 2) | 0;
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) map[(cy + dy) * N + cx + dx] = T.SAND;
+    best = cy * N + cx;
+  }
+  const wx = best % N, wy = (best / N) | 0;
+  // 出生点：沉船旁边的沙滩（保持为空地，留给玩家落脚）
+  let sx = wx, sy = wy, okSpawn = false;
+  const nb = [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+  for (const [dx, dy] of nb) {
+    const tx = wx + dx, ty = wy + dy;
+    if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+    const ti = ty * N + tx;
+    if (map[ti] === T.SAND) { sx = tx; sy = ty; okSpawn = true; break; }
+  }
+  if (!okSpawn) {
+    const tx = wx + 1 < N ? wx + 1 : wx - 1, ty = wy;
+    map[ty * N + tx] = T.SAND; sx = tx; sy = ty;
+  }
+
+  /* 0b) 种群分布：竹林成片、大型树木按生境聚成群落（先种，占用优质生境格） */
+  const groves = [];
+  plantPopulations(map, N, S, rich, grid, addObj, groves, sx + 0.5, sy + 0.5);
+  addObj('wreck', wx, wy);
+
+  /* 1) 按地形撒散生小物件（已占格 / 出生点跳过；竹林与大型树只保留少量林缘散生个体） */
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const t = map[y * N + x], den = DENSITY[t]; if (!den) continue;
+    const idx = y * N + x;
+    if (grid[idx] >= 0) continue;
+    if (x === sx && y === sy) continue;
+    const t = map[idx], den = DENSITY[t]; if (!den) continue;
     const r = hash2(x, y, S + 99);
     let acc = 0;
     for (const k in den) {
@@ -102,45 +144,10 @@ function newGame(cfg) {
     addObj('birdcolony', x, y); colonyN++;
   }
 
-  /* 4) 沉船残骸 + 出生点：找靠中心的沙滩 */
-  const c = (N - 1) / 2;
-  let best = -1, bestD = 1e9;
-  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
-    const idx = y * N + x;
-    if (map[idx] !== T.SAND) continue;
-    const d = Math.abs(x - c) + Math.abs(y - c) + hash2(x, y, S + 7) * 4;
-    if (d < bestD) {
-      let sandN = 0;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (map[(y + dy) * N + x + dx] === T.SAND) sandN++;
-      if (sandN >= 5) { bestD = d; best = idx; }
-    }
-  }
-  if (best < 0) { for (let i = 0; i < N * N; i++) if (map[i] === T.SAND) { best = i; break; } }
-  if (best < 0) { // 极端兜底：中心造一块沙滩
-    const cx = (N / 2) | 0, cy = (N / 2) | 0;
-    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) map[(cy + dy) * N + cx + dx] = T.SAND;
-    best = cy * N + cx;
-  }
-  const wx = best % N, wy = (best / N) | 0;
-  for (let i = 0; i < objs.length; i++) if (objs[i].x === wx && objs[i].y === wy) { grid[best] = -1; objs.splice(i, 1); break; }
-  // 重建 id / grid（splice 之后）
-  grid.fill(-1);
-  for (let i = 0; i < objs.length; i++) { objs[i].id = i; grid[objs[i].y * N + objs[i].x] = i; }
-  addObj('wreck', wx, wy);
-  // 出生点：沉船旁边的沙滩
-  let sx = wx, sy = wy + 1, okSpawn = false;
-  const nb = [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
-  for (const [dx, dy] of nb) {
-    const tx = wx + dx, ty = wy + dy;
-    if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
-    const ti = ty * N + tx;
-    if (map[ti] === T.SAND && grid[ti] < 0) { sx = tx; sy = ty; okSpawn = true; break; }
-  }
-  if (!okSpawn) { map[best] = T.SAND; sx = wx; sy = wy; }
   /* 5) 出生点附近保底撒点基础物资 */
   const near = [['palm', 1, 1], ['palm', -1, 1], ['palm', 2, 0], ['palm', -2, -1], ['grass', 1, -1], ['grass', 2, 1],
     ['grass', -1, 2], ['bush', -1, 0], ['bush', 2, -1], ['flint', 1, 2], ['drift', -1, 1], ['drift', 3, 1], ['vine', -2, 1],
-    ['fern', 2, 2], ['flower', -1, -1], ['flower', 0, 2], ['bamboo', -3, 1], ['bamboo', -2, -2], ['herb', 3, -1], ['herb', 0, -2],
+    ['fern', 2, 2], ['flower', -1, -1], ['flower', 0, 2], ['herb', 3, -1], ['herb', 0, -2],
     ['banana', 3, 2], ['banana', -3, -1], ['mudpit', 0, 3], ['papaya', -2, 3],
     ['potato', 2, 1], ['chili', -2, 2], ['garlic', 1, -2],
     ['seagrape', 1, 3], ['saltgrass', 4, 1], ['glasswort', 4, -1], ['pandanus', -4, 1], ['fanpalm', -3, 2], ['willow', 0, -3]];
@@ -149,6 +156,14 @@ function newGame(cfg) {
     if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
     const ti = ty * N + tx;
     if (map[ti] >= T.SAND && map[ti] !== T.SHALLOW && grid[ti] < 0) addObj(t, tx, ty);
+  }
+  // 极端地形兜底：任何竹林都没长出来时，在出生地旁补一小丛（正常岛屿有 2~3 片大竹林，不会走到这里）
+  if (!objs.some(o => o.t === 'bamboo')) {
+    for (const [dx, dy] of [[-3, 1], [-2, -2], [3, -2]]) {
+      const tx = sx + dx, ty = sy + dy;
+      if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+      if (grid[ty * N + tx] < 0 && map[ty * N + tx] >= T.SAND) addObj('bamboo', tx, ty);
+    }
   }
 
   /* ---------- 玩家与全局状态 ---------- */
@@ -172,7 +187,7 @@ function newGame(cfg) {
     baseCognition: diff.cognition,
     fireMode: diff.fire, env: diff.env, sickMul: diff.sick,
     char: cfg.char, perk,
-    map, seen: new Uint8Array(N * N), objs, grid,
+    map, seen: new Uint8Array(N * N), objs, grid, groves,
     tidal: computeTidal(map, N), tide: 0.6, tideExposed: false,
     inv, lighterFuel,
     player: {

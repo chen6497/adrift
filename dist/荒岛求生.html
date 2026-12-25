@@ -1281,7 +1281,7 @@ const FIRSTS = {
   firstRescue: { n: '第一次获救回家', pts: 10 },
 };
 
-/* ===== js/20-world/gen.js (50 行) ===== */
+/* ===== js/20-world/gen.js (166 行) ===== */
 /* 世界生成：岛屿地形 / 潮间带 / 物件密度 */
 /* ---------- 世界生成 ---------- */
 function genWorld(seedInt, N) {
@@ -1324,15 +1324,131 @@ function computeTidal(map, N) {
 
 /* 物件密度：每格概率（会再乘以资源丰富度）
  * 生态分区：沙滩=海岸带植物/海龟；草地=热带果蔬+矮柳/越橘；丛林=热带硬木+榕树+蛇/野猪；
- *           高地=冷杉/栎树/桦树+苔藓地衣；岩石=地衣/苔藓/壁虎/海鸟栖息地（另见 newGame） */
+ *           高地=冷杉/栎树/桦树+苔藓地衣；岩石=地衣/苔藓/壁虎/海鸟栖息地（另见 newGame）
+ * v0.22：竹林与大型树种不再靠独立随机点撒满全岛，而是由下方 plantPopulations() 成片种植；
+ *        这里只保留少量散生个体作为林缘过渡（密度明显调低，竹林完全由种群生成）。 */
 const DENSITY = {};
-DENSITY[T.SAND] = { palm: 0.050, pandanus: 0.017, seagrape: 0.016, saltgrass: 0.014, glasswort: 0.012, drift: 0.022, shell: 0.018, flower: 0.004, banana: 0.006, barnacle: 0.013, turtlenest: 0.009, turtle: 0.003 };
-DENSITY[T.GRASS] = { grass: 0.050, flower: 0.014, bush: 0.010, fern: 0.010, flint: 0.010, tree: 0.010, vine: 0.005, mush: 0.004, palm: 0.006, bamboo: 0.008, potato: 0.010, chili: 0.008, garlic: 0.008, banana: 0.010, papaya: 0.006, herb: 0.010, fanpalm: 0.009, betel: 0.008, willow: 0.010, bilberry: 0.010, butterfly: 0.010, ant: 0.005, beetle: 0.005, lizard: 0.006, snake: 0.003 };
-DENSITY[T.JUNGLE] = { tree: 0.046, banyan: 0.010, ironwood: 0.012, teak: 0.012, fern: 0.032, vine: 0.020, palm: 0.009, bush: 0.009, mush: 0.005, flower: 0.006, bamboo: 0.028, chili: 0.004, garlic: 0.004, potato: 0.004, banana: 0.022, papaya: 0.012, herb: 0.007, hive: 0.004, butterfly: 0.010, ant: 0.008, beetle: 0.010, lizard: 0.007, snake: 0.008, boar: 0.007, gecko: 0.006 };
-DENSITY[T.HIGHLAND] = { rock: 0.022, flint: 0.010, grass: 0.012, fern: 0.008, fir: 0.018, oak: 0.014, birch: 0.014, bilberry: 0.014, willow: 0.006, moss: 0.020, lichen: 0.016, flower: 0.004, bamboo: 0.004, potato: 0.008, garlic: 0.006, herb: 0.006, lizard: 0.005 };
+DENSITY[T.SAND] = { palm: 0.014, pandanus: 0.017, seagrape: 0.016, saltgrass: 0.014, glasswort: 0.012, drift: 0.022, shell: 0.018, flower: 0.004, banana: 0.006, barnacle: 0.013, turtlenest: 0.009, turtle: 0.003 };
+DENSITY[T.GRASS] = { grass: 0.050, flower: 0.014, bush: 0.010, fern: 0.010, flint: 0.010, tree: 0.0025, vine: 0.005, mush: 0.004, palm: 0.002, potato: 0.010, chili: 0.008, garlic: 0.008, banana: 0.010, papaya: 0.006, herb: 0.010, fanpalm: 0.009, betel: 0.008, willow: 0.010, bilberry: 0.010, butterfly: 0.010, ant: 0.005, beetle: 0.005, lizard: 0.006, snake: 0.003 };
+DENSITY[T.JUNGLE] = { tree: 0.012, banyan: 0.0012, ironwood: 0.0014, teak: 0.0014, fern: 0.032, vine: 0.020, palm: 0.002, bush: 0.009, mush: 0.005, flower: 0.006, chili: 0.004, garlic: 0.004, potato: 0.004, banana: 0.022, papaya: 0.012, herb: 0.007, hive: 0.004, butterfly: 0.010, ant: 0.008, beetle: 0.010, lizard: 0.007, snake: 0.008, boar: 0.007, gecko: 0.006 };
+DENSITY[T.HIGHLAND] = { rock: 0.022, flint: 0.010, grass: 0.012, fern: 0.008, fir: 0.0025, oak: 0.0015, birch: 0.0015, bilberry: 0.014, willow: 0.006, moss: 0.020, lichen: 0.016, flower: 0.004, potato: 0.008, garlic: 0.006, herb: 0.006, lizard: 0.005 };
 DENSITY[T.ROCK] = { rock: 0.070, flint: 0.014, lichen: 0.030, moss: 0.026, gecko: 0.010 };
 
-/* ===== js/20-world/newgame.js (203 行) ===== */
+/* ---------- v0.22 种群分布：竹林成片 / 大型树木群落 ----------
+ * 每个物种按配置在合适生境里找 1~N 个中心，再用带噪声扰动的不规则椭圆种成一片；
+ * 中心密度高、边缘稀，林窗随机留空。全岛竹林固定 2~3 片大型竹林（含 1 片靠近出生地，方便前期取材）。 */
+const GROVE_SPECIES = [
+  { t: 'bamboo',   biomes: [T.GRASS, T.JUNGLE],     n: 2, extraP: 0.5,  rx: [3.4, 4.8], ry: [2.4, 3.4], den: 0.92, sepSame: 12, need: 0.32, minCount: 8, nearSpawn: true },
+  { t: 'tree',     biomes: [T.GRASS, T.JUNGLE],     n: 2, extraP: 0.35, rx: [2.8, 4.0], ry: [2.0, 3.0], den: 0.40, sepSame: 9,  need: 0.28, minCount: 4 },
+  { t: 'palm',     biomes: [T.SAND],                n: 2, extraP: 0.35, rx: [3.2, 4.5], ry: [1.8, 2.6], den: 0.32, sepSame: 9,  need: 0.24, minCount: 4, avoidCenter: 7 },
+  { t: 'banyan',   biomes: [T.JUNGLE],              n: 1, extraP: 0.45, rx: [2.4, 3.4], ry: [1.9, 2.7], den: 0.34, sepSame: 9,  need: 0.26, minCount: 3 },
+  { t: 'ironwood', biomes: [T.JUNGLE],              n: 1, extraP: 0.5,  rx: [2.4, 3.6], ry: [1.9, 2.8], den: 0.34, sepSame: 9,  need: 0.26, minCount: 3 },
+  { t: 'teak',     biomes: [T.JUNGLE, T.GRASS],     n: 1, extraP: 0.35, rx: [2.3, 3.4], ry: [1.8, 2.6], den: 0.32, sepSame: 9,  need: 0.24, minCount: 3 },
+  { t: 'fir',      biomes: [T.HIGHLAND],            n: 1, extraP: 0.5,  rx: [2.8, 4.0], ry: [2.0, 2.8], den: 0.36, sepSame: 9,  need: 0.26, minCount: 4 },
+  { t: 'oak',      biomes: [T.HIGHLAND],            n: 1, extraP: 0.2,  rx: [2.2, 3.2], ry: [1.8, 2.5], den: 0.30, sepSame: 9,  need: 0.24, minCount: 3 },
+  { t: 'birch',    biomes: [T.HIGHLAND],            n: 1, extraP: 0.4,  rx: [2.2, 3.2], ry: [1.7, 2.4], den: 0.32, sepSame: 9,  need: 0.24, minCount: 3 },
+];
+
+function plantPopulations(map, N, S, rich, grid, addObj, groves, sx, sy) {
+  const c = (N - 1) / 2;
+  const sizeK = 0.84 + 0.16 * clamp(N / 88, 0.68, 1.45);
+  const richF = 0.72 + 0.28 * clamp(rich, 0.55, 2.2);
+  const sepAny = N >= 88 ? 4.4 : 3.4;
+  const candCache = {};
+  const candFor = (key, biomes) => {
+    if (candCache[key]) return candCache[key];
+    const arr = [];
+    for (let i = 0; i < N * N; i++) if (biomes.includes(map[i])) arr.push(i);
+    return (candCache[key] = arr);
+  };
+  const bioKey = biomes => biomes.join(',');
+  const speciesIdx = {};
+  GROVE_SPECIES.forEach((cfg, i) => { speciesIdx[cfg.t] = i; });
+
+  for (let si = 0; si < GROVE_SPECIES.length; si++) {
+    const cfg = GROVE_SPECIES[si];
+    const want = cfg.n + (hash2(S, si * 7 + 1, 9301) < cfg.extraP || N >= 108 ? 1 : 0);
+    const candidates = candFor(bioKey(cfg.biomes), cfg.biomes);
+    if (!candidates.length) continue;
+    const mine = () => groves.filter(g => g.t === cfg.t);
+    for (let gi = 0; gi < want; gi++) {
+      let placed = null;
+      // 第一片竹林优先放在出生地附近 4~17 格（保证前期能找到成片竹子）
+      const nearNeed = cfg.nearSpawn && gi === 0 && !mine().some(g => Math.hypot(g.x - sx, g.y - sy) <= 18);
+      let chosen = null;
+      for (let attempt = 0; attempt < 320 && !chosen; attempt++) {
+        const relax = attempt >= 120; // 前 120 次严格挑生境，找不到再逐步放宽
+        const r1 = hash2(S + si * 97 + gi * 31, attempt * 7 + 1, 9311);
+        const r2 = hash2(S + si * 97 + gi * 31, attempt * 7 + 2, 9313);
+        const idx = candidates[Math.floor(r1 * candidates.length) % candidates.length];
+        const cx = idx % N, cy = (idx / N) | 0;
+        if (grid[idx] >= 0) continue;
+        // 出生点与沉船附近留出空地
+        if (Math.hypot(cx - sx, cy - sy) < 3.6) continue;
+        if (cfg.avoidCenter && Math.hypot(cx - c, cy - c) < cfg.avoidCenter) continue;
+        const dSpawn = Math.hypot(cx - sx, cy - sy);
+        if (nearNeed && !relax && (dSpawn < 4 || dSpawn > 17)) continue;
+        // 与已有群落拉开距离：同种更远，避免几片竹林挤成一坨
+        let ok = true;
+        for (const g of groves) {
+          const d = Math.hypot(cx - g.x, cy - g.y);
+          const minD = (g.t === cfg.t ? cfg.sepSame : sepAny) * (g.t === cfg.t ? 0.9 + 0.1 * sizeK : 1);
+          if (d < minD) { ok = false; break; }
+        }
+        if (!ok) continue;
+        // 生境适配度：中心 5×5 范围内合适地形占比
+        if (!relax) {
+          let good = 0, tot = 0;
+          for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+            const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+            tot++; if (cfg.biomes.includes(map[ny * N + nx])) good++;
+          }
+          if (tot && good / tot < cfg.need) continue;
+        }
+        const rx = (cfg.rx[0] + (cfg.rx[1] - cfg.rx[0]) * r1) * sizeK;
+        const ry = (cfg.ry[0] + (cfg.ry[1] - cfg.ry[0]) * r2) * sizeK;
+        const rot = hash2(S, si * 53 + gi * 19 + attempt, 9337) * Math.PI;
+        const salt = si * 23 + gi * 11 + 1;
+        // 预先收集本片要长的格子：不足 minCount 就换一个中心，避免出现「半片小林子」
+        const co = Math.cos(rot), sn = Math.sin(rot);
+        const R = Math.ceil(Math.max(rx, ry) * 1.3);
+        const spots = [];
+        for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+          const x = Math.round(cx + dx), y = Math.round(cy + dy);
+          if (x < 0 || y < 0 || x >= N || y >= N) continue;
+          if (Math.hypot(x - sx, y - sy) < 3.2) continue;
+          const ti = y * N + x;
+          if (grid[ti] >= 0 || !cfg.biomes.includes(map[ti])) continue;
+          const u = dx * co + dy * sn, v = -dx * sn + dy * co;
+          const wob = 0.78 + 0.34 * fbm((x + 13.7) * 0.33 + salt, (y + 7.3) * 0.33 + salt, S + 911);
+          const q = (u * u / (rx * rx) + v * v / (ry * ry)) / (wob * wob);
+          if (q > 1.32) continue;
+          const core = Math.max(0, 1 - q);
+          const nz = hash2(x, y, S + 919 + salt);
+          if (core < 0.08 && nz > 0.55) continue;             // 边缘参差
+          if (core > 0.34 && nz < 0.05) continue;             // 林窗
+          const p = cfg.den * richF * (0.25 + 0.95 * core);
+          if (nz < p) spots.push([x, y]);
+        }
+        if (spots.length >= cfg.minCount) {
+          chosen = { cx, cy, rx, ry, rot, spots };
+        }
+      }
+      if (!chosen) continue;
+      const pts = [];
+      for (const [x, y] of chosen.spots) {
+        if (grid[y * N + x] >= 0) continue;
+        addObj(cfg.t, x, y); pts.push([x, y]);
+      }
+      if (pts.length >= cfg.minCount) {
+        placed = { t: cfg.t, x: chosen.cx, y: chosen.cy, rx: +chosen.rx.toFixed(1), ry: +chosen.ry.toFixed(1), n: pts.length };
+        groves.push(placed);
+      }
+    }
+  }
+}
+
+/* ===== js/20-world/newgame.js (218 行) ===== */
 /* 新开一局：初始化玩家、背包、世界物件、天气与潮汐 */
 function newGame(cfg) {
   const N = cfg.size, S = cfg.seedInt, rich = cfg.rich, diff = DIFFS[cfg.diffKey];
@@ -1346,9 +1462,51 @@ function newGame(cfg) {
     const o = Object.assign({ id, t, x, y, avail: true, regrow: 0 }, extra || {});
     objs.push(o); grid[y * N + x] = id; return o;
   }
-  /* 1) 按地形撒物件 */
+  /* 0) 先定位沉船与出生沙滩（种群种植要避开出生点，并让第一片竹林靠近出生地） */
+  const c = (N - 1) / 2;
+  let best = -1, bestD = 1e9;
+  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+    const idx = y * N + x;
+    if (map[idx] !== T.SAND) continue;
+    const d = Math.abs(x - c) + Math.abs(y - c) + hash2(x, y, S + 7) * 4;
+    if (d < bestD) {
+      let sandN = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (map[(y + dy) * N + x + dx] === T.SAND) sandN++;
+      if (sandN >= 5) { bestD = d; best = idx; }
+    }
+  }
+  if (best < 0) { for (let i = 0; i < N * N; i++) if (map[i] === T.SAND) { best = i; break; } }
+  if (best < 0) { // 极端兜底：中心造一块沙滩
+    const cx = (N / 2) | 0, cy = (N / 2) | 0;
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) map[(cy + dy) * N + cx + dx] = T.SAND;
+    best = cy * N + cx;
+  }
+  const wx = best % N, wy = (best / N) | 0;
+  // 出生点：沉船旁边的沙滩（保持为空地，留给玩家落脚）
+  let sx = wx, sy = wy, okSpawn = false;
+  const nb = [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+  for (const [dx, dy] of nb) {
+    const tx = wx + dx, ty = wy + dy;
+    if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+    const ti = ty * N + tx;
+    if (map[ti] === T.SAND) { sx = tx; sy = ty; okSpawn = true; break; }
+  }
+  if (!okSpawn) {
+    const tx = wx + 1 < N ? wx + 1 : wx - 1, ty = wy;
+    map[ty * N + tx] = T.SAND; sx = tx; sy = ty;
+  }
+
+  /* 0b) 种群分布：竹林成片、大型树木按生境聚成群落（先种，占用优质生境格） */
+  const groves = [];
+  plantPopulations(map, N, S, rich, grid, addObj, groves, sx + 0.5, sy + 0.5);
+  addObj('wreck', wx, wy);
+
+  /* 1) 按地形撒散生小物件（已占格 / 出生点跳过；竹林与大型树只保留少量林缘散生个体） */
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const t = map[y * N + x], den = DENSITY[t]; if (!den) continue;
+    const idx = y * N + x;
+    if (grid[idx] >= 0) continue;
+    if (x === sx && y === sy) continue;
+    const t = map[idx], den = DENSITY[t]; if (!den) continue;
     const r = hash2(x, y, S + 99);
     let acc = 0;
     for (const k in den) {
@@ -1437,45 +1595,10 @@ function newGame(cfg) {
     addObj('birdcolony', x, y); colonyN++;
   }
 
-  /* 4) 沉船残骸 + 出生点：找靠中心的沙滩 */
-  const c = (N - 1) / 2;
-  let best = -1, bestD = 1e9;
-  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
-    const idx = y * N + x;
-    if (map[idx] !== T.SAND) continue;
-    const d = Math.abs(x - c) + Math.abs(y - c) + hash2(x, y, S + 7) * 4;
-    if (d < bestD) {
-      let sandN = 0;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (map[(y + dy) * N + x + dx] === T.SAND) sandN++;
-      if (sandN >= 5) { bestD = d; best = idx; }
-    }
-  }
-  if (best < 0) { for (let i = 0; i < N * N; i++) if (map[i] === T.SAND) { best = i; break; } }
-  if (best < 0) { // 极端兜底：中心造一块沙滩
-    const cx = (N / 2) | 0, cy = (N / 2) | 0;
-    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) map[(cy + dy) * N + cx + dx] = T.SAND;
-    best = cy * N + cx;
-  }
-  const wx = best % N, wy = (best / N) | 0;
-  for (let i = 0; i < objs.length; i++) if (objs[i].x === wx && objs[i].y === wy) { grid[best] = -1; objs.splice(i, 1); break; }
-  // 重建 id / grid（splice 之后）
-  grid.fill(-1);
-  for (let i = 0; i < objs.length; i++) { objs[i].id = i; grid[objs[i].y * N + objs[i].x] = i; }
-  addObj('wreck', wx, wy);
-  // 出生点：沉船旁边的沙滩
-  let sx = wx, sy = wy + 1, okSpawn = false;
-  const nb = [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
-  for (const [dx, dy] of nb) {
-    const tx = wx + dx, ty = wy + dy;
-    if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
-    const ti = ty * N + tx;
-    if (map[ti] === T.SAND && grid[ti] < 0) { sx = tx; sy = ty; okSpawn = true; break; }
-  }
-  if (!okSpawn) { map[best] = T.SAND; sx = wx; sy = wy; }
   /* 5) 出生点附近保底撒点基础物资 */
   const near = [['palm', 1, 1], ['palm', -1, 1], ['palm', 2, 0], ['palm', -2, -1], ['grass', 1, -1], ['grass', 2, 1],
     ['grass', -1, 2], ['bush', -1, 0], ['bush', 2, -1], ['flint', 1, 2], ['drift', -1, 1], ['drift', 3, 1], ['vine', -2, 1],
-    ['fern', 2, 2], ['flower', -1, -1], ['flower', 0, 2], ['bamboo', -3, 1], ['bamboo', -2, -2], ['herb', 3, -1], ['herb', 0, -2],
+    ['fern', 2, 2], ['flower', -1, -1], ['flower', 0, 2], ['herb', 3, -1], ['herb', 0, -2],
     ['banana', 3, 2], ['banana', -3, -1], ['mudpit', 0, 3], ['papaya', -2, 3],
     ['potato', 2, 1], ['chili', -2, 2], ['garlic', 1, -2],
     ['seagrape', 1, 3], ['saltgrass', 4, 1], ['glasswort', 4, -1], ['pandanus', -4, 1], ['fanpalm', -3, 2], ['willow', 0, -3]];
@@ -1484,6 +1607,14 @@ function newGame(cfg) {
     if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
     const ti = ty * N + tx;
     if (map[ti] >= T.SAND && map[ti] !== T.SHALLOW && grid[ti] < 0) addObj(t, tx, ty);
+  }
+  // 极端地形兜底：任何竹林都没长出来时，在出生地旁补一小丛（正常岛屿有 2~3 片大竹林，不会走到这里）
+  if (!objs.some(o => o.t === 'bamboo')) {
+    for (const [dx, dy] of [[-3, 1], [-2, -2], [3, -2]]) {
+      const tx = sx + dx, ty = sy + dy;
+      if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+      if (grid[ty * N + tx] < 0 && map[ty * N + tx] >= T.SAND) addObj('bamboo', tx, ty);
+    }
   }
 
   /* ---------- 玩家与全局状态 ---------- */
@@ -1507,7 +1638,7 @@ function newGame(cfg) {
     baseCognition: diff.cognition,
     fireMode: diff.fire, env: diff.env, sickMul: diff.sick,
     char: cfg.char, perk,
-    map, seen: new Uint8Array(N * N), objs, grid,
+    map, seen: new Uint8Array(N * N), objs, grid, groves,
     tidal: computeTidal(map, N), tide: 0.6, tideExposed: false,
     inv, lighterFuel,
     player: {
@@ -1577,7 +1708,7 @@ function blockedAt(G, x, y) {
   return false;
 }
 
-/* ===== js/20-world/save.js (60 行) ===== */
+/* ===== js/20-world/save.js (61 行) ===== */
 /* 存档读写（localStorage） */
 /* ---------- 存档序列化 ---------- */
 function saveGame() {
@@ -1585,7 +1716,7 @@ function saveGame() {
   try {
     const s = {};
     for (const k in G) {
-      if (k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx') continue;
+      if (k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx' || k === 'groves') continue;
       s[k] = G[k];
     }
     s.map = Array.from(G.map); s.seen = Array.from(G.seen); s.tidal = Array.from(G.tidal);
@@ -1633,12 +1764,13 @@ function loadGame() {
     if (s.cfg) s.cfg.daySec = s.daySec;
     s.target = null;
     s.shore = null;
+    if (!Array.isArray(s.groves)) s.groves = [];
     return s;
   } catch (e) { return null; }
 }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } }
 
-/* ===== js/30-render/canvas.js (158 行) ===== */
+/* ===== js/30-render/canvas.js (160 行) ===== */
 /* 画布 & 基础绘图原语（油画感绘制工具集） */
 /* =========================================================
  * 渲染：预烘焙油画地表 / 悬崖山体 / 物件 / 角色 / 光照 / 天气
@@ -1764,6 +1896,8 @@ function resize() {
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   lightCv.width = cv.width; lightCv.height = cv.height;
+  // 分辨率 / DPR 变了，物件贴图缓存需要按新清晰度重建（首次渲染时按需生成）
+  if (typeof clearObjSpriteCache === 'function' && cv.width) clearObjSpriteCache();
 }
 
 /* ---------- 基础形状 ---------- */
@@ -2344,7 +2478,7 @@ function aa2(tt) {
 /* 湿沙带边缘的轻微扰动 */
 function fnWet(gx, gy) { return (lutS(LUT_WY, gx * 2.1 + 5, gy * 2.1 + 9) - 0.5) * 0.9; }
 
-/* ===== js/30-render/objects/index.js (107 行) ===== */
+/* ===== js/30-render/objects/index.js (176 行) ===== */
 /* =========================================================
  * 物件绘制注册表
  *   blobShadow / leafBlob / leafDab : 公共绘制小工具（油画感）
@@ -2445,10 +2579,79 @@ const WIND_PLANTS = {
   fir: 1, oak: 1, birch: 1, willow: 1, bilberry: 1, moss: 1, lichen: 1,
 };
 
-function drawObjShape(o, sx, sy, time) {
+/* ---------- v0.22 物件贴图缓存 ----------
+ * 探索越深、视口内可见的植物/石块越多，原来的逐帧矢量重绘会从几毫秒涨到几十毫秒。
+ * 静态植被与地面小物件首次出现时离屏画成一张小贴图（每种 8 个形态 × 左右翻转），
+ * 之后每帧只 drawImage；有风时在贴图上做锚定根部的轻微剪切摆动，保持「无风静止 / 风大更晃」。 */
+const OBJ_SPRITE_TYPES = Object.assign({}, WIND_PLANTS, {
+  rock: 1, flint: 1, drift: 1, shell: 1, clam: 1, sdead: 1, turtlenest: 1, oyster: 1, barnacle: 1,
+});
+const OBJ_SPRITE_BUCKETS = 8, OBJ_SPRITE_PIXEL_CAP = 26e6; // 约 100MB 封顶，超出按插入顺序淘汰
+let objSpriteCache = new Map(), objSpritePixels = 0;
+function clearObjSpriteCache() { objSpriteCache = new Map(); objSpritePixels = 0; }
+
+function objSpriteKey(o) {
   const seed = (o.x * 13 + o.y * 7) % 97;
+  const bkt = ((seed % OBJ_SPRITE_BUCKETS) + OBJ_SPRITE_BUCKETS) % OBJ_SPRITE_BUCKETS;
+  let st = (o.avail === false ? 0 : 1) + (o.looted ? 4 : 0);
+  if (o.growAt) st += (typeof G !== 'undefined' && G && G.gm >= o.growAt) ? 2 : 0;
+  return o.t + '|' + st + '|' + bkt;
+}
+
+function buildObjSprite(o, bkt) {
+  const h = OBJ_HOFF[o.t] || 60;
+  const cw = Math.ceil(Math.max(96, h * 1.65));
+  const ch = Math.ceil(h * 1.55 + 46);
+  // DPR 上限 1.5：高分屏仍清晰，同时避免贴图缓存吃掉过多显存 / 内存
+  const pr = Math.min(Math.max(DPR || 1, 1), 1.5);
+  const w = Math.ceil(cw * pr), hh = Math.ceil(ch * pr);
+  const c = document.createElement('canvas'); c.width = w; c.height = hh;
+  const g = c.getContext('2d');
+  g.setTransform(pr, 0, 0, pr, 0, 0);
+  const ax = w / (2 * pr), ay = hh / pr - 22;
+  const saveCtx = ctx, saveAmp = WIND_STATE.amp, saveAnimT = WIND_STATE.animT;
+  ctx = g; WIND_STATE.amp = 0; WIND_STATE.animT = 0;
+  try {
+    // 用同一桶的坐标替代真实坐标：画家里的 hash2(o.x,o.y,…) 形态变化保持稳定可复用
+    const proxy = Object.assign({}, o, { x: bkt * 5 + 1, y: bkt * 3 + 2 });
+    OBJ_PAINTERS[o.t](proxy, ax, ay, 0, (proxy.x * 13 + proxy.y * 7) % 97);
+  } finally {
+    ctx = saveCtx; WIND_STATE.amp = saveAmp; WIND_STATE.animT = saveAnimT;
+  }
+  return { c, ax, ay, w: w / pr, h: hh / pr, px: w * hh };
+}
+
+function drawObjSprite(o, sx, sy) {
+  const key = objSpriteKey(o), bkt = +key.slice(key.lastIndexOf('|') + 1);
+  let sp = objSpriteCache.get(key);
+  if (!sp) {
+    sp = buildObjSprite(o, bkt);
+    objSpriteCache.set(key, sp); objSpritePixels += sp.px;
+    while (objSpritePixels > OBJ_SPRITE_PIXEL_CAP && objSpriteCache.size > 1) {
+      const fk = objSpriteCache.keys().next().value, fs = objSpriteCache.get(fk);
+      objSpriteCache.delete(fk); objSpritePixels -= fs.px;
+    }
+  }
+  const seed = (o.x * 13 + o.y * 7) % 97;
+  const flip = ((o.x * 5 + o.y * 11) & 1) === 1;
+  let k = 0;
+  if (WIND_PLANTS[o.t] && WIND_STATE.amp > 0) {
+    k = WIND_STATE.amp * 0.022 * Math.sin(WIND_STATE.animT * (0.85 + (seed % 9) * 0.04) + seed * 0.7);
+  }
+  if (!flip && !k) { ctx.drawImage(sp.c, sx - sp.ax, sy - sp.ay, sp.w, sp.h); return; }
+  ctx.save();
+  ctx.translate(sx, sy);
+  if (flip) ctx.scale(-1, 1);
+  if (k) ctx.transform(1, 0, -k, 1, 0, 0);
+  ctx.drawImage(sp.c, -sp.ax, -sp.ay, sp.w, sp.h);
+  ctx.restore();
+}
+
+function drawObjShape(o, sx, sy, time) {
   const paint = OBJ_PAINTERS[o.t];
   if (!paint) return;
+  if (OBJ_SPRITE_TYPES[o.t]) { drawObjSprite(o, sx, sy); return; }
+  const seed = (o.x * 13 + o.y * 7) % 97;
   const t = WIND_PLANTS[o.t] ? WIND_STATE.animT : time;
   paint(o, sx, sy, t, seed);
 }
@@ -5699,7 +5902,7 @@ function drawPlayerAt(sx, sy, p, time) {
   }
 }
 
-/* ===== js/30-render/scene.js (476 行) ===== */
+/* ===== js/30-render/scene.js (483 行) ===== */
 /* ---------- 主场景渲染 ---------- */
 let camSX = 0, camSY = 0, camSG = null, grainPat = null;
 /* 各物件从脚底锚点向上的绘制高度（同时用于：遮挡主角时半透明、F 标记位置、鼠标悬停命中框） */
@@ -5727,10 +5930,17 @@ function renderGame(G, time, dt) {
 
   ctx.fillStyle = '#179ec2'; ctx.fillRect(0, 0, W, H);
 
-  // 1) 预烘焙地表整张贴合
+  // 1) 预烘焙地表：只裁出屏幕内那一块再缩放贴上来（大地图时不再每帧采样整张 5k~7k 宽的底图）
   if (terrainCv) {
     const lw = N * TW, lh = N * TH + TOY + 30;
-    ctx.drawImage(terrainCv, 0, 0, terrainCv.width, terrainCv.height, camX - N * hw, camY - TOY, lw, lh);
+    const dx = camX - N * hw, dy = camY - TOY;
+    const x0 = Math.max(0, dx), y0 = Math.max(0, dy), x1 = Math.min(W, dx + lw), y1 = Math.min(H, dy + lh);
+    if (x1 > x0 && y1 > y0) {
+      const kx = terrainCv.width / lw, ky = terrainCv.height / lh;
+      ctx.drawImage(terrainCv,
+        (x0 - dx) * kx, (y0 - dy) * ky, (x1 - x0) * kx, (y1 - y0) * ky,
+        x0, y0, x1 - x0, y1 - y0);
+    }
   }
 
   // 视口对应的图块范围

@@ -25,10 +25,17 @@ function renderGame(G, time, dt) {
 
   ctx.fillStyle = '#179ec2'; ctx.fillRect(0, 0, W, H);
 
-  // 1) 预烘焙地表整张贴合
+  // 1) 预烘焙地表：只裁出屏幕内那一块再缩放贴上来（大地图时不再每帧采样整张 5k~7k 宽的底图）
   if (terrainCv) {
     const lw = N * TW, lh = N * TH + TOY + 30;
-    ctx.drawImage(terrainCv, 0, 0, terrainCv.width, terrainCv.height, camX - N * hw, camY - TOY, lw, lh);
+    const dx = camX - N * hw, dy = camY - TOY;
+    const x0 = Math.max(0, dx), y0 = Math.max(0, dy), x1 = Math.min(W, dx + lw), y1 = Math.min(H, dy + lh);
+    if (x1 > x0 && y1 > y0) {
+      const kx = terrainCv.width / lw, ky = terrainCv.height / lh;
+      ctx.drawImage(terrainCv,
+        (x0 - dx) * kx, (y0 - dy) * ky, (x1 - x0) * kx, (y1 - y0) * ky,
+        x0, y0, x1 - x0, y1 - y0);
+    }
   }
 
   // 视口对应的图块范围
