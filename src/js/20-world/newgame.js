@@ -1,6 +1,9 @@
 /* 新开一局：初始化玩家、背包、世界物件、天气与潮汐 */
 function newGame(cfg) {
   const N = cfg.size, S = cfg.seedInt, rich = cfg.rich, diff = DIFFS[cfg.diffKey];
+  // 一天时长（现实秒）：开局可选 240–720 秒；未指定按旧版 240 秒（4 分钟/天）
+  const daySec = Math.max(120, Math.min(1800, Math.round(+(cfg.daySec) || 240)));
+  const cfgFull = Object.assign({}, cfg, { daySec });
   const map = genWorld(S, N);
   const objs = [], grid = new Int32Array(N * N).fill(-1);
   function addObj(t, x, y, extra) {
@@ -161,7 +164,8 @@ function newGame(cfg) {
   if (inv.watch && diff.cognition !== 'exact') { /* 自带手表：把时间认知提升为精确 */ }
 
   const G = {
-    cfg, diffKey: cfg.diffKey, diff, diffName: diff.n,
+    cfg: cfgFull, diffKey: cfg.diffKey, diff, diffName: diff.n,
+    daySec,
     seedInt: S, size: N, rich,
     rescueDay: cfg.days > 0 ? cfg.days : 0,
     cognition: (inv.watch && diff.cognition !== 'exact') ? 'exact' : diff.cognition,

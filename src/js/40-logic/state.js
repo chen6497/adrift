@@ -6,6 +6,11 @@ const KEYS = {};
 
 const dayOf = g => Math.floor(g.gm / 1440) + 1;
 const hourOf = g => (g.gm % 1440) / 60;
+const DEFAULT_DAY_SEC = 240;
+/* 该存档「一天」对应的现实秒数：开局可选 240–720 秒（4~12 分钟）；老存档 / 未设置默认 240 */
+function daySecOf(g) { const v = +(g && g.daySec); return (v > 0) ? v : DEFAULT_DAY_SEC; }
+/* 1 现实秒推进的游戏分钟数：240 秒/天 = 6 分/秒，720 秒/天 = 2 分/秒 */
+function gameMinPerSec(g) { return 1440 / daySecOf(g); }
 const wxName = { clear: '晴朗', cloud: '多云', rain: '下雨', storm: '暴风雨' };
 
 function has(id, n) { return (G.inv[id] || 0) >= (n || 1); }

@@ -30,6 +30,8 @@ function loadGame() {
   s.showMap = false; s.paused = false; s.speed = 1;
     if (s.player) { s.player.action = null; s.player.hasTorch = false; if (s.player.gender !== 'f') s.player.gender = (s.cfg && s.cfg.gender === 'f') ? 'f' : 'm'; }
     if (!Array.isArray(s.respawns)) s.respawns = [];
+    s.daySec = (+s.daySec > 0) ? +s.daySec : ((s.cfg && +s.cfg.daySec > 0) ? +s.cfg.daySec : 240);
+    if (s.cfg) s.cfg.daySec = s.daySec;
     s.target = null;
     s.shore = null;
     return s;

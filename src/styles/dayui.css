@@ -123,9 +123,9 @@
 #scr-start .charList .optBtn:disabled{opacity:.55;cursor:not-allowed;background:#faf5e8;}
 #scr-start .charList .optBtn:last-child:nth-child(odd){grid-column:1 / -1;}
 
-/* —— 岛上条件（三个下拉） —— */
-.spCardRow{display:flex;gap:10px;}
-.spRowItem{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;}
+/* —— 岛上条件（四个下拉，2×2 排布） —— */
+.spCardRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;}
+.spRowItem{min-width:0;display:flex;flex-direction:column;gap:5px;}
 .spMiniLabel{font-size:11.5px;color:var(--d-mute);letter-spacing:1.5px;font-weight:700;}
 #scr-start select{appearance:none;-webkit-appearance:none;width:100%;cursor:pointer;
   background:#fffdf8 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1.5l5 5 5-5' fill='none' stroke='%232a5d68' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 10px center;

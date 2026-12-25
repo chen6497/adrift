@@ -19,10 +19,11 @@ $('btnEndAgain').onclick = () => { G = null; openStart(); };
 $('btnGo').onclick = () => {
   const d = DIFFS[startSel.diffKey];
   const days = +$('selDays').value, size = +$('selSize').value, rich = +$('selRich').value;
+  const daySec = +$('selDayLen').value || 240;
   const seedTxt = $('inpSeed').value.trim();
   const seedInt = seedTxt ? seedFromStr(seedTxt) : Math.floor(rnd() * 1000000);
   if (hasSave()) clearSave();
-  startCG({ days, size, rich, diffKey: startSel.diffKey, gender: startSel.gender, char: startSel.char, carry: startSel.carry.slice(0, d.slots), seedInt });
+  startCG({ days, size, rich, daySec, diffKey: startSel.diffKey, gender: startSel.gender, char: startSel.char, carry: startSel.carry.slice(0, d.slots), seedInt });
 };
 $('cgSkip').onclick = () => { if (curScreen === 'cg') startGame(cg.pending); };
 $('btnCloseCraft').onclick = () => toggleCraft();

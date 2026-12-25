@@ -356,9 +356,9 @@ select:focus,.txt:focus{border-color:var(--gold);}
 #scr-start .charList .optBtn:disabled{opacity:.55;cursor:not-allowed;background:#faf5e8;}
 #scr-start .charList .optBtn:last-child:nth-child(odd){grid-column:1 / -1;}
 
-/* —— 岛上条件（三个下拉） —— */
-.spCardRow{display:flex;gap:10px;}
-.spRowItem{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;}
+/* —— 岛上条件（四个下拉，2×2 排布） —— */
+.spCardRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;}
+.spRowItem{min-width:0;display:flex;flex-direction:column;gap:5px;}
 .spMiniLabel{font-size:11.5px;color:var(--d-mute);letter-spacing:1.5px;font-weight:700;}
 #scr-start select{appearance:none;-webkit-appearance:none;width:100%;cursor:pointer;
   background:#fffdf8 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1.5l5 5 5-5' fill='none' stroke='%232a5d68' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 10px center;
@@ -507,6 +507,16 @@ select:focus,.txt:focus{border-color:var(--gold);}
                 <option value="45">45 天</option>
                 <option value="60">60 天</option>
                 <option value="0">永不救援（无限求生）</option>
+              </select>
+            </div>
+            <div class="spRowItem">
+              <div class="spMiniLabel">一天时长</div>
+              <select id="selDayLen">
+                <option value="240" selected>4 分钟 · 标准（240s）</option>
+                <option value="360">6 分钟（360s）</option>
+                <option value="480">8 分钟（480s）</option>
+                <option value="600">10 分钟（600s）</option>
+                <option value="720">12 分钟 · 慢节奏（720s）</option>
               </select>
             </div>
             <div class="spRowItem">
@@ -1140,10 +1150,13 @@ DENSITY[T.JUNGLE] = { tree: 0.046, banyan: 0.010, ironwood: 0.012, teak: 0.012, 
 DENSITY[T.HIGHLAND] = { rock: 0.022, flint: 0.010, grass: 0.012, fern: 0.008, fir: 0.018, oak: 0.014, birch: 0.014, bilberry: 0.014, willow: 0.006, moss: 0.020, lichen: 0.016, flower: 0.004, bamboo: 0.004, potato: 0.008, garlic: 0.006, herb: 0.006, lizard: 0.005 };
 DENSITY[T.ROCK] = { rock: 0.070, flint: 0.014, lichen: 0.030, moss: 0.026, gecko: 0.010 };
 
-/* ===== js/20-world/newgame.js (193 行) ===== */
+/* ===== js/20-world/newgame.js (197 行) ===== */
 /* 新开一局：初始化玩家、背包、世界物件、天气与潮汐 */
 function newGame(cfg) {
   const N = cfg.size, S = cfg.seedInt, rich = cfg.rich, diff = DIFFS[cfg.diffKey];
+  // 一天时长（现实秒）：开局可选 240–720 秒；未指定按旧版 240 秒（4 分钟/天）
+  const daySec = Math.max(120, Math.min(1800, Math.round(+(cfg.daySec) || 240)));
+  const cfgFull = Object.assign({}, cfg, { daySec });
   const map = genWorld(S, N);
   const objs = [], grid = new Int32Array(N * N).fill(-1);
   function addObj(t, x, y, extra) {
@@ -1304,7 +1317,8 @@ function newGame(cfg) {
   if (inv.watch && diff.cognition !== 'exact') { /* 自带手表：把时间认知提升为精确 */ }
 
   const G = {
-    cfg, diffKey: cfg.diffKey, diff, diffName: diff.n,
+    cfg: cfgFull, diffKey: cfg.diffKey, diff, diffName: diff.n,
+    daySec,
     seedInt: S, size: N, rich,
     rescueDay: cfg.days > 0 ? cfg.days : 0,
     cognition: (inv.watch && diff.cognition !== 'exact') ? 'exact' : diff.cognition,
@@ -1375,7 +1389,7 @@ function blockedAt(G, x, y) {
   return false;
 }
 
-/* ===== js/20-world/save.js (39 行) ===== */
+/* ===== js/20-world/save.js (41 行) ===== */
 /* 存档读写（localStorage） */
 /* ---------- 存档序列化 ---------- */
 function saveGame() {
@@ -1408,6 +1422,8 @@ function loadGame() {
   s.showMap = false; s.paused = false; s.speed = 1;
     if (s.player) { s.player.action = null; s.player.hasTorch = false; if (s.player.gender !== 'f') s.player.gender = (s.cfg && s.cfg.gender === 'f') ? 'f' : 'm'; }
     if (!Array.isArray(s.respawns)) s.respawns = [];
+    s.daySec = (+s.daySec > 0) ? +s.daySec : ((s.cfg && +s.cfg.daySec > 0) ? +s.cfg.daySec : 240);
+    if (s.cfg) s.cfg.daySec = s.daySec;
     s.target = null;
     s.shore = null;
     return s;
@@ -7289,7 +7305,7 @@ function renderCG(cg, time) {
   ctx.restore();
 }
 
-/* ===== js/40-logic/state.js (39 行) ===== */
+/* ===== js/40-logic/state.js (44 行) ===== */
 /* =========================================================
  * 游戏逻辑：时间 / 状态 / 交互 / 制作 / 天气 / 结局 / 结算
  * ========================================================= */
@@ -7298,6 +7314,11 @@ const KEYS = {};
 
 const dayOf = g => Math.floor(g.gm / 1440) + 1;
 const hourOf = g => (g.gm % 1440) / 60;
+const DEFAULT_DAY_SEC = 240;
+/* 该存档「一天」对应的现实秒数：开局可选 240–720 秒（4~12 分钟）；老存档 / 未设置默认 240 */
+function daySecOf(g) { const v = +(g && g.daySec); return (v > 0) ? v : DEFAULT_DAY_SEC; }
+/* 1 现实秒推进的游戏分钟数：240 秒/天 = 6 分/秒，720 秒/天 = 2 分/秒 */
+function gameMinPerSec(g) { return 1440 / daySecOf(g); }
 const wxName = { clear: '晴朗', cloud: '多云', rain: '下雨', storm: '暴风雨' };
 
 function has(id, n) { return (G.inv[id] || 0) >= (n || 1); }
@@ -7544,7 +7565,7 @@ function tryInteract() {
   if (o.t === 'fish' && o.regrow > G.gm) { toast('鱼群受惊散开了，过一会儿再来。'); return; }
   if (o.t === 'palm' && !o.avail && o.regrow > G.gm) { toast(`这棵椰子树暂时没椰子了，大约还要 ${fmtDur(o.regrow - G.gm)}。`); return; }
   const info = actionInfo(o);
-  G.player.action = { o, label: info.label, start: G.gm, dur: info.dur * 6 }; // 秒 → 游戏分钟（1 实时秒 = 6 游戏分）
+  G.player.action = { o, label: info.label, start: G.gm, dur: info.dur * gameMinPerSec(G) }; // 现实秒 → 游戏分钟（随一天时长换算）
   G.player.action.end = G.gm + G.player.action.dur;
 }
 
@@ -8315,7 +8336,7 @@ function updateGame(dt) {
   if (!G || G.over || G.paused) return;
   const sp = G.speed; if (!sp) return;
   const gdt = dt * sp;            // 受倍速影响的“实时秒”
-  const dg = gdt * 6;             // 游戏分钟（1 天 = 1440 分 = 240 实时秒）
+  const dg = gdt * gameMinPerSec(G); // 游戏分钟：240 秒/天 → 6 分/秒；720 秒/天 → 2 分/秒
   const p = G.player;
   if (p.eat > 0) p.eat = Math.max(0, p.eat - gdt);
 
@@ -8575,7 +8596,7 @@ function ending(key) {
  * ========================================================= */
 let curScreen = 'menu';
 let hudTimer = 0, hotSig = '', craftTimer = 0;
-const startSel = { diffKey: 'survivor', gender: 'm', char: 'survivor', carry: [], days: 30, size: 72, rich: 1 };
+const startSel = { diffKey: 'survivor', gender: 'm', char: 'survivor', carry: [], days: 30, size: 72, rich: 1, daySec: 240 };
 const cg = { t: 0, phase: 'storm', flash: 0, boltSeed: 1, awake: 0, lines: [], lineIdx: -2, pending: null, timing: [] };
 
 const SCREEN_IDS = ['scr-menu', 'scr-start', 'scr-shop', 'scr-codex', 'scr-end'];
@@ -9260,7 +9281,7 @@ function syncSpeedBtns() {
   document.querySelectorAll('#speedBtns button').forEach(b => b.classList.toggle('on', +b.dataset.sp === G.speed));
 }
 
-/* ===== js/50-ui/bindings.js (41 行) ===== */
+/* ===== js/50-ui/bindings.js (42 行) ===== */
 /* =========================================================
  * 事件绑定
  * ========================================================= */
@@ -9282,10 +9303,11 @@ $('btnEndAgain').onclick = () => { G = null; openStart(); };
 $('btnGo').onclick = () => {
   const d = DIFFS[startSel.diffKey];
   const days = +$('selDays').value, size = +$('selSize').value, rich = +$('selRich').value;
+  const daySec = +$('selDayLen').value || 240;
   const seedTxt = $('inpSeed').value.trim();
   const seedInt = seedTxt ? seedFromStr(seedTxt) : Math.floor(rnd() * 1000000);
   if (hasSave()) clearSave();
-  startCG({ days, size, rich, diffKey: startSel.diffKey, gender: startSel.gender, char: startSel.char, carry: startSel.carry.slice(0, d.slots), seedInt });
+  startCG({ days, size, rich, daySec, diffKey: startSel.diffKey, gender: startSel.gender, char: startSel.char, carry: startSel.carry.slice(0, d.slots), seedInt });
 };
 $('cgSkip').onclick = () => { if (curScreen === 'cg') startGame(cg.pending); };
 $('btnCloseCraft').onclick = () => toggleCraft();

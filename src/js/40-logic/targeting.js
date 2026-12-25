@@ -95,6 +95,6 @@ function tryInteract() {
   if (o.t === 'fish' && o.regrow > G.gm) { toast('鱼群受惊散开了，过一会儿再来。'); return; }
   if (o.t === 'palm' && !o.avail && o.regrow > G.gm) { toast(`这棵椰子树暂时没椰子了，大约还要 ${fmtDur(o.regrow - G.gm)}。`); return; }
   const info = actionInfo(o);
-  G.player.action = { o, label: info.label, start: G.gm, dur: info.dur * 6 }; // 秒 → 游戏分钟（1 实时秒 = 6 游戏分）
+  G.player.action = { o, label: info.label, start: G.gm, dur: info.dur * gameMinPerSec(G) }; // 现实秒 → 游戏分钟（随一天时长换算）
   G.player.action.end = G.gm + G.player.action.dur;
 }

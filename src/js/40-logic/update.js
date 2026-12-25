@@ -4,7 +4,7 @@ function updateGame(dt) {
   if (!G || G.over || G.paused) return;
   const sp = G.speed; if (!sp) return;
   const gdt = dt * sp;            // 受倍速影响的“实时秒”
-  const dg = gdt * 6;             // 游戏分钟（1 天 = 1440 分 = 240 实时秒）
+  const dg = gdt * gameMinPerSec(G); // 游戏分钟：240 秒/天 → 6 分/秒；720 秒/天 → 2 分/秒
   const p = G.player;
   if (p.eat > 0) p.eat = Math.max(0, p.eat - gdt);
 
