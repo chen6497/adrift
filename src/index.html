@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>荒岛求生</title>
+<!-- @styles -->
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ui">
+
+  <!-- ===== 主界面 ===== -->
+  <div id="scr-menu" class="screen">
+    <div class="menuPts">生存点<b id="menuPts">0</b></div>
+    <h1 class="gameTitle">荒岛求生</h1>
+    <div class="subTitle">A D R I F T · 撑 到 救 援 那 一 天</div>
+    <div class="menuStack">
+      <button id="btnNew" class="btn primary">开始新的挑战</button>
+      <button id="btnContinue" class="btn hidden">继续上次的挑战</button>
+      <button id="btnShop" class="btn">生存点商店</button>
+      <button id="btnCodex" class="btn">图鉴与记录</button>
+    </div>
+    <div class="menuFoot">落海 → 上岛 → 熬过黑夜 → 等风来</div>
+  </div>
+
+  <!-- ===== 开局设定 ===== -->
+  <div id="scr-start" class="screen dim hidden">
+    <div class="panel startPanel">
+      <div class="spHead">
+        <div>
+          <div class="spEyebrow">NEW JOURNEY · 启程之前</div>
+          <h2 class="spTitle">开 局 设 定</h2>
+          <p class="spSub">每一次选择，都是一次不同的求生。</p>
+        </div>
+        <div class="spSteps">
+          <span class="spStep"><i>1</i>定难度</span>
+          <span class="spStep"><i>2</i>选流落者</span>
+          <span class="spStep"><i>3</i>挑行囊</span>
+        </div>
+      </div>
+
+      <div class="spBody">
+        <!-- 左列：难度 / 出身 / 岛上条件 -->
+        <div class="spCol spColL">
+          <section class="spCard">
+            <div class="spLabel">难度<span class="spHint">决定生存点倍率与可携带物品数</span></div>
+            <div class="diffGrid" id="diffCards"></div>
+            <div class="spNote" id="diffInfo"></div>
+          </section>
+
+          <section class="spCard">
+            <div class="spLabel">出身<span class="spHint">各有长处，也各有短处</span></div>
+            <div class="charList" id="charList"></div>
+          </section>
+
+          <section class="spCard spCardRow">
+            <div class="spRowItem">
+              <div class="spMiniLabel">救援倒计时</div>
+              <select id="selDays">
+                <option value="3">3 天（速通挑战）</option>
+                <option value="7">7 天（一周）</option>
+                <option value="15">15 天（半个月）</option>
+                <option value="30" selected>30 天（一个月）</option>
+                <option value="45">45 天</option>
+                <option value="60">60 天</option>
+                <option value="0">永不救援（无限求生）</option>
+              </select>
+            </div>
+            <div class="spRowItem">
+              <div class="spMiniLabel">岛屿大小</div>
+              <select id="selSize">
+                <option value="60">小岛 60×60</option>
+                <option value="88" selected>中岛 88×88</option>
+                <option value="112">大岛 112×112</option>
+                <option value="140">巨型岛 140×140</option>
+              </select>
+            </div>
+            <div class="spRowItem">
+              <div class="spMiniLabel">资源丰富度</div>
+              <select id="selRich">
+                <option value="0.55">贫瘠 ×0.55</option>
+                <option value="1" selected>普通 ×1</option>
+                <option value="1.6">丰饶 ×1.6</option>
+                <option value="2.2">乐园 ×2.2</option>
+              </select>
+            </div>
+          </section>
+        </div>
+
+        <!-- 右列：主角立绘选人 -->
+        <div class="spCol spColR">
+          <section class="spCard spCharCard">
+            <div class="spLabel">主角<span class="spHint">只改外观，不影响数值</span></div>
+            <div class="portraitCard">
+              <img id="portraitImg" alt="主角立绘">
+              <div class="portraitCap"><b id="portraitName"></b><small id="portraitLook"></small></div>
+            </div>
+            <div class="pickCards" id="genderList"></div>
+            <div class="spCharFoot">
+              <div class="pickPrev">
+                <canvas id="charPrev" width="150" height="122"></canvas>
+                <span>游戏内实时动作</span>
+              </div>
+              <div class="pickTraits" id="genderInfo"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 行囊 -->
+      <section class="spCard spCarry">
+        <div class="spLabel">行囊<span class="spHint">只能带上已解锁、且在槽位上限内的物品</span><span class="spCount" id="carrySlots"></span></div>
+        <div class="carryList" id="carryList"></div>
+        <div class="spSeed">
+          <span class="spMiniLabel">随机种子</span>
+          <input class="txt" id="inpSeed" placeholder="留空则随机" maxlength="12">
+          <span class="spHint">同一种子 = 同一座岛</span>
+        </div>
+      </section>
+
+      <div class="startFoot">
+        <button id="btnBackStart" class="dBtn ghost">← 返回</button>
+        <div class="footOdo">未知的岛 · 未知的天气 · 未知的自己</div>
+        <button id="btnGo" class="dBtn primary big">启 程 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 商店 ===== -->
+  <div id="scr-shop" class="screen dim hidden">
+    <div class="panel">
+      <div class="shopHead">
+        <div>
+          <h2 class="secTitle" style="margin-bottom:2px">生 存 点 商 店</h2>
+          <p class="secSub" style="margin-bottom:0">存活越久，攒得越多。这里卖的不是通关捷径，而是更多种活法。</p>
+        </div>
+        <div class="pts">生存点<b id="shopPts">0</b><button id="btnBackShop" class="btn small" style="margin-left:16px">← 返回</button></div>
+      </div>
+      <div class="scrollBox">
+        <div class="shopSec">开 局 物 品 · 解锁后可在开局携带（受携带槽位限制）</div>
+        <div class="cards" id="shopItems"></div>
+        <div class="shopSec">出 身 · 各有长处，也各有短处</div>
+        <div class="cards" id="shopChars"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 图鉴 ===== -->
+  <div id="scr-codex" class="screen dim hidden">
+    <div class="panel">
+      <div class="shopHead">
+        <div>
+          <h2 class="secTitle" style="margin-bottom:2px">图 鉴 与 记 录</h2>
+          <p class="secSub" style="margin-bottom:0">每一种死法也是一种活过的证明。</p>
+        </div>
+        <div><button id="btnBackCodex" class="btn small">← 返回</button></div>
+      </div>
+      <div class="scrollBox">
+        <div class="shopSec">结 局 图 鉴</div>
+        <div class="codexGrid" id="endCodex"></div>
+        <div class="shopSec">生 存 记 录</div>
+        <div id="statCodex"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 结算 ===== -->
+  <div id="scr-end" class="screen dim hidden">
+    <div class="panel">
+      <h2 id="endTitle"></h2>
+      <div id="endSub"></div>
+      <div id="endStats"></div>
+      <div id="endPoints"></div>
+      <div id="endBreak"></div>
+      <div class="endRow">
+        <button id="btnEndMenu" class="btn">返回主界面</button>
+        <button id="btnEndAgain" class="btn primary">再来一局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== HUD ===== -->
+  <div id="hud" class="hidden">
+    <div id="stats"></div>
+    <div id="clock">
+      <div class="day" id="cDay">第 1 天</div>
+      <div class="tm" id="cTime"></div>
+      <div class="rs" id="cRescue"></div>
+      <div class="wx" id="cWx"></div>
+      <div class="wx" id="cTide"></div>
+      <div id="speedBtns">
+        <button data-sp="0">⏸</button><button data-sp="1" class="on">1x</button><button data-sp="2">2x</button><button data-sp="4">4x</button>
+      </div>
+    </div>
+    <div id="toasts"></div>
+    <div id="hint"></div>
+    <div class="keysTip">WASD / 方向键 移动 · Shift 奔跑 · F 交互 · C 制作 · 1~0 使用物品 · M 地图 · R 刻日</div>
+    <div id="hotbar"></div>
+    <div id="hudButtons">
+      <div class="row"><button id="hbCraft">制作 C</button><button id="hbMap">地图 M</button><button id="hbTally">刻日 R</button></div>
+      <div class="row"><button id="hbSave">存档</button><button id="hbQuit">放弃并返回</button></div>
+    </div>
+    <div id="craftPanel" class="hidden">
+      <h3>制 作 <button id="btnCloseCraft">关闭 C</button></h3>
+      <div id="craftList"></div>
+    </div>
+  </div>
+
+  <!-- ===== 悬停名称提示 ===== -->
+  <div id="tip"></div>
+
+  <!-- ===== CG ===== -->
+  <div id="cg" class="hidden">
+    <div class="bars t"></div><div class="bars b"></div>
+    <button id="cgSkip">跳过 ▸</button>
+    <div id="cgText"></div>
+  </div>
+
+</div>
+<!-- @scripts -->
+</body>
+</html>

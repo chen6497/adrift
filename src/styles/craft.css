@@ -1,0 +1,12 @@
+/* ---------- 制作面板 ---------- */
+#craftPanel{position:absolute;right:16px;top:150px;width:330px;max-height:64vh;display:flex;flex-direction:column;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;}
+#craftPanel h3{margin:0 0 8px;font-size:15px;color:var(--gold);letter-spacing:2px;display:flex;justify-content:space-between;align-items:center;}
+#craftPanel h3 button{font-size:11px;padding:1px 7px;background:#22304a;border:1px solid #38507a;color:#b7c5da;border-radius:4px;}
+#craftList{overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding-right:4px;}
+.recipe{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#111a2b;border:1px solid #263450;border-radius:8px;padding:7px 9px;font-size:12.5px;}
+.recipe .info b{font-size:13.5px;}
+.recipe .info small{display:block;color:var(--sub);margin-top:2px;line-height:1.45;}
+.recipe .cost{color:#c5b27a;}
+.recipe .cost .no{color:#c96f6f;}
+.recipe button{padding:4px 11px;font-size:12px;flex-shrink:0;}

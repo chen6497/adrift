@@ -1,0 +1,16 @@
+/* 结局表 */
+/* ---------- 结局 ---------- */
+const ENDINGS = {
+  starve:  { n: '饿死',       sub: '岛上有那么多吃的，你只是没来得及。', bonus: 0,  hint: '让饱食归零' },
+  thirst:  { n: '渴死',       sub: '海水包围着你，却没有一滴能喝。', bonus: 0,  hint: '让水分归零' },
+  cold:    { n: '失温而死',   sub: '夜里的风把最后一点体温也带走了。', bonus: 0,  hint: '体温过低' },
+  heat:    { n: '中暑而死',   sub: '烈日下，你没能找到一片阴凉。', bonus: 0,  hint: '体温过高' },
+  sick:    { n: '病死',       sub: '一场没能熬过去的病。', bonus: 0,  hint: '生病未治愈' },
+  insane:  { n: '精神崩塌',   sub: '黑暗和孤独，比饥饿更早把你吞没。', bonus: 0,  hint: '精神归零' },
+  poison:  { n: '蛇毒发作',   sub: '花斑蛇的毒顺着血走到了心里，你没能撑到天亮。', bonus: 0, hint: '被蛇咬伤后没及时嚼清热草' },
+  beast:   { n: '死于野兽',   sub: '野猪的獠牙，比你想的还要快。', bonus: 0, hint: '没带竹矛就去招惹野猪' },
+  rescued: { n: '获救 · 回家', sub: '直升机的轰鸣穿过海风——你点燃的那堆火，他们看见了。', bonus: 15, hint: '救援日当天在火堆旁' },
+  missed:  { n: '错过救援',   sub: '飞机在岛上盘旋了一圈，然后飞走了。他们没看见你。', bonus: 3,  hint: '救援日当天附近没有燃烧的营火' },
+  islander:{ n: '岛之主人',   sub: '一年又一年，你已经不需要救援，也不再计算日子。', bonus: 25, hint: '无限模式存活 60 天' },
+};
+const ENDING_ORDER = ['rescued', 'missed', 'islander', 'starve', 'thirst', 'cold', 'heat', 'sick', 'insane', 'poison', 'beast'];

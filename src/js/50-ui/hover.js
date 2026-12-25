@@ -1,0 +1,105 @@
+/* =========================================================
+ * 悬停提示：鼠标指向场景物件 / 物品栏格子时，即时浮出名称
+ *   - 场景物件：按绘制高度做椭圆命中，优先小物件（燧石 / 贝壳不会被身后的大树抢走）
+ *   - 物品栏：data-tip-* 属性 → 名称 + 效果说明（替代浏览器自带 title 的延迟浮窗）
+ *   - 悬停中的物件由 renderGame 在脚下画一圈暖光（见 scene.js 5b）
+ * ========================================================= */
+const HOVER = { on: false, mx: -999, my: -999, obj: null, key: '' };
+let tipEl = null;
+
+function initHover() {
+  tipEl = $('tip');
+  window.addEventListener('pointermove', e => { HOVER.mx = e.clientX; HOVER.my = e.clientY; HOVER.on = true; });
+  window.addEventListener('pointerdown', e => { HOVER.mx = e.clientX; HOVER.my = e.clientY; HOVER.on = true; });
+  document.addEventListener('pointerleave', () => { HOVER.on = false; HOVER.obj = null; hideTip(); });
+  window.addEventListener('blur', () => { HOVER.on = false; HOVER.obj = null; hideTip(); });
+}
+
+function hideTip() {
+  HOVER.key = '';
+  if (tipEl && tipEl.className) { tipEl.className = ''; tipEl.innerHTML = ''; }
+}
+
+/* 物件状态小字：熟了 / 没熟 / 还晒着 / 火灭没灭……（没有就返回空串） */
+function objSubLabel(o) {
+  const p = G.player;
+  if (o.t === 'campfire' || o.t === 'stove') {
+    if (o.lit) return o.dying ? '火快灭了，得添柴' : '燃烧中';
+    return (G.lighterFuel > 0 || has('torch')) ? '未点燃 · 可以生火' : '已熄灭 · 缺火源';
+  }
+  if (o.t === 'palm') return (!o.avail && o.regrow > G.gm) ? '这棵暂时没结果' : (o.avail ? '树上有椰子' : '');
+  if (o.t === 'fish') return o.regrow > G.gm ? '鱼群受惊散开了' : '';
+  if (o.t === 'crop_potato' || o.t === 'crop_chili' || o.t === 'crop_garlic') return G.gm >= (o.growAt || 0) ? '已成熟，可以收获' : '还在生长';
+  if (o.t === 'saltpan') return o.ready ? '盐已析出，可以收盐' : '正在晒盐';
+  if (o.t === 'rack') { if (!o.slot) return '空着 · 可以挂生鱼'; return G.gm < o.readyAt ? '正在风干' : '风干好了，可以收'; }
+  if (o.t === 'trap') return o.catch ? '笼里有货，可以收笼' : '';
+  if (o.t === 'snare') return o.catch ? '套到猎物了' : '';
+  if (o.t === 'turtlenest' || o.t === 'turtle' || o.t === 'birdcolony') return o.avail === false ? '这会儿没什么可拿' : '';
+  if (o.t === 'cave') return has('pick') ? '带着镐，可以凿开' : '需要石镐才能凿开';
+  if ((o.t === 'shelter' || o.t === 'cavehome' || o.t === 'bamhouse') && p && (p.action === null)) return (hourOf(G) >= 18.5 || hourOf(G) < 5) ? '夜里可以在这里过夜' : '';
+  return '';
+}
+
+/* 命中测试：屏幕坐标 → 物件（已探索、在视口内） */
+function pickWorldObj(mx, my) {
+  if (!G) return null;
+  const N = G.size, hw = TW / 2, hh = TH / 2, camX = G.camX | 0, camY = G.camY | 0;
+  let best = null, bestScore = 1e9;
+  for (let i = 0; i < G.objs.length; i++) {
+    const o = G.objs[i];
+    if (!G.seen[o.y * N + o.x]) continue;
+    const sx = (o.x - o.y) * hw + camX, sy = (o.x + o.y) * hh + camY + hh - ELEV[G.map[o.y * N + o.x]];
+    if (sx < -80 || sx > W + 80 || sy < -60 || sy > H + 80) continue;
+    const h = Math.max(16, OBJ_HOFF[o.t] || 40);
+    const halfW = Math.max(15, h * (h >= 80 ? 0.4 : 0.46));
+    const halfH = h * 0.56 + 6;
+    const cy = sy - h * 0.5;
+    const dx = mx - sx, dy = my - cy;
+    if (Math.abs(dx) > halfW || Math.abs(dy) > halfH) continue;
+    const metric = (dx * dx) / (halfW * halfW) + (dy * dy) / (halfH * halfH);
+    if (metric > 1) continue;
+    // 分越低越优先：越靠近物件中心，且小物件略微优先（不被身后的大树 / 竹林抢走）
+    const score = metric * (0.55 + Math.min(h, 180) / 220);
+    if (score < bestScore) { bestScore = score; best = o; }
+  }
+  return best;
+}
+
+function updateHoverTip() {
+  if (!tipEl) return;
+  if (!HOVER.on || curScreen !== 'game' || !G || G.over) { HOVER.obj = null; hideTip(); return; }
+  const mx = HOVER.mx, my = HOVER.my;
+  const el = document.elementFromPoint(mx, my);
+  let html = '', key = '', obj = null;
+  if (el && el.closest) {
+    const it = el.closest('[data-tip-n]');
+    if (it) {
+      key = 'i:' + it.dataset.tipN;
+      const ic = it.dataset.tipIc ? `<span class="tipIc">${it.dataset.tipIc}</span>` : '';
+      const dd = it.dataset.tipD ? `<div class="tipSub">${it.dataset.tipD}</div>` : '';
+      html = `<div class="tipName">${ic}${it.dataset.tipN}</div>${dd}`;
+    }
+  }
+  if (!key && (!el || el.id === 'cv')) {
+    obj = pickWorldObj(mx, my);
+    if (obj) {
+      const def = OBJ_DEF[obj.t];
+      const sub = objSubLabel(obj);
+      const isT = G.target === obj && !G.player.action;
+      key = 'o:' + obj.id + ':' + sub + ':' + (isT ? actionInfo(obj).label : '');
+      html = `<div class="tipName">${def.n}</div>` + (sub ? `<div class="tipSub">${sub}</div>` : '') +
+        (isT ? `<div class="tipKey"><b>F</b>${actionInfo(obj).label}</div>` : '');
+    }
+  }
+  HOVER.obj = obj;
+  if (!key) { hideTip(); return; }
+  if (HOVER.key !== key) { HOVER.key = key; tipEl.innerHTML = html; tipEl.className = 'on'; }
+  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  let x = mx + 18, y = my + 22;
+  if (x + w > window.innerWidth - 8) x = mx - w - 14;
+  if (y + h > window.innerHeight - 8) y = my - h - 14;
+  tipEl.style.left = Math.round(Math.max(6, x)) + 'px';
+  tipEl.style.top = Math.round(Math.max(6, y)) + 'px';
+}
+
+initHover();

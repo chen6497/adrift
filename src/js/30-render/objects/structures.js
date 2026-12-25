@@ -1,0 +1,353 @@
+/* 建筑与设施：营火 / 窝棚 / 洞穴与洞居 / 泥灶 / 竹屋 / 竹槽 / 晒盐池 / 风干架 / 鱼笼 / 套索 / 湿泥坑 */
+OBJ_PAINTERS['mudpit'] = function (o, sx, sy, time, seed) {
+  ell(sx, sy + 1, 24, 11, '#4a3a28', OUT, 1.8);
+  ell(sx, sy + 0.6, 20, 8.6, o.avail ? '#6b563b' : '#54402c', OUT, 1.4);
+  ell(sx - 4, sy - 1.4, 11, 3.6, 'rgba(160,196,214,.32)');
+  if (o.avail) {
+    ell(sx + 6, sy + 2, 6.4, 2.4, 'rgba(170,205,220,.25)');
+    const rp = (time * 0.5 + seed * 0.1) % 1;
+    ell(sx - 2, sy - 1, 3 + rp * 5, 1.2 + rp * 1.8, null, `rgba(210,235,245,${0.4 * (1 - rp)})`, 1.1);
+  }
+  // 泥堆和脚印
+  for (const [dx, dy, r] of [[-17, 4, 4.4], [16, -2, 3.8], [12, 5, 3.2]]) { ell(sx + dx, sy + dy, r, r * 0.6, '#7a6446', OUT, 1.4); ell(sx + dx - 1, sy + dy - 0.8, r * 0.4, r * 0.22, 'rgba(200,175,130,.4)'); }
+};
+
+OBJ_PAINTERS['spout'] = function (o, sx, sy, time, seed) {
+  blobShadow(sx, sy + 2, 22, 8);
+  // 支架：两根分叉竹桩
+  for (const dx of [-15, 8]) {
+    line(sx + dx, sy + 1, sx + dx + 1, sy - 24, OUT, 6.2); line(sx + dx, sy + 1, sx + dx + 1, sy - 24, '#a8cf63', 3.6);
+    line(sx + dx - 2.6, sy - 12, sx + dx + 3.6, sy - 12, '#86ad4b', 1.4);
+  }
+  // 竹槽（斜架，从水塘一侧引过来）
+  const ax = sx - 24, ay = sy - 40, bx = sx + 16, by = sy - 21;
+  line(ax, ay, bx, by, OUT, 9.4); line(ax, ay, bx, by, '#9cc45a', 5.8); line(ax, ay - 1.4, bx, by - 1.4, '#cfe694', 1.5);
+  for (let i = 1; i <= 3; i++) { const k = i / 4; line(ax + (bx - ax) * k - 3, ay + (by - ay) * k - 3, ax + (bx - ax) * k + 3, ay + (by - ay) * k + 3, 'rgba(40,70,24,.55)', 1.5); }
+  // 槽口
+  ell(bx, by, 6.4, 4.6, '#d9e8a8', OUT, 1.8); ell(bx, by, 4.2, 2.8, '#3f6d7a');
+  // 水流
+  const wob = Math.sin(time * 6 + seed) * 1.2;
+  ctx.beginPath(); ctx.moveTo(bx, by + 1.4); ctx.quadraticCurveTo(bx + 4 + wob, by + 10, bx - 1 + wob * 0.6, sy - 3);
+  ctx.strokeStyle = 'rgba(120,205,235,.85)'; ctx.lineWidth = 4.4; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(bx, by + 1.4); ctx.quadraticCurveTo(bx + 4 + wob, by + 10, bx - 1 + wob * 0.6, sy - 3);
+  ctx.strokeStyle = 'rgba(235,252,255,.8)'; ctx.lineWidth = 1.4; ctx.stroke();
+  // 接水竹盆
+  ell(sx + 2, sy, 13, 5.6, '#8fb556', OUT, 1.9); ell(sx + 2, sy - 0.4, 10.4, 4.1, '#3f8fa8', '#25596c', 1.2);
+  ell(sx + 0, sy - 1.2, 5, 1.3, 'rgba(230,250,255,.5)');
+  const rp = (time * 1.1 + seed * 0.2) % 1;
+  ell(sx - 1, sy - 0.6, 2 + rp * 8, 0.9 + rp * 2.8, null, `rgba(225,248,255,${0.55 * (1 - rp)})`, 1.2);
+};
+
+OBJ_PAINTERS['saltpan'] = function (o, sx, sy, time, seed) {
+  // 泥埂盐池
+  ell(sx, sy + 1, 28, 12.6, '#8a7355', OUT, 2.2);
+  ell(sx, sy + 0.6, 24.5, 10, '#a58a66', OUT, 1.4);
+  ell(sx, sy, 20.5, 8.2, o.ready ? '#efeade' : '#3f8ea6', OUT, 1.6);
+  if (o.ready) {
+    // 析出的白盐
+    ell(sx - 2, sy - 0.8, 16, 5.6, '#fbf8ee');
+    for (let i = 0; i < 12; i++) { const h1 = hash2(i, seed, 3), h2 = hash2(seed, i, 5); ell(sx + (h1 - 0.5) * 30, sy + (h2 - 0.5) * 10, 1.5, 0.9, 'rgba(150,150,160,.5)'); }
+    ell(sx - 6, sy - 3, 7, 2.2, 'rgba(255,255,255,.85)');
+    ell(sx + 8, sy + 2.6, 5.4, 2.4, '#ffffff', OUT, 1.2); // 盐堆
+  } else {
+    ell(sx - 3, sy - 1, 15, 4.4, '#5aa9c2');
+    ell(sx - 6, sy - 2, 7, 1.8, 'rgba(230,250,255,.5)');
+    const sp = Math.sin(time * 2.2 + seed) * 0.5 + 0.5;
+    ell(sx + 6, sy + 1.4, 4 * sp + 1.5, 1.1 * sp + 0.4, `rgba(255,255,255,${0.35 + 0.4 * sp})`);
+    // 日晒进度条
+    const pr = clamp((o.prog || 0) / 420, 0, 1);
+    if (pr > 0.03) {
+      const bw = 34, bx = sx - bw / 2, by = sy - 30;
+      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, 6.5);
+      ctx.fillStyle = '#2a2a2a'; ctx.fillRect(bx, by, bw, 3.5);
+      ctx.fillStyle = '#f4f1e4'; ctx.fillRect(bx, by, bw * pr, 3.5);
+    }
+  }
+  // 竹片压边
+  for (const [x1, y1, x2, y2] of [[-25, -2, -16, -8], [25, -2, 16, -8], [-24, 4, -14, 9], [24, 4, 14, 9]]) {
+    line(sx + x1, sy + y1, sx + x2, sy + y2, OUT, 4.6); line(sx + x1, sy + y1, sx + x2, sy + y2, '#a8cf63', 2.4);
+  }
+};
+
+OBJ_PAINTERS['stove'] = function (o, sx, sy, time, seed) {
+  blobShadow(sx, sy + 3, 24, 9);
+  // 泥灶身（圆顶）
+  ctx.beginPath();
+  ctx.moveTo(sx - 18, sy); ctx.quadraticCurveTo(sx - 17, sy - 26, sx - 7, sy - 32);
+  ctx.quadraticCurveTo(sx + 1, sy - 36, sx + 8, sy - 32); ctx.quadraticCurveTo(sx + 17, sy - 26, sx + 18, sy);
+  ctx.closePath();
+  ctx.fillStyle = '#a8764f'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.6; ctx.stroke();
+  // 受光 / 背光 / 裂纹 / 草筋
+  ctx.beginPath(); ctx.moveTo(sx - 15, sy - 2); ctx.quadraticCurveTo(sx - 14, sy - 22, sx - 6, sy - 29); ctx.quadraticCurveTo(sx - 3, sy - 30, sx - 2, sy - 27); ctx.quadraticCurveTo(sx - 10, sy - 20, sx - 10, sy - 2); ctx.closePath();
+  ctx.fillStyle = 'rgba(226,180,130,.5)'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(sx + 7, sy - 2); ctx.quadraticCurveTo(sx + 9, sy - 22, sx + 4, sy - 32); ctx.quadraticCurveTo(sx + 12, sy - 29, sx + 16, sy - 2); ctx.closePath();
+  ctx.fillStyle = 'rgba(110,70,40,.45)'; ctx.fill();
+  line(sx - 11, sy - 20, sx - 5, sy - 14, 'rgba(80,48,24,.6)', 1.3); line(sx + 12, sy - 12, sx + 7, sy - 8, 'rgba(80,48,24,.5)', 1.2);
+  for (let i = 0; i < 5; i++) line(sx - 13 + i * 6.4, sy - 5 - (i % 2) * 2, sx - 10.6 + i * 6.4, sy - 4 - (i % 2) * 2, 'rgba(210,180,120,.5)', 1.1);
+  // 灶口
+  ctx.beginPath(); ctx.moveTo(sx - 8.6, sy + 0.4); ctx.quadraticCurveTo(sx - 8.6, sy - 14, sx, sy - 15.4); ctx.quadraticCurveTo(sx + 8.6, sy - 14, sx + 8.6, sy + 0.4); ctx.closePath();
+  ctx.fillStyle = 'rgba(255,140,50,.85)'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.2; ctx.stroke();
+  if (o.lit) {
+    ell(sx, sy - 2, 7.4, 3, 'rgba(255,200,100,.8)');
+    drawFlame(sx, sy - 2.6, time, 0.56);
+    for (let i = 0; i < 3; i++) { const ph = ((time * 1.2 + i * 0.41 + seed * 0.1) % 1); circ(sx + Math.sin(time * 4 + i * 2.3) * 5, sy - 20 - ph * 26, 1.4 * (1 - ph * 0.6), `rgba(255,${170 - ph * 60 | 0},60,${0.8 * (1 - ph)})`); }
+    // 青烟
+    for (let i = 0; i < 3; i++) {
+      const ph = ((time * 0.35 + i * 0.33) % 1);
+      circ(sx + 2 + Math.sin(time * 1.6 + i * 2) * 5 + ph * 6, sy - 36 - ph * 26, 3 + ph * 6, `rgba(210,215,220,${0.20 * (1 - ph)})`);
+    }
+  } else {
+    ell(sx, sy - 3, 5.4, 2.2, '#241812');
+    line(sx - 4, sy - 6, sx + 3, sy - 2.6, '#4a3020', 1.8);
+  }
+  // 灶顶烟囱口
+  ell(sx + 2, sy - 34, 5.2, 2.4, '#7a5236', OUT, 1.8); ell(sx + 2, sy - 34.6, 2.8, 1.2, '#2b1a10');
+  if (o.lit || o.fuel < 100) {
+    const bw = 36, bx = sx - bw / 2, by = sy - 50;
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, 7);
+    ctx.fillStyle = '#2a2a2a'; ctx.fillRect(bx, by, bw, 4);
+    ctx.fillStyle = o.fuel > 30 ? '#ffb347' : '#e76f51'; ctx.fillRect(bx, by, bw * clamp(o.fuel / 100, 0, 1), 4);
+  }
+};
+
+OBJ_PAINTERS['rack'] = function (o, sx, sy, time, seed) {
+  blobShadow(sx, sy + 3, 27, 9);
+  // 竹竿人字架
+  const pole = (x1, y1, x2, y2) => { line(x1, y1, x2, y2, OUT, 6.2); line(x1, y1, x2, y2, '#a8cf63', 3.6); line(x1, y1 - 1, x2, y2 - 1, '#cfe694', 1.1); };
+  pole(sx - 17, sy, sx - 8, sy - 48); pole(sx - 5, sy, sx - 14, sy - 46);
+  pole(sx + 17, sy, sx + 8, sy - 48); pole(sx + 5, sy, sx + 14, sy - 46);
+  pole(sx - 20, sy - 44, sx + 20, sy - 44);
+  for (const dx of [-14, 14]) { line(sx + dx - 2.4, sy - 20, sx + dx + 2.4, sy - 20, '#86ad4b', 1.4); line(sx + dx - 1.4, sy - 32, sx + dx + 1.6, sy - 32, '#86ad4b', 1.3); }
+  // 交叉处藤绳
+  for (const dx of [-11, 11]) { line(sx + dx - 3, sy - 45, sx + dx + 3, sy - 42, '#c9b06c', 2.2); line(sx + dx + 3, sy - 45, sx + dx - 3, sy - 42, '#c9b06c', 2.2); }
+  if (o.slot) {
+    const ready = G && G.gm >= (o.readyAt || 0);
+    const sway = Math.sin(time * 1.3 + seed) * 1.6;
+    for (const dx of [-5, 5]) {
+      const fx = sx + dx + sway * 0.4, fy = sy - 31;
+      line(fx, sy - 44, fx, fy - 8, '#d9d2b8', 1.4);
+      ctx.save(); ctx.translate(fx, fy); ctx.rotate(dx < 0 ? 0.16 : -0.14);
+      ell(0, 0, 8.6, 4.2, ready ? '#e3b266' : '#cfc3a4', OUT, 1.7);
+      poly([[-7, 0], [-13, -3.8], [-12, 0], [-13, 3.6]], ready ? '#cf9a4c' : '#b9ae92', OUT, 1.4);
+      ctx.beginPath(); ctx.arc(1, 0, 3.4, -1.1, 1.1); ctx.strokeStyle = ready ? 'rgba(150,96,36,.6)' : 'rgba(120,110,90,.5)'; ctx.lineWidth = 1.3; ctx.stroke();
+      circ(5.4, -1.2, 1.1, '#2a1d13');
+      ell(-1.4, -1.8, 4, 1.1, 'rgba(255,245,220,.4)');
+      ctx.restore();
+    }
+  }
+};
+
+OBJ_PAINTERS['trap'] = function (o, sx, sy, time, seed) {
+  // 水波
+  ell(sx, sy + 0.5, 22, 8.6, null, 'rgba(225,248,255,.42)', 1.7);
+  ell(sx, sy + 0.5, 26, 10.6, null, `rgba(225,248,255,${0.18 + 0.1 * Math.sin(time * 1.8 + seed)})`, 1.3);
+  const bob = Math.sin(time * 1.7 + seed) * 1.4 + (o.catch ? Math.sin(time * 7) * 1.2 : 0);
+  // 笼身（竹编）
+  ell(sx, sy - 7 + bob, 15, 11.4, '#c9a86a', OUT, 2.3);
+  ell(sx, sy - 7 + bob, 12.4, 8.8, 'rgba(0,0,0,0)');
+  ctx.save(); ctx.beginPath(); ctx.ellipse(sx, sy - 7 + bob, 15, 11.4, 0, 0, 6.2832); ctx.clip();
+  for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(sx + i * 6, sy - 19 + bob); ctx.quadraticCurveTo(sx + i * 7.4, sy - 7 + bob, sx + i * 6, sy + 6 + bob); ctx.strokeStyle = 'rgba(90,62,28,.55)'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.ellipse(sx, sy - 7 + bob + i * 5.4, 15, 4.4, 0, 0, Math.PI); ctx.strokeStyle = 'rgba(90,62,28,.5)'; ctx.lineWidth = 1.4; ctx.stroke(); }
+  ell(sx - 4, sy - 12 + bob, 6.4, 2.4, 'rgba(255,240,200,.4)');
+  ctx.restore();
+  // 进口
+  ell(sx - 12.4, sy - 6.4 + bob, 4.6, 4.2, '#3a2a18', OUT, 1.6);
+  ell(sx - 11.4, sy - 6.4 + bob, 2.6, 2.2, '#2a1c10');
+  if (o.catch) {
+    // 笼里的尾巴 / 鱼
+    ctx.save(); ctx.translate(sx + 9, sy - 10 + bob); ctx.rotate(Math.sin(time * 6 + seed) * 0.25 - 0.4);
+    ell(0, 0, 6.6, 3, o.catch === 'crab' ? '#d64f35' : o.catch === 'shrimp' ? '#f08a6c' : '#a9d0e2', OUT, 1.5);
+    poly([[5, 0], [11, -3.6], [10, 0], [11.4, 3.6]], o.catch === 'crab' ? '#d64f35' : o.catch === 'shrimp' ? '#f08a6c' : '#8fb4c4', OUT, 1.3);
+    ctx.restore();
+    circ(sx, sy - 27 + bob, 2.4, '#e9c46a', OUT, 1.1);
+  }
+};
+
+OBJ_PAINTERS['snare'] = function (o, sx, sy, time, seed) {
+  ell(sx, sy + 1.5, 17, 7.4, 'rgba(88,66,36,.28)');
+  const pegX = sx + 15, pegY = sy - 2;
+  // 弹性小树苗（弯着）
+  ctx.beginPath(); ctx.moveTo(pegX, pegY); ctx.quadraticCurveTo(pegX + 9, sy - 26, sx + 4, sy - 30);
+  ctx.strokeStyle = OUT; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pegX, pegY); ctx.quadraticCurveTo(pegX + 9, sy - 26, sx + 4, sy - 30);
+  ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2.6; ctx.stroke();
+  line(sx + 4, sy - 30, sx + 10, sy - 34, '#5c9a3f', 2.4);
+  // 木桩
+  line(pegX, pegY, pegX + 1.6, pegY - 11, OUT, 5); line(pegX, pegY, pegX + 1.6, pegY - 11, '#7a5a34', 2.6);
+  // 套索
+  ctx.save(); ctx.beginPath(); ctx.ellipse(sx - 2, sy - 1.6, 12, 5.6, 0, 0, 6.2832);
+  ctx.strokeStyle = OUT; ctx.lineWidth = 4.6; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(sx - 2, sy - 1.6, 12, 5.6, 0, 0, 6.2832);
+  ctx.strokeStyle = '#d2b87a'; ctx.lineWidth = 2.2; ctx.stroke();
+  ctx.restore();
+  // 绳从套圈连到树苗尖
+  ctx.beginPath(); ctx.moveTo(sx + 4, sy - 30); ctx.quadraticCurveTo(sx + 8, sy - 16, sx + 10, sy - 1);
+  ctx.strokeStyle = '#c9b06c'; ctx.lineWidth = 1.5; ctx.stroke();
+  if (o.catch) {
+    // 套住的野兔
+    const bx = sx - 3, by = sy - 7.6;
+    ell(bx, by, 7.4, 5.4, '#c7b194', OUT, 1.8);
+    ell(bx - 1.6, by + 0.8, 4.4, 3, '#e4d6bf');
+    circ(bx - 6.4, by - 3.2, 3.8, '#c7b194', OUT, 1.7);
+    ctx.save(); ctx.translate(bx - 7, by - 7); ctx.rotate(-0.35); ell(0, 0, 1.9, 5.4, '#c7b194', OUT, 1.5); ell(0.6, -0.6, 0.8, 3.6, '#e8b7b0'); ctx.restore();
+    ctx.save(); ctx.translate(bx - 4.4, by - 7.6); ctx.rotate(-0.1); ell(0, 0, 1.9, 5.2, '#c7b194', OUT, 1.5); ell(0.6, -0.6, 0.8, 3.4, '#e8b7b0'); ctx.restore();
+    circ(bx - 7.8, by - 3.4, 0.9, '#231a12');
+    circ(bx + 5.4, by + 2.4, 2.3, '#f4ede0', OUT, 1.2);
+  }
+};
+
+OBJ_PAINTERS['bamhouse'] = function (o, sx, sy, time, seed) {
+  blobShadow(sx, sy + 5, 50, 15);
+  // 左墙（背光）
+  poly([[sx - 40, sy - 2], [sx - 40, sy - 46], [sx - 24, sy - 58], [sx - 24, sy - 10]], '#8a6a48', OUT, 2.5);
+  // 正面土墙
+  poly([[sx - 24, sy - 10], [sx - 24, sy - 58], [sx + 26, sy - 58], [sx + 26, sy - 6]], '#d2b184', OUT, 2.5);
+  // 右墙（背光）
+  poly([[sx + 26, sy - 58], [sx + 40, sy - 46], [sx + 40, sy - 2], [sx + 26, sy - 6]], '#a4815a', OUT, 2.5);
+  // 土墙纹理：抹泥痕、草筋、裂纹
+  ctx.save(); ctx.beginPath(); ctx.moveTo(sx - 24, sy - 10); ctx.lineTo(sx - 24, sy - 58); ctx.lineTo(sx + 26, sy - 58); ctx.lineTo(sx + 26, sy - 6); ctx.closePath(); ctx.clip();
+  ctx.fillStyle = 'rgba(255,236,200,.35)'; ctx.fillRect(sx - 24, sy - 58, 50, 12);
+  ctx.fillStyle = 'rgba(130,96,54,.30)'; ctx.fillRect(sx - 24, sy - 22, 50, 16);
+  for (let i = 0; i < 6; i++) line(sx - 22 + i * 9, sy - 46 + (i % 2) * 3, sx - 16 + i * 9, sy - 44 + (i % 2) * 3, 'rgba(220,190,130,.5)', 1.2);
+  line(sx - 14, sy - 34, sx - 8, sy - 29, 'rgba(96,66,34,.55)', 1.3); line(sx + 14, sy - 20, sx + 20, sy - 26, 'rgba(96,66,34,.45)', 1.3);
+  line(sx + 8, sy - 44, sx + 12, sy - 38, 'rgba(96,66,34,.4)', 1.2);
+  ctx.restore();
+  // 竹骨：四角立柱 + 横梁
+  const bam = (x1, y1, x2, y2, w) => { line(x1, y1, x2, y2, OUT, (w || 3.4) + 2.8); line(x1, y1, x2, y2, '#a8cf63', w || 3.4); line(x1 - 1, y1, x2 - 1, y2, 'rgba(214,236,160,.7)', 1); };
+  bam(sx - 24, sy - 10, sx - 24, sy - 58); bam(sx + 26, sy - 6, sx + 26, sy - 58); bam(sx - 40, sy - 2, sx - 40, sy - 46, 3); bam(sx + 40, sy - 2, sx + 40, sy - 46, 3);
+  bam(sx - 24, sy - 32, sx + 26, sy - 32, 2.6);
+  for (const [nx, ny] of [[sx - 24, sy - 44], [sx - 24, sy - 24], [sx + 26, sy - 44], [sx + 26, sy - 22]]) line(nx - 2.4, ny, nx + 2.4, ny, 'rgba(60,92,36,.7)', 1.5);
+  // 门洞
+  ctx.beginPath(); ctx.moveTo(sx - 6, sy - 10.4); ctx.lineTo(sx - 6, sy - 36); ctx.quadraticCurveTo(sx - 6, sy - 41, sx, sy - 41.4); ctx.quadraticCurveTo(sx + 6, sy - 41, sx + 6, sy - 36); ctx.lineTo(sx + 6, sy - 8); ctx.closePath();
+  ctx.fillStyle = '#2a1c10'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.2; ctx.stroke();
+  // 门口竹帘
+  for (let i = 0; i < 3; i++) line(sx - 4 + i * 4, sy - 39 + Math.abs(i - 1) * 1.6, sx - 4 + i * 4 + 0.6, sy - 12, '#b39362', 1.8);
+  // 茅草屋顶（两坡）
+  poly([[sx - 48, sy - 46], [sx - 34, sy - 76], [sx + 30, sy - 76], [sx + 48, sy - 48], [sx + 26, sy - 52], [sx - 24, sy - 52]], '#b58c4a', OUT, 2.8);
+  ctx.save(); ctx.beginPath(); ctx.moveTo(sx - 48, sy - 46); ctx.lineTo(sx - 34, sy - 76); ctx.lineTo(sx + 30, sy - 76); ctx.lineTo(sx + 48, sy - 48); ctx.lineTo(sx + 26, sy - 52); ctx.lineTo(sx - 24, sy - 52); ctx.closePath(); ctx.clip();
+  for (let i = 0; i < 11; i++) {
+    const t2 = i / 10;
+    line(sx - 42 + i * 8.6, sy - 76, sx - 46 + i * 9.4, sy - 46, 'rgba(120,86,38,.55)', 1.6);
+    line(sx - 40 + i * 8.6, sy - 76, sx - 43 + i * 9.2, sy - 50, 'rgba(232,200,130,.35)', 1.1);
+  }
+  ctx.fillStyle = 'rgba(255,228,160,.22)'; ctx.fillRect(sx - 48, sy - 76, 96, 12);
+  ctx.fillStyle = 'rgba(60,40,18,.22)'; ctx.fillRect(sx - 48, sy - 54, 98, 8);
+  ctx.restore();
+  // 屋脊竹竿 + 绑绳
+  bam(sx - 35, sy - 77, sx + 31, sy - 77, 3);
+  for (const dx of [-20, -2, 16]) { line(sx + dx - 2, sy - 80, sx + dx + 2, sy - 74, '#c9b06c', 2); line(sx + dx + 2, sy - 80, sx + dx - 2, sy - 74, '#c9b06c', 2); }
+  // 屋顶小烟囱（竹筒）
+  bam(sx + 18, sy - 74, sx + 23, sy - 90, 3.2);
+  ell(sx + 23.4, sy - 90.6, 3.8, 1.8, '#d9e8a8', OUT, 1.5); ell(sx + 23.4, sy - 90.6, 2, 0.9, '#3a2a18');
+  // 门口挂的竹杯做装饰
+  line(sx + 10, sy - 44, sx + 10, sy - 40, '#c9b06c', 1.6); ell(sx + 10, sy - 37.4, 2.8, 2.4, '#cfd98a', OUT, 1.3);
+};
+
+OBJ_PAINTERS['campfire'] = function (o, sx, sy, time, seed) {
+  blobShadow(sx, sy + 3, 23, 8.5);
+  // 石圈
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * 6.283 + 0.2, rx = Math.cos(a) * 16, ry = Math.sin(a) * 7.6;
+    const px = sx + rx, py = sy + ry;
+    ell(px, py, 5, 3.6, i % 2 ? '#8e8e85' : '#a3a399', OUT, 1.6);
+    ell(px - 1.2, py - 1, 2.2, 1.2, 'rgba(230,230,220,.4)');
+  }
+  // 木柴
+  line(sx - 11, sy + 3, sx + 11, sy - 4, '#3f2814', 6.4); line(sx - 11, sy + 3, sx + 11, sy - 4, '#5c3d22', 3.8);
+  line(sx + 11, sy + 3, sx - 11, sy - 4, '#3f2814', 6.4); line(sx + 11, sy + 3, sx - 11, sy - 4, '#6e4a2c', 3.8);
+  if (o.lit) {
+    // 底部炭火
+    ell(sx, sy - 1, 10, 3.6, 'rgba(255,120,30,.75)');
+    ell(sx - 2, sy - 1.4, 5, 1.8, 'rgba(255,220,120,.85)');
+    drawFlame(sx, sy - 2, time, 1.05);
+    // 火星
+    for (let i = 0; i < 4; i++) {
+      const ph = ((time * 1.3 + i * 0.37 + seed * 0.1) % 1);
+      circ(sx + Math.sin(time * 5 + i * 2.1) * 6, sy - 14 - ph * 34, 1.7 * (1 - ph * 0.6), `rgba(255,${170 - ph * 60 | 0},60,${0.85 * (1 - ph)})`);
+    }
+  } else { ell(sx, sy - 2, 6, 2.6, '#2b2b2b'); }
+  if (o.lit || o.fuel < 100) {
+    const bw = 36, bx = sx - bw / 2, by = sy - 46;
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, 7);
+    ctx.fillStyle = '#2a2a2a'; ctx.fillRect(bx, by, bw, 4);
+    ctx.fillStyle = o.fuel > 30 ? '#ffb347' : '#e76f51'; ctx.fillRect(bx, by, bw * clamp(o.fuel / 100, 0, 1), 4);
+  }
+};
+
+OBJ_PAINTERS['shelter'] = function (o, sx, sy, time, seed) {
+  const pc = o.bamboo ? '#a4c95e' : '#8a6238', pc2 = o.bamboo ? '#7ea843' : '#5f4226';
+  const rc = o.bamboo ? '#5f9a45' : '#6fa64e', rc2 = o.bamboo ? '#3c6f30' : '#4d7f3b';
+  blobShadow(sx, sy + 4, 42, 13);
+  // 内部暗面
+  ctx.beginPath(); ctx.moveTo(sx - 26, sy - 2); ctx.lineTo(sx - 29, sy - 46); ctx.lineTo(sx + 8, sy - 58); ctx.lineTo(sx + 11, sy - 10); ctx.closePath();
+  ctx.fillStyle = '#241a10'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.2; ctx.stroke();
+  // 立柱
+  poly([[sx - 35, sy - 1], [sx - 37, sy - 53], [sx - 29, sy - 53], [sx - 27, sy - 1]], pc, OUT, 2.3);
+  poly([[sx + 24, sy - 3], [sx + 26, sy - 51], [sx + 34, sy - 51], [sx + 32, sy - 3]], pc, OUT, 2.3);
+  poly([[sx - 29.5, sy - 2], [sx - 30.5, sy - 52], [sx - 29, sy - 52], [sx - 28, sy - 2]], 'rgba(255,240,200,.25)');
+  poly([[sx + 29.5, sy - 4], [sx + 30.5, sy - 50], [sx + 32, sy - 50], [sx + 31, sy - 4]], 'rgba(255,240,200,.2)');
+  if (o.bamboo) { line(sx - 34, sy - 18, sx - 29, sy - 18, pc2, 1.7); line(sx - 34, sy - 35, sx - 29, sy - 35, pc2, 1.7); line(sx + 27, sy - 16, sx + 33, sy - 16, pc2, 1.7); line(sx + 27, sy - 33, sx + 33, sy - 33, pc2, 1.7); }
+  // 草席
+  ell(sx + 4, sy - 4, 23, 8.6, '#c9b06c', OUT, 1.8);
+  for (let i = -2; i <= 2; i++) line(sx + 4 + i * 7, sy - 9 + Math.abs(i) * 1.2, sx + 4 + i * 7, sy + 1 - Math.abs(i) * 0.8, 'rgba(140,110,60,.45)', 1.3);
+  // 屋顶（茅草层）
+  poly([[sx - 43, sy - 46], [sx - 37, sy - 61], [sx + 38, sy - 77], [sx + 43, sy - 62]], rc, OUT, 2.7);
+  for (let i = 0; i < 7; i++) {
+    const t2 = i / 6;
+    line(sx - 35 + i * 12.6, sy - 55.6 - t2 * 16, sx - 27 + i * 12.6, sy - 45 - t2 * 16, rc2, 1.7);
+    line(sx - 32 + i * 12.6, sy - 52 - t2 * 16, sx - 27 + i * 12.6, sy - 45.6 - t2 * 16, 'rgba(210,235,160,.35)', 1.1);
+  }
+  poly([[sx - 37, sy - 46], [sx + 43, sy - 62], [sx + 43, sy - 55.6], [sx - 37, sy - 40.6]], rc2, OUT, 1.8);
+  // 藤绳
+  line(sx - 33, sy - 50, sx - 29, sy - 47, '#c9b06c', 2); line(sx + 30, sy - 60, sx + 34, sy - 65, '#c9b06c', 2);
+};
+
+OBJ_PAINTERS['cave'] = OBJ_PAINTERS['cavehome'] = function (o, sx, sy, time, seed) {
+  const isHome = o.t === 'cavehome';
+  blobShadow(sx, sy + 5, 40, 13);
+  // 山体
+  poly([[sx - 37, sy], [sx - 32, sy - 29], [sx - 15, sy - 50], [sx + 8, sy - 56], [sx + 29, sy - 37], [sx + 37, sy - 2]], '#88857a', OUT, 2.7);
+  // 阴影侧（右）
+  poly([[sx + 8, sy - 56], [sx + 29, sy - 37], [sx + 37, sy - 2], [sx + 16, sy - 2], [sx + 14, sy - 30]], '#6e6b60');
+  // 受光顶面
+  poly([[sx - 32, sy - 29], [sx - 15, sy - 50], [sx + 8, sy - 56], [sx + 2, sy - 38], [sx - 14, sy - 30]], '#a7a496');
+  // 顶沿高光
+  line(sx - 14, sy - 49.4, sx + 7, sy - 55, '#cfcbb8', 2);
+  // 岩缝
+  line(sx - 27, sy - 22, sx - 11, sy - 32, '#5f5c52', 1.7); line(sx + 12, sy - 31, sx + 27, sy - 18, '#55524a', 1.7);
+  line(sx - 22, sy - 8, sx - 13, sy - 12, '#6f6c60', 1.4); line(sx + 22, sy - 8, sx + 30, sy - 5, '#55524a', 1.4);
+  // 入口
+  if (isHome) {
+    ctx.beginPath(); ctx.moveTo(sx - 16, sy - 1); ctx.quadraticCurveTo(sx - 16, sy - 33, sx, sy - 35); ctx.quadraticCurveTo(sx + 16, sy - 33, sx + 16, sy - 1); ctx.closePath();
+    ctx.fillStyle = '#1d160f'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.4; ctx.stroke();
+    // 洞口石圈
+    for (const [ax, ay, r] of [[-16, -8, 4.4], [-15, -20, 4.2], [-10, -30, 4.4], [0, -34.6, 4.6], [10, -30, 4.4], [15, -20, 4.2], [16, -8, 4.4]]) {
+      circ(sx + ax, sy + ay, r, '#8d8a7c', OUT, 1.7); circ(sx + ax - 1, sy + ay - 1.2, r * 0.44, 'rgba(215,212,196,.4)');
+    }
+    // 洞内暖光
+    ctx.beginPath(); ctx.moveTo(sx - 10, sy - 2); ctx.quadraticCurveTo(sx - 9, sy - 19, sx, sy - 21); ctx.quadraticCurveTo(sx + 9, sy - 19, sx + 10, sy - 2); ctx.closePath();
+    ctx.fillStyle = 'rgba(255,146,54,.55)'; ctx.fill();
+    ell(sx, sy - 3, 6, 2.4, 'rgba(255,220,130,.6)');
+    drawFlame(sx, sy - 4, time, 0.5);
+    drawFlame(sx - 8, sy - 19, time + 3, 0.42);
+    ell(sx, sy + 2, 19, 6.6, '#c9b06c', OUT, 1.7);
+    for (let i = -2; i <= 2; i++) line(sx + i * 6, sy - 3 + Math.abs(i) * 0.8, sx + i * 6, sy + 4 - Math.abs(i) * 0.6, 'rgba(140,110,60,.45)', 1.2);
+    // 洞口垂藤
+    line(sx - 22, sy - 37, sx - 26, sy - 14, '#3f7a3c', 2.4);
+    line(sx - 20, sy - 35, sx - 22, sy - 24, '#57a24f', 2);
+    ell(sx - 26, sy - 15, 3, 1.6, '#4d9443', OUT, 1.1);
+  } else {
+    ctx.beginPath(); ctx.moveTo(sx - 13, sy - 1); ctx.quadraticCurveTo(sx - 13, sy - 29, sx, sy - 31); ctx.quadraticCurveTo(sx + 13, sy - 29, sx + 13, sy - 1); ctx.closePath();
+    ctx.fillStyle = '#17120d'; ctx.fill();
+    // 堵门的碎石
+    circ(sx - 5, sy - 6, 6.4, '#7d7a6e', OUT, 1.8); circ(sx - 6, sy - 8, 2.4, 'rgba(220,215,200,.35)');
+    circ(sx + 6, sy - 8.4, 7.2, '#8d8a7c', OUT, 1.8); circ(sx + 4.6, sy - 10.4, 2.6, 'rgba(220,215,200,.35)');
+    circ(sx, sy - 16.4, 5.8, '#9a9788', OUT, 1.8); circ(sx - 1.4, sy - 18.2, 2, 'rgba(225,220,205,.4)');
+    circ(sx - 8.4, sy - 14.4, 4.2, '#84816f', OUT, 1.6);
+    circ(sx + 5, sy - 2.4, 3.6, '#6f6c60', OUT, 1.5);
+  }
+  // 苔藓 & 草丛
+  ell(sx - 25, sy - 21, 6, 3, 'rgba(110,150,80,.6)'); ell(sx + 24, sy - 13, 5, 2.6, 'rgba(110,150,80,.55)');
+  ell(sx - 20, sy - 43, 4.6, 2.2, 'rgba(120,158,86,.55)');
+  for (let i = 0; i < 3; i++) line(sx - 34 + i * 34, sy, sx - 36 + i * 34, sy - 7, '#5f9440', 2.2);
+};

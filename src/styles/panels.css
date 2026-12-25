@@ -1,0 +1,85 @@
+/* ---------- 全屏面板 ---------- */
+.screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;}
+.dim{background:radial-gradient(ellipse at center,rgba(8,12,22,.55),rgba(4,7,14,.9));}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px 30px;
+  box-shadow:0 18px 60px rgba(0,0,0,.6);max-height:92vh;overflow-y:auto;scrollbar-width:thin;}
+.panel::-webkit-scrollbar{width:6px}.panel::-webkit-scrollbar-thumb{background:#3a4763;border-radius:3px}
+h1.gameTitle{font-family:"STKaiti","KaiTi","Songti SC","SimSun",serif;font-size:86px;margin:0;letter-spacing:14px;
+  color:#f6e6c0;text-shadow:0 4px 0 #6b3f12,0 10px 34px rgba(0,0,0,.8);font-weight:700;}
+.subTitle{letter-spacing:6px;color:var(--gold);margin:8px 0 34px;font-size:15px;opacity:.9;}
+.menuStack{display:flex;flex-direction:column;gap:14px;width:290px;}
+.menuStack .btn{font-size:17px;padding:13px 20px;}
+.menuPts{position:absolute;top:22px;right:28px;background:rgba(14,20,33,.75);border:1px solid var(--line);
+  padding:8px 18px;border-radius:30px;font-size:14px;color:var(--ink);}
+.menuPts b{color:var(--gold);font-size:19px;margin-left:6px;}
+.menuFoot{position:absolute;bottom:16px;left:0;right:0;text-align:center;color:#66748c;font-size:12px;letter-spacing:2px;}
+.secTitle{font-size:20px;color:var(--gold);letter-spacing:4px;margin:0 0 4px;font-weight:600;}
+.secSub{font-size:12.5px;color:var(--sub);margin:0 0 16px;}
+
+/* ---------- 开局面板 ---------- */
+#scr-start .panel{width:760px;}
+.formGrid{display:grid;grid-template-columns:110px 1fr;gap:12px 14px;align-items:center;font-size:14px;}
+.formGrid label{color:var(--sub);}
+select,.txt{background:#111929;border:1px solid #2c3a58;color:var(--ink);border-radius:7px;padding:7px 10px;font-size:14px;font-family:inherit;outline:none;}
+select:focus,.txt:focus{border-color:var(--gold);}
+.rowFlex{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.diffDesc{font-size:12.5px;color:var(--sub);line-height:1.7;background:#0e1626;border:1px solid #22304a;border-radius:8px;padding:8px 12px;margin-top:4px;}
+.axisChips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+.chip{font-size:12px;padding:2px 9px;border-radius:20px;background:#1b2740;border:1px solid #2f4062;color:#b9c6da;}
+.chip b{color:var(--gold);font-weight:500;margin-left:4px;}
+.optCard{display:flex;gap:8px;flex-wrap:wrap;}
+/* ---------- 开局 · 主角立绘选择 ---------- */
+.charPick{display:flex;gap:14px;align-items:stretch;}
+.pickLeft{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;}
+.pickCards{display:flex;gap:8px;}
+.gCard{flex:1;display:flex;align-items:center;gap:9px;background:#121b2d;border:1px solid #2c3a58;color:var(--ink);border-radius:10px;padding:6px 10px 6px 6px;text-align:left;cursor:pointer;font-family:inherit;transition:border-color .15s,background .15s,box-shadow .15s;}
+.gCard img{width:44px;height:59px;object-fit:cover;object-position:center 16%;border-radius:7px;display:block;flex:none;border:1px solid #2c3a58;}
+.gCard b{display:block;font-size:15px;letter-spacing:2px;}
+.gCard small{display:block;color:var(--sub);font-size:11px;line-height:1.45;margin-top:2px;}
+.gCard:hover{border-color:#4c6390;background:#1a2540;}
+.gCard.sel{border-color:var(--gold);background:linear-gradient(135deg,#33344a,#26324d);box-shadow:0 0 0 1px var(--gold) inset;}
+.gCard.sel img{border-color:var(--gold);}
+.pickTraits{font-size:12.5px;color:var(--sub);line-height:1.7;background:#0e1626;border:1px solid #22304a;border-radius:8px;padding:8px 12px;flex:1;}
+.gTag{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:20px;font-size:11.5px;color:#f3dfae;background:#2a2438;border:1px solid #57486a;}
+.pickPrev{position:relative;width:150px;height:122px;border-radius:9px;overflow:hidden;border:1px solid #2c3a58;flex:none;background:#0e1626;box-shadow:0 4px 14px rgba(0,0,0,.35);}
+.pickPrev canvas{display:block;width:150px;height:122px;}
+.pickPrev span{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:10px;color:#f0f4fb;opacity:.9;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none;}
+.portraitCard{position:relative;width:236px;aspect-ratio:3/4;flex:none;border-radius:12px;overflow:hidden;border:1px solid #4a5a7c;background:#0e1626;box-shadow:0 10px 28px rgba(0,0,0,.5);}
+.portraitCard img{width:100%;height:100%;object-fit:cover;display:block;}
+.portraitCap{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 10px;background:linear-gradient(to top,rgba(8,11,20,.9),rgba(8,11,20,.55) 55%,rgba(8,11,20,0));display:flex;flex-direction:column;gap:2px;}
+.portraitCap b{font-size:15px;letter-spacing:3px;color:#ffe9bf;text-shadow:0 1px 4px rgba(0,0,0,.8);}
+.portraitCap small{font-size:11px;color:#c8d4e6;letter-spacing:.5px;}
+.optBtn{background:#121b2d;border:1px solid #2c3a58;color:var(--ink);border-radius:9px;padding:8px 12px;font-size:13px;text-align:left;line-height:1.4;}
+.optBtn b{display:block;font-size:14px;}
+.optBtn small{color:var(--sub);font-size:11.5px;}
+.optBtn.sel{border-color:var(--gold);background:#26324d;box-shadow:0 0 0 1px var(--gold) inset;}
+.optBtn:disabled{opacity:.38;}
+.carryList{display:flex;gap:8px;flex-wrap:wrap;}
+.carryItem{background:#121b2d;border:1px solid #2c3a58;border-radius:8px;padding:6px 10px;font-size:12.5px;display:flex;gap:6px;align-items:center;}
+.carryItem.sel{border-color:var(--gold);background:#26324d;}
+.carryItem .dot{width:12px;height:12px;border-radius:3px;border:1px solid #6b7c99;display:inline-block;}
+.carryItem.sel .dot{background:var(--gold);border-color:var(--gold);}
+.carryItem:disabled{opacity:.35;}
+.startFoot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;}
+
+/* ---------- 商店 / 图鉴 ---------- */
+#scr-shop .panel,#scr-codex .panel{width:860px;}
+.shopHead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;}
+.shopHead .pts{font-size:16px;} .shopHead .pts b{color:var(--gold);font-size:24px;margin:0 4px;}
+.shopSec{font-size:13px;color:var(--gold);letter-spacing:2px;margin:16px 0 8px;border-bottom:1px dashed #2c3a58;padding-bottom:5px;}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.card{background:#111a2b;border:1px solid #263450;border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:5px;min-height:112px;}
+.card .nm{font-size:14.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center;}
+.card .ds{font-size:12px;color:var(--sub);line-height:1.55;flex:1;}
+.card .ft{display:flex;justify-content:space-between;align-items:center;font-size:13px;}
+.card .pr{color:var(--gold);font-weight:600;}
+.card.owned{border-color:#3c5a3d;background:#12201a;}
+.card.owned .pr{color:var(--green);}
+.card button{padding:4px 12px;font-size:12.5px;}
+.scrollBox{max-height:56vh;overflow-y:auto;padding-right:6px;}
+.codexGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;font-size:13px;}
+.codexItem{background:#111a2b;border:1px solid #263450;border-radius:9px;padding:9px 12px;}
+.codexItem .t{display:flex;justify-content:space-between;}
+.codexItem.locked{opacity:.55;}
+.codexItem small{color:var(--sub);}
+.statLine{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px dashed #22304a;font-size:13.5px;}

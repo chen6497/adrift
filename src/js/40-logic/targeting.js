@@ -1,0 +1,100 @@
+/* ---------- 距离 / 邻近判定 ---------- */
+function nearLitFire(x, y, r) {
+  for (const o of G.objs) {
+    if ((o.t === 'campfire' || o.t === 'stove') && o.lit) {
+      if (Math.hypot(o.x + 0.5 - x, o.y + 0.5 - y) <= (r || 3.4)) return true;
+    }
+  }
+  return false;
+}
+function nearShelter(x, y, r) {
+  for (const o of G.objs) {
+    if ((o.t === 'shelter' || o.t === 'cavehome' || o.t === 'bamhouse') && Math.hypot(o.x + 0.5 - x, o.y + 0.5 - y) <= (r || 3.2)) return true;
+  }
+  return false;
+}
+
+/* ---------- 生病 ---------- */
+function maybeSick(chance) {
+  const p = G.player; if (p.sick) return;
+  const c = chance * (G.sickMul || 1) * (G.perk.sick || 1);
+  if (rnd() < c) {
+    p.sick = true;
+    p.sickUntil = G.gm + 1440 * (G.char === 'doctor' ? 0.65 : 1);
+    p.san = clamp(p.san - 8, 0, 100);
+    toast('你感到一阵绞痛……你生病了。', 'warn');
+  }
+}
+
+/* ---------- 交互目标 ---------- */
+function findTarget() {
+  const p = G.player; let best = null, bestScore = 1.8;
+  for (const o of G.objs) {
+    const dx = o.x + 0.5 - p.x, dy = o.y + 0.5 - p.y;
+    let d = Math.hypot(dx, dy);
+    if (o.t === 'fish') d -= 0.55;
+    if (o.t === 'pond') d -= 0.25;
+    if (o.t === 'wreck') d -= 0.25;
+    if (o.t === 'campfire' || o.t === 'shelter' || o.t === 'cavehome' || o.t === 'cave' || o.t === 'bamhouse' || o.t === 'stove') d -= 0.3;
+    if (d < bestScore) { bestScore = d; best = o; }
+  }
+  return best;
+}
+
+function actionInfo(o) {
+  const def = OBJ_DEF[o.t]; let dur = def.dur, label = def.verb;
+  if (o.t === 'campfire') {
+    if (!o.lit) { label = '生火'; dur = 0.8; }
+    else if (findCookable()) { label = '烤制食物'; dur = 0.9; }
+    else { label = '添柴'; dur = 0.4; }
+  }
+  if (o.t === 'shelter') { const nm = o.bamboo ? '竹棚' : '窝棚'; label = (hourOf(G) >= 18.5 || hourOf(G) < 5) ? '睡觉' : '查看' + nm; dur = 0.4; }
+  if (o.t === 'crop_potato' || o.t === 'crop_chili' || o.t === 'crop_garlic') {
+    const ready = G.gm >= (o.growAt || 0);
+    label = ready ? '收获' : '查看作物'; dur = ready ? 0.7 : 0.4;
+  }
+  if (o.t === 'cavehome') { label = (hourOf(G) >= 18.5 || hourOf(G) < 5) ? '回洞睡觉' : '查看洞穴'; dur = 0.4; }
+  if (o.t === 'cave') { if (has('pick')) { label = '凿开洞穴'; dur = 2.6; } else { label = '查看洞穴'; dur = 0.5; } }
+  if (o.t === 'fish') { label = '抓鱼'; if (G.perk.fishDur) dur *= G.perk.fishDur; }
+  if (o.t === 'palm' && !o.avail) { label = '看看椰子树'; dur = 0.3; }
+  if (o.t === 'palm' && o.avail) dur = 0.7;
+  if (o.t === 'bamhouse') { label = (hourOf(G) >= 18.5 || hourOf(G) < 5) ? '回竹屋睡觉' : '看看竹屋'; dur = 0.4; }
+  if (o.t === 'stove') {
+    if (!o.lit) { label = '生火'; dur = 0.8; }
+    else if (findCookable()) { label = '烤制（一次两份）'; dur = 0.9; }
+    else { label = '添柴'; dur = 0.4; }
+  }
+  if (o.t === 'spout') { label = has('cup') ? '接水 + 装满竹杯' : '接水喝'; dur = 0.6; }
+  if (o.t === 'saltpan') { label = o.ready ? '收盐' : '看看盐池'; dur = o.ready ? 0.7 : 0.4; }
+  if (o.t === 'rack') {
+    if (!o.slot) { label = has('fish_raw') ? '挂上生鱼风干' : '看看风干架'; dur = 0.6; }
+    else if (G.gm < o.readyAt) { label = '看看风干架'; dur = 0.4; }
+    else { label = '收取风干鱼'; dur = 0.6; }
+  }
+  if (o.t === 'trap') { label = o.catch ? '收笼（有货）' : '看看鱼笼'; dur = o.catch ? 0.6 : 0.4; }
+  if (o.t === 'snare') { label = o.catch ? '收获猎物' : '查看套索'; dur = o.catch ? 0.6 : 0.4; }
+  if (o.t === 'fish' && has('spear')) dur *= 0.7;
+  if (o.t === 'snake') { label = has('spear') ? '竹矛打蛇' : '试着打蛇'; dur = has('spear') ? 0.9 : 1.2; }
+  if (o.t === 'boar') { label = has('spear') ? '竹矛猎野猪' : '看看野猪'; dur = has('spear') ? 1.4 : 0.4; }
+  if (['banyan', 'ironwood', 'teak', 'fir'].includes(o.t)) { if (has('knife')) dur *= 0.6; }
+  if (o.t === 'turtlenest' && !o.avail) { label = '看看蛋窝'; dur = 0.4; }
+  if (o.t === 'turtle' && !o.avail) { label = '看看海龟'; dur = 0.4; }
+  if (o.t === 'birdcolony' && !o.avail) { label = '看看海鸟'; dur = 0.4; }
+  if (has('knife') && ['tree', 'palm', 'rock', 'grass', 'bush', 'vine', 'wreck', 'fern', 'pandanus', 'seagrape', 'saltgrass', 'fanpalm', 'willow', 'birch', 'betel', 'moss', 'lichen'].includes(o.t)) dur *= 0.55;
+  return { label, dur };
+}
+
+function tryInteract() {
+  if (!G || G.over) return;
+  if (G.player.action) return;
+  const o = G.target; if (!o) return;
+  // 前置检查
+  if (o.t === 'tree' && !has('axe')) { toast('需要石斧才能砍伐乔木。', 'warn'); return; }
+  if (o.t === 'bamboo' && !has('axe')) { toast('竹子太韧了，需要石斧才能砍断。', 'warn'); return; }
+  if (['banyan', 'ironwood', 'teak', 'fir'].includes(o.t) && !has('axe')) { toast(`${OBJ_DEF[o.t].n}太粗太硬，需要石斧才能砍伐。`, 'warn'); return; }
+  if (o.t === 'fish' && o.regrow > G.gm) { toast('鱼群受惊散开了，过一会儿再来。'); return; }
+  if (o.t === 'palm' && !o.avail && o.regrow > G.gm) { toast(`这棵椰子树暂时没椰子了，大约还要 ${fmtDur(o.regrow - G.gm)}。`); return; }
+  const info = actionInfo(o);
+  G.player.action = { o, label: info.label, start: G.gm, dur: info.dur * 6 }; // 秒 → 游戏分钟（1 实时秒 = 6 游戏分）
+  G.player.action.end = G.gm + G.player.action.dur;
+}

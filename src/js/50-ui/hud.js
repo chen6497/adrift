@@ -1,0 +1,145 @@
+/* 游戏内 HUD：状态条 / 环境信息 / 物品栏 / 提示 / 刻日 */
+/* =========================================================
+ * HUD
+ * ========================================================= */
+const STAT_DEFS = [
+  ['hp', '生命', '#e05a4f'], ['hunger', '饱食', '#e0a04f'], ['thirst', '水分', '#4fa3e0'],
+  ['san', '精神', '#b07fe0'], ['temp', '体温', '#ffd27f'], ['wet', '潮湿', '#7fbfd9']
+];
+function buildStatsDom() {
+  const box = $('stats'); box.innerHTML = '';
+  for (const [k, name, col] of STAT_DEFS) {
+    const row = document.createElement('div'); row.className = 'stat';
+    row.innerHTML = `<span class="lb">${name}</span><span class="bar"><i id="st_${k}" style="background:${col}"></i></span><span class="vl" id="sv_${k}"></span>`;
+    box.appendChild(row);
+  }
+  const tags = document.createElement('div'); tags.id = 'statusTags'; box.appendChild(tags);
+}
+
+const ITEM_ORDER = Object.keys(ITEMS);
+function buildHotbar() {
+  const hb = $('hotbar'); hb.innerHTML = '';
+  const ids = Object.keys(G.inv).sort((a, b) => ITEM_ORDER.indexOf(a) - ITEM_ORDER.indexOf(b));
+  for (let i = 0; i < 10; i++) {
+    const id = ids[i];
+    const d = document.createElement('div');
+    d.className = 'slot' + (id ? '' : ' empty') + (id && PASSIVE[id] ? '' : '');
+    const key = i < 9 ? (i + 1) : 0;
+    if (id) {
+      const it = ITEMS[id];
+      d.innerHTML = `<span class="key">${key}</span><span class="ic">${it.ic}</span><span class="nm">${it.n}</span><span class="ct">${G.inv[id]}</span>${PASSIVE[id] ? '<span class="eq">装备</span>' : ''}`;
+      d.dataset.tipN = it.n; d.dataset.tipD = (it.d || '') + (PASSIVE[id] ? '（装备后生效）' : ''); d.dataset.tipIc = it.ic;
+      d.onclick = () => useItem(id);
+    } else {
+      d.innerHTML = `<span class="key">${key}</span>`;
+    }
+    hb.appendChild(d);
+  }
+  hotSig = JSON.stringify(G.inv) + '|' + ids.length;
+}
+
+function tallyStr(n) {
+  if (n <= 0) return '（还没有）';
+  const full = Math.floor(n / 5), rem = n % 5;
+  return '正'.repeat(full) + (rem ? '一二三四'[rem - 1] : '');
+}
+function periodOf(hour) {
+  if (hour < 5) return '深夜';
+  if (hour < 7) return '清晨';
+  if (hour < 11) return '上午';
+  if (hour < 13) return '正午';
+  if (hour < 17) return '下午';
+  if (hour < 19) return '黄昏';
+  if (hour < 22) return '夜晚';
+  return '深夜';
+}
+
+function updateHUD(force) {
+  if (!G) return;
+  const p = G.player;
+  const setBar = (k, pct, txt) => {
+    const el = $('st_' + k); if (!el) return;
+    el.style.width = clamp(pct, 0, 100) + '%';
+    $('sv_' + k).textContent = txt;
+  };
+  setBar('hp', p.hp, Math.round(p.hp));
+  setBar('hunger', p.hunger, Math.round(p.hunger));
+  setBar('thirst', p.thirst, Math.round(p.thirst));
+  setBar('san', p.san, Math.round(p.san));
+  setBar('temp', (p.temp - 32) / (42 - 32) * 100, p.temp.toFixed(1) + '°');
+  setBar('wet', p.wet, Math.round(p.wet) + '%');
+
+  // 状态标签
+  const tags = [];
+  if (p.sick) tags.push('<span class="tag">生病</span>');
+  if (p.poison) tags.push('<span class="tag">蛇毒</span>');
+  if (p.temp < 35) tags.push('<span class="tag">失温</span>');
+  if (p.temp > 38.5) tags.push('<span class="tag">中暑</span>');
+  const nearFire = nearLitFire(p.x, p.y, 3.4), shel = nearShelter(p.x, p.y, 3.2);
+  if (nearFire) tags.push('<span class="tag ok">火堆取暖</span>');
+  if (shel) tags.push('<span class="tag ok">窝棚避雨</span>');
+  if (G.tideExposed && G.tidal && G.tidal[Math.floor(p.y) * G.size + Math.floor(p.x)]) tags.push('<span class="tag info">滩涂赶海</span>');
+  const wx = G.weather.type;
+  if (wx === 'rain' || wx === 'storm') tags.push('<span class="tag info">' + wxName[wx] + '</span>');
+  $('statusTags').innerHTML = tags.join('');
+
+  // 时钟
+  const day = dayOf(G), hour = hourOf(G), mins = G.gm % 1440;
+  const cd = $('cDay'), ct = $('cTime'), cr = $('cRescue'), cw = $('cWx');
+  if (G.cognition === 'exact') {
+    cd.textContent = `第 ${day} 天`;
+    ct.textContent = `时间 ${fmtHM(G.gm)}`;
+  } else if (G.cognition === 'coarse') {
+    cd.textContent = `刻痕：${tallyStr(G.tally)}`;
+    ct.textContent = `时段 · ${periodOf(hour)}（记得按 R 刻日）`;
+  } else {
+    cd.textContent = `第 ？ 天`;
+    const vis = !(wx === 'rain' || wx === 'storm');
+    ct.textContent = !vis ? '看不出时辰' : (hour >= 20 || hour < 5 ? '漆黑一片' : `约莫 ${periodOf(hour)}`);
+  }
+  // 救援信息
+  if (G.rescueDay > 0) {
+    if (G.cognition === 'exact') {
+      const left = (G.rescueDay - 1) * 1440 + 540 - G.gm;
+      cr.textContent = left > 0 ? `救援：第 ${G.rescueDay} 天 09:00（还有 ${fmtDur(left)}）` : `救援日到了！`;
+    } else if (G.cognition === 'coarse') {
+      cr.textContent = `救援：大约第 ${G.rescueDay} 天前后`;
+    } else {
+      cr.textContent = `救援：不知道哪一天`;
+    }
+  } else cr.textContent = '永不救援 · 靠自己活下去';
+  const ctide = $('cTide');
+  if (ctide) ctide.textContent = `潮汐：${typeof tideName === 'function' ? tideName() : '—'}${G.tideExposed ? '（可赶海）' : ''}`;
+  cw.textContent = `${wxName[wx]} · 体感${Math.round(26 + 6 * Math.cos((hour - 14) / 24 * 6.2832) - ((hour >= 19 || hour < 6) ? 5 : 0) - (wx === 'rain' ? 6 : wx === 'storm' ? 8 : 0))}°C`;
+
+  // 提示
+  const hint = $('hint');
+  if (G.target && !p.action) {
+    const info = actionInfo(G.target);
+    const extra = ((G.target.t === 'campfire' || G.target.t === 'stove') && !G.target.lit && !(G.lighterFuel > 0) && !has('torch')) ? '（需火源：镁棒+引火物 / 燧石+干草 / 木材+树枝）' : '';
+    hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}`;
+  } else if (p.action) {
+    hint.innerHTML = `正在 ${p.action.label}……`;
+  } else {
+    hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动 · <b>C</b> 制作${G.cognition === 'exact' ? '' : ' · <b>R</b> 刻日'}`;
+  }
+
+  // 快捷栏
+  const sig = JSON.stringify(G.inv) + '|' + Object.keys(G.inv).length;
+  if (force || sig !== hotSig) buildHotbar();
+
+  // 制作面板实时刷新
+  if (!$('craftPanel').classList.contains('hidden')) {
+    craftTimer += 0.1;
+    if (craftTimer > 0.35) { craftTimer = 0; renderCraft(); }
+  }
+}
+
+/* ---------- 刻日 ---------- */
+function doTally() {
+  if (!G || G.over) return;
+  const d = dayOf(G);
+  if (G.tallyDay === d) { toast('今天已经刻过了。'); return; }
+  G.tally++; G.tallyDay = d;
+  toast(`你在木签上郑重划下一道刻痕：已刻 ${G.tally} 天。`, 'good');
+}

@@ -1,0 +1,40 @@
+/* ---------- 提示浮层 ---------- */
+#toasts{position:absolute;left:16px;top:196px;display:flex;flex-direction:column;gap:5px;pointer-events:none;max-width:320px;}
+.toast{font-size:13px;background:rgba(10,15,26,.8);border-left:3px solid var(--gold);padding:5px 11px;border-radius:0 6px 6px 0;
+  animation:tin .25s ease-out;transition:opacity .6s;color:#efe6cf;}
+.toast.warn{border-left-color:#e76f51;}
+.toast.good{border-left-color:#7fb069;}
+@keyframes tin{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+
+/* ---------- CG 字幕（电影黑边 + 楷体旁白 + 无线电通话条） ---------- */
+#cg{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;background:transparent;pointer-events:none;}
+#cg .bars{position:absolute;left:0;right:0;height:9.5vh;background:#04060a;}
+#cg .bars.t{top:0;} #cg .bars.b{bottom:0;}
+#cgText{position:absolute;bottom:11.6vh;left:8%;right:8%;text-align:center;font-family:"STKaiti","KaiTi","Songti SC","Noto Serif SC",serif;
+  font-size:22px;letter-spacing:2px;color:#fbf4e2;text-shadow:0 2px 10px rgba(2,5,10,.95),0 0 30px rgba(2,5,10,.85);
+  line-height:1.66;min-height:58px;transition:opacity .32s;padding:0 20px;font-weight:500;}
+#cgText .date{display:block;width:fit-content;margin:0 auto 12px;font-family:inherit;font-size:13px;letter-spacing:5px;color:#ffe2a4;
+  background:rgba(8,14,24,.5);border:1px solid rgba(255,224,164,.4);padding:3px 16px 3px 19px;border-radius:20px;
+  text-shadow:0 1px 4px rgba(0,0,0,.8);}
+#cgText .radio{display:inline-block;text-align:left;font-style:normal;color:#a8efde;font-size:20.5px;letter-spacing:2px;
+  padding:9px 20px 9px 18px;border-radius:4px 12px 12px 4px;border-left:3px solid #74d9c4;
+  background:linear-gradient(90deg,rgba(16,52,58,.62),rgba(16,52,58,.16));text-shadow:0 1px 6px rgba(0,10,14,.9);}
+#cgText .radio::before{content:"◉";color:#ffd27a;font-size:.62em;vertical-align:.32em;margin-right:9px;letter-spacing:0;
+  animation:cgPulse 1.15s ease-in-out infinite;}
+@keyframes cgPulse{0%,100%{opacity:1}50%{opacity:.25}}
+#cgSkip{position:absolute;right:3.4%;top:1.9vh;pointer-events:auto;background:rgba(12,20,30,.55);border:1.5px solid rgba(255,234,198,.5);
+  color:#fff3da;padding:5px 16px;border-radius:20px;font-size:12.5px;letter-spacing:1px;z-index:5;cursor:pointer;
+  backdrop-filter:blur(3px);transition:background .15s,border-color .15s,color .15s,transform .15s;}
+#cgSkip:hover{border-color:#ffb27a;color:#fff;background:rgba(40,60,80,.7);transform:translateY(-1px);}
+
+/* ---------- 结算 ---------- */
+#scr-end .panel{width:560px;text-align:center;}
+#endTitle{font-family:"STKaiti","KaiTi","Songti SC",serif;font-size:44px;color:#f6e6c0;margin:0;letter-spacing:8px;text-shadow:0 3px 0 #6b3f12;}
+#endSub{color:var(--sub);margin:8px 0 16px;font-size:14px;letter-spacing:1px;}
+#endStats{text-align:left;font-size:13.5px;margin:6px 0 12px;}
+#endPoints{font-size:15px;color:var(--gold);margin:10px 0 4px;}
+#endPoints b{font-size:30px;margin:0 6px;}
+#endBreak{font-size:12.5px;color:var(--sub);line-height:1.8;margin-bottom:14px;}
+.endRow{display:flex;gap:12px;justify-content:center;margin-top:8px;}
+.fadeIn{animation:fi .45s ease-out;}
+@keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}

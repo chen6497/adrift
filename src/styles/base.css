@@ -1,0 +1,19 @@
+:root{
+  --gold:#e9c46a; --ink:#ece5d3; --sub:#9aa7b8; --panel:rgba(14,20,33,.93);
+  --line:rgba(233,196,106,.28); --accent:#e76f51; --green:#7fb069; --blue:#5aa9c9;
+}
+*{box-sizing:border-box; -webkit-user-select:none; user-select:none;}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a0f1a;color:var(--ink);
+  font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;}
+#ui{position:fixed;inset:0;pointer-events:none;}
+#ui > *{pointer-events:auto;}
+.hidden{display:none !important;}
+button{font-family:inherit;cursor:pointer;}
+.btn{background:linear-gradient(180deg,#2a3550,#1b2438);color:var(--ink);border:1px solid var(--line);
+  padding:10px 22px;border-radius:8px;font-size:15px;letter-spacing:1px;transition:.15s;}
+.btn:hover{border-color:var(--gold);color:#fff;transform:translateY(-1px);}
+.btn.primary{background:linear-gradient(180deg,#b8802e,#8a5a17);border-color:#f0d18a;color:#fff3d6;font-weight:600;}
+.btn.primary:hover{filter:brightness(1.12);}
+.btn.small{padding:5px 12px;font-size:13px;}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;}

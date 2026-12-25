@@ -1,0 +1,217 @@
+/* ---------- 主更新 ---------- */
+let targetTimer = 0;
+function updateGame(dt) {
+  if (!G || G.over || G.paused) return;
+  const sp = G.speed; if (!sp) return;
+  const gdt = dt * sp;            // 受倍速影响的“实时秒”
+  const dg = gdt * 6;             // 游戏分钟（1 天 = 1440 分 = 240 实时秒）
+  const p = G.player;
+  if (p.eat > 0) p.eat = Math.max(0, p.eat - gdt);
+
+  /* 视野与探索 */
+  const vr = 6.2 * (has('binoc') ? 1.3 : 1);
+  const N = G.size, pcx = Math.floor(p.x), pcy = Math.floor(p.y), rv = Math.ceil(vr);
+  if (G.seenCount === undefined || G.seenCount === 0) { let c = 0; for (let i = 0; i < N * N; i++) if (G.seen[i]) c++; G.seenCount = c; }
+  for (let dy = -rv; dy <= rv; dy++) for (let dx = -rv; dx <= rv; dx++) {
+    if (dx * dx + dy * dy > vr * vr) continue;
+    const tx = pcx + dx, ty = pcy + dy;
+    if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
+    const ti = ty * N + tx;
+    if (!G.seen[ti]) { G.seen[ti] = 1; G.seenCount++; if (!G.fogT) G.fogT = {}; G.fogT[ti] = mtime; }
+  }
+
+  /* 移动 */
+  let mx = 0, my = 0;
+  if (!p.action) {
+    if (KEYS.w || KEYS.arrowup) { mx -= 1; my -= 1; }
+    if (KEYS.s || KEYS.arrowdown) { mx += 1; my += 1; }
+    if (KEYS.a || KEYS.arrowleft) { mx -= 1; my += 1; }
+    if (KEYS.d || KEYS.arrowright) { mx += 1; my -= 1; }
+  }
+  const len = Math.hypot(mx, my);
+  const RUN = !!KEYS.shift && len > 0;             // 按住 Shift 奔跑
+  const SPD = RUN ? 4.30 : 2.55;
+  if (p.vx === undefined) { p.vx = 0; p.vy = 0; p.ampS = 0; }
+  // 速度平滑：起步迅速、刹车稍缓（不再“按下即走、松开即停”）
+  const tvx = len > 0 ? mx / len * SPD : 0, tvy = len > 0 ? my / len * SPD : 0;
+  const ka = 1 - Math.exp(-gdt * (len > 0 ? 11 : 9));
+  p.vx += (tvx - p.vx) * ka; p.vy += (tvy - p.vy) * ka;
+  const spd = Math.hypot(p.vx, p.vy);
+  if (spd > 0.04) {
+    const nx = p.x + p.vx * gdt, ny = p.y + p.vy * gdt;
+    if (!blockedAt(G, nx, p.y)) p.x = nx; else p.vx = 0;
+    if (!blockedAt(G, p.x, ny)) p.y = ny; else p.vy = 0;
+    p.running = RUN && spd > 2.9;
+    p.anim += gdt * (spd / 2.55) * 1.12;           // 步频跟着实际速度走
+    if (len > 0) {
+      // 屏幕方向：dxs 向右为正，dys 向下为正 → 上=背面 / 下=正面 / 左右=侧面侧影
+      const ux = mx / len, uy = my / len, dxs = ux - uy, dys = ux + uy;
+      if (Math.abs(dys) > 0.9 * Math.abs(dxs)) p.dirv = dys < 0 ? -1 : 1;
+      else { p.dirv = 0; p.face = dxs > 0 ? 1 : -1; }
+    }
+  } else { p.vx = 0; p.vy = 0; }
+  // 步幅平滑：起跑时迈开、停步时双腿自然收拢（不会从半步硬切回站姿）
+  const ampT = spd > 0.04 ? (p.running ? 1.56 : 1) : 0;
+  p.ampS += (ampT - p.ampS) * (1 - Math.exp(-gdt * 9));
+  p.moving = spd > 0.04 || p.ampS > 0.04;
+  if (!p.moving) { p.running = false; p.ampS = 0; }
+
+  /* 地形高度平滑（走上/走下悬崖山体） */
+  const ctt = tileAt(G, p.x, p.y);
+  const tEl = ctt >= 0 ? ELEV[ctt] : 0;
+  if (p.elevS === undefined) p.elevS = tEl;
+  else p.elevS += (tEl - p.elevS) * Math.min(1, gdt * 9);
+
+  /* 动作完成 */
+  if (p.action && G.gm >= p.action.end) finishAction(p.action);
+
+  /* 目标选择（限频） */
+  targetTimer -= dt;
+  if (targetTimer <= 0) { targetTimer = 0.08; G.target = p.action ? null : findTarget(); }
+
+  /* 时间推进 */
+  const prevDay = dayOf(G);
+  G.gm += dg;
+  const day = dayOf(G);
+  if (day !== prevDay) onNewDay();
+  updateTide();
+
+  /* 物件再生 / 营火燃烧 */
+  const wx = G.weather.type;
+  const rain = wx === 'rain' || wx === 'storm';
+  if (rain && wx === 'storm' && rnd() < gdt * 0.12) G.lightning = 1;
+  if (G.lightning > 0) G.lightning = Math.max(0, G.lightning - gdt * 2.4);
+  for (const o of G.objs) {
+    if ((o.t === 'campfire' || o.t === 'stove') && o.lit) {
+      const sheltered = nearShelter(o.x + 0.5, o.y + 0.5, 3.2) || o.t === 'stove';
+      let loss = o.t === 'stove' ? 0.10 : 0.16;
+      if (rain && !sheltered) loss = wx === 'storm' ? 3.0 : 2.0;
+      o.fuel -= loss * dg;
+      if (o.fuel <= 0) {
+        const nm = o.t === 'stove' ? '泥灶' : '营火';
+        o.lit = false; o.fuel = 0; toast(rain && !sheltered ? `雨水把${nm}浇灭了。` : `${nm}烧完了。`, 'warn');
+      }
+    }
+    if (o.t === 'saltpan' && !o.ready) {
+      const hr = hourOf(G);
+      if (hr >= 8 && hr <= 16.5) {
+        o.prog = (o.prog || 0) + dg * (wx === 'clear' ? 1 : wx === 'cloud' ? 0.45 : 0);
+        if (o.prog >= 420) { o.ready = true; toast('晒盐池里的卤水见底了，池底结出一层白花花的盐——可以去收盐了！', 'good'); }
+      }
+    }
+    if (o.t === 'snare' && !o.catch && G.gm >= (o.nextAt || 0)) {
+      o.nextAt = G.gm + 220 + hash2(o.x, o.y, G.seedInt + 9) * 160;
+      if (rnd() < 0.46) { o.catch = 'rabbit'; toast('套索陷阱那边有动静——去看看！', 'good'); }
+    }
+    if (!o.avail && o.regrow && G.gm >= o.regrow) { o.avail = true; o.regrow = 0; }
+  }
+
+  /* 状态结算 */
+  const nearFire = nearLitFire(p.x, p.y, 3.4);
+  const shel = nearShelter(p.x, p.y, 3.2);
+  const hour = hourOf(G);
+  const sickF = p.sick ? 1.3 : 1;
+
+  p.hunger = clamp(p.hunger - (p.running ? 0.086 : p.moving ? 0.050 : 0.032) * dg * sickF, 0, 100);
+  p.thirst = clamp(p.thirst - (p.running ? 0.098 : p.moving ? 0.062 : 0.042) * dg * sickF * (hour >= 11 && hour < 16 ? 1.2 : 1), 0, 100);
+
+  // 潮湿
+  let wetRate = 0;
+  if (rain && !shel) wetRate += (wx === 'storm' ? 0.55 : 0.38) * (has('raincoat') ? 0.25 : (has('tarp') ? 0.5 : 1));
+  if (nearFire) wetRate -= 0.9;
+  if (!rain) wetRate -= 0.09;
+  p.wet = clamp(p.wet + wetRate * dg, 0, 100);
+
+  // 精神
+  let dS = 0;
+  if (hour >= 20 || hour < 5) dS += nearFire ? 0.045 : (shel ? -0.03 : -0.062);
+  else dS += 0.012;
+  if (G.cognition === 'blind') dS -= 0.007;
+  if (rain && !shel) dS -= 0.006;
+  if (p.sick) dS -= 0.02;
+  if (shel) dS += 0.015;
+  if (p.hunger <= 0 || p.thirst <= 0) dS -= 0.035;
+  p.san = clamp(p.san + dS * dg, 0, 100);
+
+  // 体温
+  let env = 26 + 6 * Math.cos((hour - 14) / 24 * 6.2832);
+  if (hour >= 19 || hour < 6) env -= 5;
+  if (wx === 'rain') env -= 6;
+  if (wx === 'storm') env -= 8;
+  const felt = env - p.wet * 0.08 + (nearFire ? (env < 24 ? 14 : 0) : 0) - (shel ? 1 : 0);
+  if (felt < 17) p.temp -= (17 - felt) * 0.0028 * dg;
+  else if (felt > 35) p.temp += (felt - 35) * 0.004 * dg;
+  else p.temp += (36.6 - p.temp) * 0.02 * dg;
+  p.temp = clamp(p.temp, 32, 42);
+
+  // 生病自愈
+  if (p.sick && G.gm >= p.sickUntil) { p.sick = false; toast('病终于好了，你虚弱但清醒。', 'good'); }
+
+  // 蚊虫：傍晚至夜里在丛林/草地逗留、附近没有燃火时，蚊虫成群叮咬（掉精神、可能生病）
+  {
+    const ctNow = tileAt(G, p.x, p.y);
+    const brush = ctNow === T.JUNGLE || ctNow === T.GRASS;
+    if (brush && !nearFire && (hour >= 17.5 || hour < 6)) {
+      p.san = clamp(p.san - 0.022 * dg, 0, 100);
+      if (rnd() < gdt * 0.0035) maybeSick(0.35);
+      if (!G.flags.mosquitoWarn || G.gm - G.flags.mosquitoWarn > 240) {
+        G.flags.mosquitoWarn = G.gm;
+        toast('天一黑，丛林里的蚊虫成群扑过来，叮得人心烦意乱——在附近点堆火熏一熏会好很多。', 'warn');
+      }
+    }
+  }
+
+  // 蛇毒：被花斑蛇咬伤后持续掉血，嚼清热草可解
+  if (p.poison) {
+    p.hp -= (G.char === 'doctor' ? 0.055 : 0.085) * dg;
+    p.hurtBy = 'poison';
+    if (!p.warnPoison || G.gm - p.warnPoison > 120) {
+      p.warnPoison = G.gm;
+      toast('蛇毒在身体里蔓延，伤口一阵阵发麻……嚼一把清热草能解毒！', 'warn');
+    }
+  }
+
+  // 生命
+  let cause = '';
+  if (p.temp < 34.5) cause = 'cold';
+  else if (p.temp > 39.8) cause = 'heat';
+  else if (p.thirst <= 0) cause = 'thirst';
+  else if (p.hunger <= 0) cause = 'starve';
+  else if (p.sick) cause = 'sick';
+  if (cause) {
+    const rate = { cold: 0.22, heat: 0.22, thirst: 0.26, starve: 0.20, sick: 0.06 }[cause];
+    p.hp -= rate * dg; p.hurtBy = cause;
+    if (!p.warn_ || G.gm - p.warn_ > 90) {
+      p.warn_ = G.gm;
+      toast({ cold: '你冻得发抖，身体正在失去温度！', heat: '你头晕目眩，快中暑了！', thirst: '喉咙干得冒火，快脱水了！', starve: '饿得眼前发黑！', sick: '病让你越来越虚弱…' }[cause], 'warn');
+    }
+  } else if (p.hunger > 60 && p.thirst > 60 && !p.sick && !p.poison && p.hp < 100) {
+    p.hp = Math.min(100, p.hp + 0.02 * dg);
+  }
+  if (p.hp <= 0) { p.hp = 0; ending(p.poison && p.hurtBy === 'poison' ? 'poison' : (p.hurtBy || 'starve')); return; }
+  if (p.san <= 0) { ending('insane'); return; }
+
+  /* 救援日提醒 */
+  if (G.rescueDay > 0 && G.rescueDay === day && !G.flags.rescueWarned && G.gm >= (day - 1) * 1440 + 300) {
+    G.flags.rescueWarned = true;
+    if (G.cognition !== 'blind') toast('今天就是救援日！上午 9 点，记得让身边有燃着的营火当信号。', 'good');
+  }
+  /* 救援判定 */
+  if (G.rescueDay > 0 && !G.flags.rescueDone) {
+    const rescueAt = (G.rescueDay - 1) * 1440 + 540;
+    if (G.gm >= rescueAt) {
+      G.flags.rescueDone = true;
+      const fireNear = G.objs.some(o => o.t === 'campfire' && o.lit && Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y) < 14);
+      ending(fireNear ? 'rescued' : 'missed');
+      return;
+    }
+  }
+  if (G.rescueDay === 0 && day >= 60) { ending('islander'); return; }
+  p.hasTorch = has('torch');
+
+  /* 自动存档 */
+  saveTimer += dt;
+  if (saveTimer > 20) { saveTimer = 0; saveGame(); }
+  G.dirtyHud = true;
+}
+let saveTimer = 0;

@@ -1,2 +1,165 @@
-# -
-自己无聊让ai做的荒岛求生游戏
+# 荒岛求生
+
+零依赖的网页版 2.5D 荒岛求生游戏（HTML5 Canvas 2D · 手绘风 · 俯视第三人称）。
+源码按职责拆成多个模块放在 `src/`，由 `build.mjs` 拼接内联成单文件 `dist/荒岛求生.html`（双击即玩，也用于上传发布）。
+
+---
+
+## 目录结构
+
+```
+荒岛求生/
+├── build.mjs                  # 构建脚本：拼接 src → dist/荒岛求生.html（含语法校验，零依赖）
+├── README.md
+├── CHANGELOG.md               # 更新日志（每个版本一节，最新在最上面）
+├── 荒岛求生·游戏百科.md         # 游戏百科（同步到飞书云盘）
+├── tools/
+│   └── publish.sh             # 一键构建 + 发布到豆包网页（lark-cli）
+├── dist/
+│   └── 荒岛求生.html           # 构建产物（自包含单文件，勿手改；入库方便任意版本直接打开）
+└── src/
+    ├── index.html             # HTML 模板（含 <!-- @styles --> / <!-- @scripts --> 占位）
+    ├── assets/portraits/      # 主角立绘（m/f 原图 + 缩略图，构建时内联）
+    ├── styles/                # 样式
+    │   ├── base.css           # 变量、按钮、通用
+    │   ├── panels.css         # 全屏面板、开局面板、商店、图鉴
+    │   ├── hud.css            # 游戏内 HUD
+    │   ├── hover.css          # 悬停名称提示浮窗（场景物件 / 物品栏）
+    │   ├── craft.css          # 制作面板
+    │   ├── overlays.css       # 提示浮层、CG 字幕、结算
+    │   └── dayui.css          # 主菜单 + 开局设定页主题（暖砂纸 + 珊瑚橙 + 青绿）
+    └── js/
+        ├── 00-core/
+        │   └── utils.js               # $ / clamp / lerp / rnd / hash2 / vnoise / fbm …
+        ├── 10-data/                   # 静态数据表（改数值、加内容从这里入手）
+        │   ├── terrain.js             # 地形枚举 T / 地形属性 / 抬升
+        │   ├── items.js               # 物品表 ITEMS（名称、图标、属性）
+        │   ├── recipes.js             # 配方表 RECIPES
+        │   ├── diffs.js               # 难度 DIFFS / 角色 CHARS
+        │   ├── shop.js                # 生存点商店 SHOP_ITEMS / 解锁项
+        │   ├── endings.js             # 结局 ENDINGS
+        │   └── objdef.js              # 场景物件定义 OBJ_DEF（名称、动词、耗时、阻挡）
+        ├── 20-world/                  # 世界与存档
+        │   ├── meta.js                # 元存档（生存点、解锁、图鉴）
+        │   ├── gen.js                 # 岛屿生成、潮间带、资源密度
+        │   ├── newgame.js             # 开局初始化（玩家、背包、物件、天气）
+        │   ├── grid.js                # 网格查询 / 行走 / 碰撞
+        │   └── save.js                # 存档读写
+        ├── 30-render/                 # 渲染（只画不改状态）
+        │   ├── canvas.js              # 画布、DPR、基础绘图原语（poly/circ/ell/line…）
+        │   ├── terrain-bake.js        # 地形预烘焙（浅滩/沙地/草地/丛林/悬崖/细节）
+        │   ├── objects/               # 物件绘制注册表：每种 obj.t 一个 painter
+        │   │   ├── index.js           # OBJ_PAINTERS + drawObjShape 分发 + blobShadow / leafBlob
+        │   │   ├── nature-veg.js      # 棕榈/乔木/灌木/蕨/竹/藤/菇/草/石/燧石
+        │   │   ├── nature-food.js     # 野土豆/辣椒/大蒜（含作物）/香蕉/木瓜/清热草/蜂巢
+        │   │   ├── shore.js           # 蟹/虾/蛤/搁浅鱼/浮木/贝壳/水塘/游鱼/沉船
+        │   │   ├── structures.js      # 营火/窝棚/洞穴/泥灶/竹屋/竹槽/盐池/风干架/鱼笼/套索
+        │   │   ├── coastal.js         # 海岸带：露兜树/马鞍藤/海滨莎草/盐地碱蓬/红树林/牡蛎礁/藤壶礁/海龟蛋窝/海龟/海鸟栖息地
+        │   │   ├── forest.js          # 森林高地：槟榔/蒲葵/榕树/铁木/柚木/冷杉/栎树/桦树/矮柳/越橘/苔藓/地衣
+        │   │   └── wildlife.js        # 野生动物：花斑蛇/野猪/草蜥/壁虎/蝴蝶/独角仙/蚁丘/寄居蟹/海星/海胆/石莼/马尾藻
+        │   ├── fx.js                  # 火焰等特效
+        │   ├── player.js              # 主角（漫剧风 · 男 / 女两套形象 · 三向视图 + 两段 IK 步态 + 走/跑；步幅由 p.ampS 控制）
+        │   ├── scene.js               # 游戏主场景 renderGame（镜头阻尼跟随 + 前瞻、迷雾淡入）
+        │   ├── menu-scene.js          # 主界面动态背景
+        │   └── cg-scene.js            # 开场 CG：暴风雨沉船 → 醒来
+        ├── 40-logic/                  # 玩法逻辑
+        │   ├── state.js               # G / KEYS / 时间换算 / 背包增删 / toast / 物件增删
+        │   ├── tide.js                # 潮汐涨退、潮间带拾取物、鱼笼结算
+        │   ├── targeting.js           # 附近的火/庇护所、生病判定、目标选择、F 键交互
+        │   ├── actions.js             # finishAction：砍伐/采集/挖掘/建造等动作结算
+        │   ├── fire.js                # 生火（镁棒/打火机/摩擦）、烹饪
+        │   ├── sleep.js               # 在庇护所睡觉
+        │   ├── use-item.js            # 使用/食用物品、时间格式化
+        │   ├── craft.js               # 制作配方校验与产出（含可放置设施选址）
+        │   ├── weather.js             # 天气切换、跨日结算（腐烂/天气/降雨）
+        │   ├── update.js              # updateGame 主更新（加减速移动/生存消耗/动作/时间）
+        │   └── ending.js              # 结局判定
+        └── 50-ui/                     # 界面、输入与启动
+            ├── screens.js             # 当前屏幕、showScreen
+            ├── loop.js                # 主循环 frame
+            ├── menu.js                # 主菜单刷新
+            ├── start-screen.js        # 开始挑战面板（难度/时长/岛屿大小/丰富度…）
+            ├── shop-screen.js         # 生存点商店
+            ├── codex-screen.js        # 图鉴
+            ├── end-screen.js          # 结局结算
+            ├── hud.js                 # 游戏内 HUD + 结算统计（doTally）
+            ├── hover.js               # 鼠标悬停显示名称（场景物件命中 + 物品栏提示）
+            ├── craft-panel.js         # 制作面板
+            ├── cg.js                  # CG 字幕与状态机
+            ├── game-start.js          # startGame：进入游戏
+            ├── input.js               # 键盘按键、失焦处理、倍速按钮
+            ├── bindings.js            # 各按钮事件绑定
+            └── boot.js                # 启动初始化与首帧
+```
+
+## 构建与调试
+
+```bash
+node build.mjs            # 构建 → dist/荒岛求生.html（自动 node --check 语法校验）
+node build.mjs --watch    # 可选：监听 src/ 改动自动重建
+```
+
+- 所有 JS 模块共享同一个全局作用域，由 `build.mjs` 里的 `SCRIPTS` 清单**按顺序拼接**进同一个 `<script>`，模块间直接调用函数/常量，不需要 import。
+- **新增 JS 文件后必须登记到 `build.mjs` 的 `SCRIPTS` 里**（样式登记到 `STYLES`）。
+- 产物始终是单文件 `dist/荒岛求生.html`，可直接在浏览器打开调试，也供 `tools/publish.sh` 上传。
+
+## 版本控制（Git）
+
+工程根目录是一个 Git 仓库（默认分支 `main`），每个版本对应一个注释标签 `vX.Y`（已有 `v0.16`），`dist/荒岛求生.html` 一并入库，切到任意标签都能直接打开那一版的成品。
+
+```bash
+git status                        # 看哪些文件改了
+git log --oneline --decorate      # 看提交历史与标签
+git diff                          # 看未提交的改动
+git show v0.16 --stat             # 看某一版改了哪些文件
+git switch -c fix/xxx v0.16       # 从某一版拉出分支改 bug
+git checkout -- <file>            # 丢弃某个文件的未提交改动
+```
+
+**每轮迭代的固定流程**：
+
+1. 改 `src/` → `node build.mjs` 构建 → 浏览器自测；
+2. 更新 `CHANGELOG.md`（顶部加新版本一节）与 `荒岛求生·游戏百科.md`（并同步飞书）；
+3. `git add -A && git commit -m "feat: vX — 一句话说明"`；
+4. `git tag -a vX -m "vX — 一句话说明"` 打标签（发版时再 `bash tools/publish.sh`）。
+
+> 提交信息前缀约定：`feat:` 新功能/新内容、`fix:` 修 bug、`art:` 美术/画风调整、`ui:` 界面交互、`docs:` 文档、`chore:` 工程杂项。
+
+## 发布
+
+```bash
+bash tools/publish.sh     # 先 build，再 lark-cli apps +deploy 到 app_17mkmzwfq8w 并轮询到 finished
+```
+
+## 常见改动落点
+
+| 想加什么 | 改哪里 |
+| --- | --- |
+| 新物品 | `10-data/items.js` 加条目（图标/名称/属性）→ 采集/掉落处 `give('id')` → 需要的话 `use-item.js` 加使用效果 |
+| 新场景物件 | `10-data/objdef.js` 加定义 → `20-world/gen.js` 生成 → `30-render/objects/` 里注册 `OBJ_PAINTERS['t']` → `40-logic/targeting.js` / `actions.js` 写交互 |
+| 新配方 / 可放置建筑 | `10-data/recipes.js`（可放置设施 `out` 用 `__` 前缀）→ `40-logic/craft.js` 写选址与落位 → `objdef.js` + painter |
+| 新状态/新结局 | `40-logic/update.js` 结算 → `10-data/endings.js` + `40-logic/ending.js` |
+| 难度/商店解锁 | `10-data/diffs.js` / `10-data/shop.js` + `50-ui/start-screen.js` |
+| 改主角形象/动作 | `30-render/player.js`（`FEM` 分支区分男女；开局性别与预览在 `50-ui/start-screen.js`） |
+| 新增一个物种 / 物件 | `objdef.js` 加定义 → `gen.js` 的 `DENSITY` 或 `newgame.js` 加生成 → `objects/` 对应文件注册 painter → `actions.js` 写交互结果 →（需要时）`items.js` 加产物与 `endings.js` 加死因 |
+| 改界面样式 | `src/styles/*.css` |
+
+## 生态分区（v0.8 起）
+
+| 区域 | 植物 | 动物 / 资源 |
+| --- | --- | --- |
+| 潮间带 · 浅滩 | 红树林（气根附生牡蛎） | 石莼、马尾藻、海星、海胆、寄居蟹、牡蛎礁、青蟹/海虾/蛤蜊/搁浅鱼 |
+| 沙滩 | 椰子树、露兜树、马鞍藤、海滨莎草、盐地碱蓬 | 海龟与海龟蛋窝、海鸟栖息地（鸟粪/羽毛）、藤壶礁、贝壳、浮木 |
+| 草地 | 蒲葵、槟榔树、野香蕉、野木瓜、矮柳、越橘丛 | 草蜥、蝴蝶、独角仙、蚁丘、野花、蝴蝶、蚊虫（傍晚丛林） |
+| 丛林 | 榕树、铁木、柚木、竹丛、藤蔓、蕨丛、野蜂巢 | 花斑蛇（会咬伤中毒）、野猪（需竹矛猎杀）、壁虎、蝴蝶、蚁丘、独角仙 |
+| 高地 · 岩地 | 冷杉、栎树、桦树、越橘、苔藓、地衣 | 草蜥、壁虎、岩石与燧石 |
+
+- 引火物优先级：干草 → 棕榈叶 → 树枝 → 火绒（苔藓/地衣）→ 桦树皮 → 松针 → 海鸟羽毛。
+- 肥料：收获作物时自动消耗 1 份鸟粪（优先）或海藻，多收 1 份。
+- 鱼饵：抓鱼时自动消耗 1 份（海星/独角仙/蚂蚁/草蜥），必中且多抓 1 条。
+- 中毒：被花斑蛇咬伤后持续掉血，嚼一份清热草可解；野猪可把人撞死（新结局：蛇毒发作 / 死于野兽）。
+
+## 约定
+
+- 零外部依赖、原生 JS、全部内联进单文件；不引入框架和构建工具。
+- 每轮改动遵循：改 `src/` → `node build.mjs` → 自测（控制台 0 报错 + 关键回归）→ 更新 `CHANGELOG.md` / 百科 → `git commit` + `git tag vX` →（要发在线版时）`bash tools/publish.sh`。
