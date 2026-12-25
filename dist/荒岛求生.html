@@ -218,6 +218,65 @@ select:focus,.txt:focus{border-color:var(--gold);}
 .recipe .cost .no{color:#c96f6f;}
 .recipe button{padding:4px 11px;font-size:12px;flex-shrink:0;}
 
+/* ===== styles/bag.css ===== */
+/* ---------- 背包 / 木箱面板 / 音频开关（v0.29） ---------- */
+#bagMeter{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);padding:3px 12px;font-size:11.5px;color:#cfd9ea;
+  background:rgba(12,18,31,.8);border:1px solid #2c3a58;border-radius:999px;letter-spacing:.5px;cursor:pointer;}
+#bagMeter:hover{border-color:var(--gold);color:#ffe6a4;}
+#bagMeter.full{border-color:#c96f6f;color:#ffb0a8;background:rgba(48,18,20,.82);}
+.keysTip{bottom:112px;}
+
+#bagPanel{position:absolute;right:16px;top:150px;width:412px;max-height:72vh;display:flex;flex-direction:column;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;z-index:20;}
+#bagPanel h3,#chestPanel h3{margin:0 0 8px;font-size:15px;color:var(--gold);letter-spacing:2px;display:flex;align-items:center;gap:8px;}
+.panelCap{font-size:11.5px;color:#c8d2e2;letter-spacing:0;font-weight:400;margin-left:auto;}
+.panelCap b{color:#ffe6a4;}
+.panelCap b.capFull{color:#ff7a6e;}
+#bagPanel h3 button,#chestPanel h3 button{font-size:11px;padding:1px 7px;background:#22304a;border:1px solid #38507a;color:#b7c5da;border-radius:4px;}
+#bagPanel h3 button:hover,#chestPanel h3 button:hover{border-color:var(--gold);color:#ffe6a4;}
+
+.bagGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;overflow-y:auto;padding-right:2px;}
+.bslot{position:relative;height:58px;background:#111a2b;border:1px solid #263450;border-radius:8px;padding:5px 6px;
+  font-size:11.5px;display:flex;flex-direction:column;justify-content:center;cursor:pointer;min-width:0;}
+.bslot:hover{border-color:var(--gold);background:#16233a;}
+.bslot.empty{opacity:.42;cursor:default;background:rgba(17,26,43,.5);}
+.bslot.empty:hover{border-color:#263450;background:rgba(17,26,43,.5);}
+.bslot .bsIdx{position:absolute;left:4px;top:2px;font-size:9px;color:#56657f;}
+.bslot .bsIc{font-size:20px;line-height:1;}
+.bslot .bsNm{font-size:10.5px;color:#d5deeb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin-top:1px;}
+.bslot .bsCt{position:absolute;right:5px;top:3px;font-size:11px;color:var(--gold);font-weight:700;}
+.bslot .bsEq{position:absolute;left:4px;bottom:2px;font-size:9px;color:#7fb069;}
+.bslot .bsDrop{position:absolute;right:3px;bottom:3px;font-size:9.5px;padding:1px 4px;border-radius:4px;
+  background:#3a1f24;border:1px solid #7a3a3f;color:#f0b3b3;opacity:0;transition:opacity .12s;}
+.bslot:hover .bsDrop{opacity:1;}
+.bslot .bsBtns{position:absolute;right:3px;bottom:3px;display:flex;gap:3px;}
+.bslot .bsAct{font-size:9.5px;padding:1px 4px;border-radius:4px;background:#20324c;border:1px solid #3a557f;color:#cfe0f5;}
+.bslot .bsAct:hover{border-color:var(--gold);color:#ffe6a4;}
+.bagTip{margin-top:8px;font-size:10.5px;line-height:1.55;color:var(--sub);}
+.bagTip b{color:#ffe6a4;}
+
+#chestPanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(880px,92vw);max-height:84vh;display:flex;flex-direction:column;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;z-index:30;box-shadow:0 18px 48px rgba(0,0,0,.55);}
+.chestCols{display:flex;gap:16px;min-height:0;overflow-y:auto;}
+.chestCol{flex:1;min-width:0;display:flex;flex-direction:column;}
+.chestColHead{font-size:12px;color:#c8d2e2;margin-bottom:6px;}
+.chestColHead span{color:#9fb0c8;margin-left:4px;font-size:11.5px;}
+.chestColHead b{color:#ffe6a4;}
+.chestColHead b.capFull{color:#ff7a6e;}
+#chestPanel .bslot{cursor:default;height:60px;padding-bottom:18px;}
+#chestPanel .bslot .bsNm{margin-top:1px;}
+
+#soundCtl{position:fixed;right:14px;bottom:14px;display:flex;gap:6px;z-index:40;}
+#soundCtl button{font-size:12px;padding:5px 10px;border-radius:6px;background:rgba(18,27,45,.88);border:1px solid #2c3a58;color:#b9c6da;}
+#soundCtl button:hover{border-color:var(--gold);}
+#soundCtl button.on{border-color:var(--gold);color:#ffe6a4;}
+#hud:not(.hidden) ~ #soundCtl{display:none;}
+
+@media (max-width: 980px){
+  #bagPanel{right:8px;left:8px;width:auto;top:96px;max-height:70vh;}
+  .chestCols{flex-direction:column;}
+}
+
 /* ===== styles/overlays.css ===== */
 /* ---------- 提示浮层 ---------- */
 #toasts{position:absolute;left:16px;top:196px;display:flex;flex-direction:column;gap:5px;pointer-events:none;max-width:320px;}
@@ -678,11 +737,13 @@ select:focus,.txt:focus{border-color:var(--gold);}
     </div>
     <div id="toasts"></div>
     <div id="hint"></div>
-    <div class="keysTip" id="keysTip">WASD 移动 · Shift 切换走/跑 · F 交互/攻击 · J 手击 · K 脚踢 · Q 换武器 · T 锻炼 · V 属性 · C 制作 · 1~0 物品 · M 地图 · R 刻日 · H 状态栏</div>
+    <button id="bagMeter" title="打开背包（B）">🎒 背包 0/20 · B</button>
+    <div class="keysTip" id="keysTip">WASD 移动 · Shift 切走/跑 · F 交互/攻击 · J 手击 · K 脚踢 · Q 换武器 · T 锻炼 · V 属性 · B 背包 · C 制作 · 1~0 物品 · M 地图 · H 状态栏</div>
     <div id="hotbar"></div>
     <div id="hudButtons">
       <div class="row"><button id="hbRun">走路模式 Shift</button><button id="hbCraft">制作 C</button><button id="hbAttr">属性 V</button><button id="hbTrain">锻炼 T</button></div>
-      <div class="row"><button id="hbBars">隐藏状态栏 H</button><button id="hbMap">地图 M</button><button id="hbTally">刻日 R</button><button id="hbSave">存档</button></div>
+      <div class="row"><button id="hbBag">背包 B</button><button id="hbBars">隐藏状态栏 H</button><button id="hbMap">地图 M</button><button id="hbTally">刻日 R</button></div>
+      <div class="row"><button id="hbSave">存档</button><button id="hbMusic">音乐 开</button><button id="hbSfx">音效 开</button></div>
       <div class="row"><button id="hbQuit">放弃并返回</button></div>
     </div>
     <div id="craftPanel" class="hidden">
@@ -692,6 +753,25 @@ select:focus,.txt:focus{border-color:var(--gold);}
     <div id="attrPanel" class="hidden">
       <h3>角 色 · 属 性 <button id="btnCloseAttr">关闭 V</button></h3>
       <div id="attrList"></div>
+    </div>
+    <div id="bagPanel" class="hidden">
+      <h3>背 包 <span class="panelCap" id="bagCap"></span><button id="btnCloseBag">关闭 B</button></h3>
+      <div id="bagGrid" class="bagGrid"></div>
+      <div class="bagTip">点物品使用 / 吃 · 悬停物品格右上角「丢1」丢弃一个 · 最多携带 <b>20 格</b>（同种物品叠一格，满了采不了新种类）· 木材 ×5 可做木箱存放</div>
+    </div>
+    <div id="chestPanel" class="hidden">
+      <h3>木 箱 <button id="btnCloseChest">关闭 Esc</button></h3>
+      <div class="chestCols">
+        <div class="chestCol">
+          <div class="chestColHead">背包 <span id="chestBagCap"></span></div>
+          <div id="chestBagGrid" class="bagGrid"></div>
+        </div>
+        <div class="chestCol">
+          <div class="chestColHead">木箱 <span id="chestBoxCap"></span></div>
+          <div id="chestBoxGrid" class="bagGrid"></div>
+        </div>
+      </div>
+      <div class="bagTip">点「存1 / 存全」把背包里的物品放进木箱；点「取1 / 取全」拿回背包（背包满了取不走）</div>
     </div>
   </div>
 
@@ -703,6 +783,12 @@ select:focus,.txt:focus{border-color:var(--gold);}
     <div class="bars t"></div><div class="bars b"></div>
     <button id="cgSkip">跳过 ▸</button>
     <div id="cgText"></div>
+  </div>
+
+  <!-- ===== 主界面 / 开场时的音频开关（游戏内隐藏，改用右下 HUD 按钮） ===== -->
+  <div id="soundCtl">
+    <button id="btnMusic">♪ 音乐 开</button>
+    <button id="btnSfx">🔊 音效 开</button>
   </div>
 
 </div>
@@ -847,7 +933,7 @@ const ITEMS = {
 };
 for (const id in ITEMS) ITEMS[id].id = id;
 
-/* ===== js/10-data/recipes.js (25 行) ===== */
+/* ===== js/10-data/recipes.js (26 行) ===== */
 /* 配方表：out 以 __ 开头表示可放置的物件，其余为产物物品 id */
 /* ---------- 配方 ---------- */
 const RECIPES = [
@@ -856,6 +942,7 @@ const RECIPES = [
   { id: 'rope',     out: 'rope',     need: { vine: 2 },                     d: '结实的绳子' },
   { id: 'torch',    out: 'torch',    need: { twig: 1, grass: 1 },           d: '随身照明，也可充当火源' },
   { id: 'campfire', out: '__campfire', need: { wood: 2, grass: 3 },         d: '在面前建营火：照明、取暖、烹饪' },
+  { id: 'chest',    out: '__chest',    need: { wood: 5 },                     d: '木箱：存放物品（30 格），解决背包只有 20 格的问题' },
   { id: 'shelter',  out: '__shelter',  need: { wood: 4, grass: 6, leaf: 2 }, d: 'Lv.1 窝棚：避雨、睡觉；小风就会磨损，大风容易塌' },
   { id: 'bamboohut', out: '__bamboohut', need: { bamboo: 5, leaf: 2, vine: 2 }, d: 'Lv.2 竹棚：竹竿作骨、茅草盖顶；比窝棚更抗风' },
   { id: 'plant_potato', out: '__crop_potato', need: { potato: 1 }, d: '把野土豆种在面前：约 12 小时后可收 2~3 个，能一直种下去' },
@@ -944,7 +1031,7 @@ const ENDINGS = {
 };
 const ENDING_ORDER = ['rescued', 'missed', 'islander', 'starve', 'thirst', 'cold', 'heat', 'sick', 'insane', 'poison', 'beast'];
 
-/* ===== js/10-data/objdef.js (88 行) ===== */
+/* ===== js/10-data/objdef.js (89 行) ===== */
 /* 场景物件：名称 / 交互动词 / 动画时长 / 是否挡路 */
 /* ---------- 场景物件名称与动作 ---------- */
 const OBJ_DEF = {
@@ -962,6 +1049,7 @@ const OBJ_DEF = {
   fish:    { n: '鱼群',   verb: '抓鱼',    dur: 1.8, block: false },
   wreck:   { n: '沉船残骸', verb: '搜寻',  dur: 1.3, block: true },
   campfire:{ n: '营火',   verb: '添柴 / 烤肉', dur: 0.4, block: true },
+  chest:   { n: '木箱',   verb: '打开',    dur: 0.3, block: true },
   shelter: { n: '窝棚',   verb: '睡觉',    dur: 0.4, block: true },
   bamboohut:{ n: '竹棚',  verb: '睡觉',    dur: 0.4, block: true },
   stonehouse:{ n: '石木屋', verb: '睡觉',  dur: 0.4, block: true },
@@ -1458,7 +1546,7 @@ function plantPopulations(map, N, S, rich, grid, addObj, groves, sx, sy) {
   }
 }
 
-/* ===== js/20-world/newgame.js (253 行) ===== */
+/* ===== js/20-world/newgame.js (254 行) ===== */
 /* 新开一局：初始化玩家、背包、世界物件、天气与潮汐 */
 function newGame(cfg) {
   const N = cfg.size, S = cfg.seedInt, rich = cfg.rich, diff = DIFFS[cfg.diffKey];
@@ -1697,6 +1785,7 @@ function newGame(cfg) {
     wind: 1,            // 风力 0 无风 / 1 小风 / 2 中风 / 3 大风（每天 0 点随天气重掷）
     beast: { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null }, // 夜间野兽概率状态
     beastFx: null,      // 被袭击时的红色暗角 + 爪痕特效（不存档）
+    floats: [],         // v0.29：世界坐标浮动文字（伤害数字 / 暴击 / 闪避 / 回复，不存档）
     lightning: 0,
     flags: {},
     respawns: [],       // 消失型可再生资源的重生队列（按 G.gm 到点原地重生）
@@ -1841,7 +1930,7 @@ function movePlayerSmooth(p, dx, dy) {
   return { dx: p.x - ox, dy: p.y - oy, hit };
 }
 
-/* ===== js/20-world/save.js (61 行) ===== */
+/* ===== js/20-world/save.js (66 行) ===== */
 /* 存档读写（localStorage） */
 /* ---------- 存档序列化 ---------- */
 function saveGame() {
@@ -1849,12 +1938,12 @@ function saveGame() {
   try {
     const s = {};
     for (const k in G) {
-      if (k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx' || k === 'groves') continue;
+      if (k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx' || k === 'groves' || k === 'floats') continue;
       s[k] = G[k];
     }
     s.map = Array.from(G.map); s.seen = Array.from(G.seen); s.tidal = Array.from(G.tidal);
-    // 物件字段整体保存（耐久 dur / maxDur / 废墟战利品 loot 等新字段不能再被白名单丢掉）
-    s.objs = G.objs.map(o => { const c = {}; for (const k in o) { if (k === 'id') continue; c[k] = o[k]; } return c; });
+    // 物件字段整体保存（耐久 dur / maxDur / 废墟战利品 loot / 木箱 store 等新字段不能再被白名单丢掉）
+    s.objs = G.objs.map(o => { const c = {}; for (const k in o) { if (k === 'id' || k === '_open') continue; c[k] = o[k]; } return c; });
     localStorage.setItem(SAVE_KEY, JSON.stringify(s));
   } catch (e) { }
 }
@@ -1872,6 +1961,9 @@ function loadGame() {
     for (let i = 0; i < s.objs.length; i++) {
       s.objs[i].id = i; s.grid[s.objs[i].y * s.size + s.objs[i].x] = i;
       if (SHELTERS[s.objs[i].t]) ensureShelterFields(s.objs[i]);
+      // v0.29：木箱储物 & 开盖动画字段兼容
+      if (s.objs[i].t === 'chest') { if (!s.objs[i].store || typeof s.objs[i].store !== 'object') s.objs[i].store = {}; }
+      delete s.objs[i]._open;
     }
     if (s.weather && typeof s.weather === 'object') s.weather = s.weather; else s.weather = { type: 'clear', day: 1 };
     if (s.wind === undefined || s.wind === null) s.wind = 1;
@@ -1888,6 +1980,8 @@ function loadGame() {
     if (s.beast.misses === undefined) s.beast.misses = 0;
     if (s.beast.last === undefined) s.beast.last = null;
     s.beastFx = null;
+    s.floats = [];       // v0.29：浮动伤害数字不存档
+    /* v0.29 背包上限 20 格：旧存档如果已经带了超过 20 种物品，不强行删物品，只是补新种类前必须先腾格子 */
     /* v0.21 属性与武器兼容旧存档：旧档没有这些字段就从初始值补起 */
     s.attrs = normalizeAttrs(s.attrs);
     if (!s.attrMilestone || typeof s.attrMilestone !== 'object') s.attrMilestone = {};
@@ -3665,7 +3759,7 @@ OBJ_PAINTERS['wreck'] = function (o, sx, sy, time, seed) {
   if (!o.looted) { circ(sx - 30, sy - 12, 4, '#e9c46a'); circ(sx - 31.2, sy - 13.2, 1.3, 'rgba(255,245,200,.85)'); }
 };
 
-/* ===== js/30-render/objects/structures.js (458 行) ===== */
+/* ===== js/30-render/objects/structures.js (519 行) ===== */
 /* 建筑与设施：营火 / 窝棚 / 洞穴与洞居 / 泥灶 / 竹屋 / 竹槽 / 晒盐池 / 风干架 / 鱼笼 / 套索 / 湿泥坑 */
 OBJ_PAINTERS['mudpit'] = function (o, sx, sy, time, seed) {
   ell(sx, sy + 1, 24, 11, '#4a3a28', OUT, 1.8);
@@ -4122,6 +4216,67 @@ OBJ_PAINTERS['cave'] = OBJ_PAINTERS['cavehome'] = function (o, sx, sy, time, see
   ell(sx - 25, sy - 21, 6, 3, 'rgba(110,150,80,.6)'); ell(sx + 24, sy - 13, 5, 2.6, 'rgba(110,150,80,.55)');
   ell(sx - 20, sy - 43, 4.6, 2.2, 'rgba(120,158,86,.55)');
   for (let i = 0; i < 3; i++) line(sx - 34 + i * 34, sy, sx - 36 + i * 34, sy - 7, '#5f9440', 2.2);
+};
+
+/* 木箱（v0.29）：木材×5 制作，F 打开存取物品（30 格）；o._open 时画掀盖 + 箱内微光 */
+OBJ_PAINTERS['chest'] = function (o, sx, sy, time, seed) {
+  blobShadow(sx, sy + 3, 28, 10);
+  const open = !!o._open;
+  const rr = (x, y, w, h, r) => {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  };
+  const bx = sx - 23, bw = 46, top = sy - 25, bot = sy + 1;
+  // 箱体正面（上窄下宽的透视木板箱）
+  ctx.beginPath(); ctx.moveTo(bx + 2, top); ctx.lineTo(bx + bw - 2, top); ctx.lineTo(bx + bw, bot - 2); ctx.lineTo(bx, bot - 2); ctx.closePath();
+  const wood = ctx.createLinearGradient(bx, top, bx + bw, bot);
+  wood.addColorStop(0, '#c08b52'); wood.addColorStop(0.5, '#a9743f'); wood.addColorStop(1, '#83562e');
+  ctx.fillStyle = wood; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.stroke();
+  // 木板竖缝
+  for (let i = 1; i < 5; i++) line(bx + bw * i / 5, top + 2, bx + bw * i / 5, bot - 3, 'rgba(70,42,18,.5)', 1.4);
+  // 受光面与木纹
+  ctx.save(); ctx.globalAlpha = 0.26; ctx.fillStyle = '#ffe0a8';
+  ctx.beginPath(); ctx.moveTo(bx + 3, top + 2); ctx.lineTo(bx + 16, top + 2); ctx.lineTo(bx + 12, bot - 4); ctx.lineTo(bx + 1, bot - 4); ctx.closePath(); ctx.fill(); ctx.restore();
+  line(bx + 20, top + 13, bx + 25, top + 14, 'rgba(80,48,22,.4)', 1.2); line(bx + 16, top + 19, bx + 21, top + 20, 'rgba(80,48,22,.32)', 1.1);
+  // 铁箍 + 铆钉
+  for (const dx of [8, 38]) {
+    line(sx - 23 + dx, top + 1.5, sx - 23 + dx, bot - 2.5, '#4d535c', 4.2);
+    line(sx - 24 + dx, top + 2, sx - 24 + dx, bot - 4, 'rgba(190,200,212,.35)', 1.2);
+  }
+  for (const [dx, dy] of [[8, 6], [8, 18], [38, 6], [38, 18]]) circ(sx - 23 + dx, top + dy, 1.5, '#cfd6e0');
+  // 锁扣
+  rr(sx - 5.5, top + 7, 11, 12, 2.4); ctx.fillStyle = '#d9b55c'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 1.6; ctx.stroke();
+  circ(sx, top + 12.4, 1.8, '#3a2a16'); line(sx, top + 13, sx, top + 16, '#3a2a16', 1.6);
+  if (open) {
+    // 内部暗腔 + 物品微光
+    ctx.beginPath(); ctx.moveTo(bx + 3, top); ctx.lineTo(bx + bw - 3, top); ctx.lineTo(bx + bw - 8, top - 10); ctx.lineTo(bx + 8, top - 10); ctx.closePath();
+    ctx.fillStyle = '#2b1f14'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.2; ctx.stroke();
+    const glow = 0.5 + 0.22 * Math.sin(time * 4 + seed);
+    ell(sx, top - 4, 14, 3.4, `rgba(255,214,120,${glow})`);
+    for (let i = 0; i < 4; i++) {
+      const ph = (time * 0.6 + i * 0.27 + seed * 0.05) % 1;
+      circ(sx - 12 + hash2(i, seed, 9) * 24, top - 4.6 - ph * 9, 1.3, `rgba(255,236,170,${0.7 * (1 - ph)})`);
+    }
+    // 掀起的箱盖（靠后立起）
+    ctx.save(); ctx.translate(sx, top - 10); ctx.rotate(-0.1);
+    rr(-24, -11, 48, 11, 3);
+    const lidG = ctx.createLinearGradient(0, -11, 0, 0); lidG.addColorStop(0, '#c99a5e'); lidG.addColorStop(1, '#96683a');
+    ctx.fillStyle = lidG; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.2; ctx.stroke();
+    for (const dx of [-16, 16]) line(dx, -10, dx, 0, '#4d535c', 3.4);
+    ctx.restore();
+  } else {
+    // 拱形箱盖
+    ctx.beginPath(); ctx.moveTo(bx - 1, top + 1); ctx.quadraticCurveTo(bx - 1, top - 12, sx - 15, top - 14);
+    ctx.lineTo(sx + 15, top - 14); ctx.quadraticCurveTo(bx + bw + 1, top - 12, bx + bw + 1, top + 1); ctx.closePath();
+    const lidG = ctx.createLinearGradient(0, top - 14, 0, top + 1); lidG.addColorStop(0, '#d3a568'); lidG.addColorStop(0.5, '#b6824a'); lidG.addColorStop(1, '#94653a');
+    ctx.fillStyle = lidG; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.stroke();
+    for (let i = 1; i < 4; i++) line(bx + 4 + (bw - 8) * i / 4, top - 12 + Math.abs(i - 2) * 1.2, bx + 4 + (bw - 8) * i / 4, top - 1, 'rgba(70,42,18,.45)', 1.3);
+    line(bx + 5, top - 10, sx + 12, top - 10, 'rgba(255,228,178,.5)', 1.6);
+    for (const dx of [8, 38]) { line(sx - 23 + dx, top - 12.4, sx - 23 + dx, top - 0.4, '#4d535c', 3.8); circ(sx - 23 + dx, top - 6.4, 1.4, '#cfd6e0'); }
+  }
+  // 腿脚
+  for (const dx of [-20, 20]) { line(sx + dx, bot - 3, sx + dx, bot + 2, OUT, 5.2); line(sx + dx, bot - 3, sx + dx, bot + 2, '#6e4826', 2.8); }
 };
 
 /* ===== js/30-render/objects/coastal.js (333 行) ===== */
@@ -7296,11 +7451,11 @@ function drawFemaleSprite(sx, sy, p, time) {
   return drawPlayerSprite(sx, sy, Object.assign({}, p, { gender: 'f' }), time);
 }
 
-/* ===== js/30-render/scene.js (485 行) ===== */
+/* ===== js/30-render/scene.js (515 行) ===== */
 /* ---------- 主场景渲染 ---------- */
 let camSX = 0, camSY = 0, camSG = null, grainPat = null;
 /* 各物件从脚底锚点向上的绘制高度（同时用于：遮挡主角时半透明、F 标记位置、鼠标悬停命中框） */
-const OBJ_HOFF = { pond: 36, fish: 36, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cavehome: 74, campfire: 64, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
+const OBJ_HOFF = { pond: 36, fish: 36, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cavehome: 74, campfire: 64, chest: 46, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
   pandanus: 84, seagrape: 26, saltgrass: 24, glasswort: 26, mangrove: 74, oyster: 26, barnacle: 26, turtlenest: 18, turtle: 40, birdcolony: 76,
   betel: 128, fanpalm: 86, banyan: 142, ironwood: 150, teak: 152, fir: 132, oak: 112, birch: 122, willow: 42, bilberry: 36, moss: 20, lichen: 20,
   snake: 34, boar: 54, lizard: 22, gecko: 30, butterfly: 42, beetle: 20, ant: 18, hermit: 20, starfish: 16, urchin: 16, seaweed: 14, sargassum: 18 };
@@ -7628,6 +7783,36 @@ function renderGame(G, time, dt) {
     else hole(pSx, pSy - 14, 74, 0.72);
     lx.globalCompositeOperation = 'source-over';
     ctx.drawImage(lightCv, 0, 0, W, H);
+  }
+
+  // 5a) 世界坐标浮动文字（v0.29：伤害数字 / 效果拔群 / 闪避 / 回复）——画在夜色层之后，夜里也亮
+  if (G.floats && G.floats.length) {
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    for (const f of G.floats) {
+      const u = clamp(f.t / f.dur, 0, 1);
+      const pop = u < 0.14 ? 1.55 - (u / 0.14) * 0.55 : 1;
+      const alpha = u > 0.68 ? Math.max(0, 1 - (u - 0.68) / 0.32) : 1;
+      const fx2 = (f.x - f.y) * hw + camX + f.dx * u;
+      const fy2 = (f.x + f.y) * hh + camY + hh - f.h - 14 - u * 38;
+      ctx.globalAlpha = alpha;
+      ctx.font = `900 ${Math.round(f.size * pop)}px "Noto Sans SC","Microsoft YaHei",sans-serif`;
+      ctx.shadowColor = f.crit ? f.color : 'rgba(0,0,0,.45)';
+      ctx.shadowBlur = f.crit ? 14 : 4;
+      ctx.lineWidth = Math.max(4, f.size * 0.24); ctx.strokeStyle = 'rgba(16,12,8,.9)';
+      ctx.strokeText(f.text, fx2, fy2);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = f.color; ctx.fillText(f.text, fx2, fy2);
+      if (f.sub) {
+        const sy2 = fy2 + f.size * 0.62 + 4;
+        ctx.font = `800 ${Math.round(13 * pop)}px "Noto Sans SC","Microsoft YaHei",sans-serif`;
+        ctx.lineWidth = 3.4; ctx.strokeStyle = 'rgba(16,12,8,.9)';
+        ctx.strokeText(f.sub, fx2, sy2);
+        ctx.fillStyle = f.crit ? '#ffd98a' : f.color;
+        ctx.fillText(f.sub, fx2, sy2);
+      }
+    }
+    ctx.restore();
   }
 
   // 5b) 鼠标悬停的物件：脚下一圈柔和的暖光呼吸圈（放在夜色层之后，夜里也看得清指的是哪一个）
@@ -9302,7 +9487,7 @@ function renderCG(cg, time) {
   ctx.restore();
 }
 
-/* ===== js/40-logic/state.js (44 行) ===== */
+/* ===== js/40-logic/state.js (93 行) ===== */
 /* =========================================================
  * 游戏逻辑：时间 / 状态 / 交互 / 制作 / 天气 / 结局 / 结算
  * ========================================================= */
@@ -9319,9 +9504,58 @@ function gameMinPerSec(g) { return 1440 / daySecOf(g); }
 const wxName = { clear: '晴朗', cloud: '多云', rain: '下雨', storm: '暴风雨' };
 
 function has(id, n) { return (G.inv[id] || 0) >= (n || 1); }
-function give(id, n) { if (!ITEMS[id]) return; G.inv[id] = (G.inv[id] || 0) + (n || 1); }
 function take(id, n) { const c = n || 1; G.inv[id] = (G.inv[id] || 0) - c; if (G.inv[id] <= 0) delete G.inv[id]; }
 function invCount(id) { return G.inv[id] || 0; }
+
+/* ---------- 背包容量（v0.29）：最多 20 格，每种物品占 1 格、同种叠加 ---------- */
+const BAG_CAP = 20;
+const CHEST_CAP = 30;
+function bagUsed() { let n = 0; for (const k in G.inv) if (G.inv[k] > 0) n++; return n; }
+function bagHasRoomFor(id) { return !!(G && ITEMS[id]) && ((G.inv[id] || 0) > 0 || bagUsed() < BAG_CAP); }
+/* 一批物品（可能同时掉落多种）能否全部放进背包：已持有的种类不占新格 */
+function bagCanFit(ids) {
+  if (!G) return false;
+  const seen = {}; let need = 0;
+  for (const id of (ids || [])) {
+    if (!id || !ITEMS[id] || seen[id]) continue; seen[id] = 1;
+    if (!((G.inv[id] || 0) > 0)) need++;
+  }
+  return bagUsed() + need <= BAG_CAP;
+}
+let bagWarnAt = 0;
+function bagFullNotify() {
+  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  if (now - bagWarnAt < 1800) return;
+  bagWarnAt = now;
+  if (typeof sfx === 'function') sfx('deny');
+  toast(`背包满了（${bagUsed()}/${BAG_CAP} 格）——用 5 份木材做个木箱存东西，或者吃掉 / 用掉一些。`, 'warn');
+}
+/* 给物品：背包没有这一格且已满 20 格时不入包，返回实际放入数量（0 = 没放进去） */
+function give(id, n) {
+  if (!ITEMS[id]) return 0;
+  n = n || 1;
+  if (!((G.inv[id] || 0) > 0) && bagUsed() >= BAG_CAP) { bagFullNotify(); return 0; }
+  G.inv[id] = (G.inv[id] || 0) + n;
+  return n;
+}
+
+/* ---------- 世界坐标浮动文字（v0.29：伤害数字 / 暴击 / 闪避 / 回复） ---------- */
+function addFloat(x, y, text, opt) {
+  if (!G) return;
+  opt = opt || {};
+  if (!G.floats) G.floats = [];
+  G.floats.push({
+    x: x, y: y, text: String(text), sub: opt.sub || '', color: opt.color || '#fff6d8',
+    size: opt.size || 22, h: opt.h || 70, t: 0, dur: opt.dur || 1.05,
+    dx: (Math.random() - 0.5) * 26, crit: !!opt.crit,
+  });
+  if (G.floats.length > 28) G.floats.shift();
+}
+function updateFloats(dt) {
+  if (!G || !G.floats || !G.floats.length) return;
+  for (const f of G.floats) f.t += dt;
+  G.floats = G.floats.filter(f => f.t < f.dur);
+}
 
 function toast(msg, cls) {
   const box = $('toasts');
@@ -9345,6 +9579,52 @@ function addObj(t, x, y, extra) {
   const N = G.size, id = G.objs.length;
   const o = Object.assign({ id, t, x, y, avail: true, regrow: 0 }, extra || {});
   G.objs.push(o); G.grid[y * N + x] = id; return o;
+}
+
+/* ===== js/40-logic/chest.js (44 行) ===== */
+/* =========================================================
+ * 木箱储物逻辑（v0.29）
+ *   - 木箱（chest）是放在地上的场景物件：o.store = { 物品id: 数量 }，上限 CHEST_CAP = 30 格
+ *   - 背包最多 BAG_CAP = 20 格（每种物品占 1 格、同种叠加），木箱用来放多出来的种类
+ *   - 存取都在暂停状态下通过面板按钮完成（见 50-ui/bag-panel.js）
+ * ========================================================= */
+function chestUsed(store) {
+  let n = 0;
+  for (const k in (store || {})) if (store[k] > 0) n++;
+  return n;
+}
+function chestCanAccept(chest, id) {
+  if (!chest || chest.t !== 'chest' || !ITEMS[id]) return false;
+  const st = chest.store || {};
+  return (st[id] || 0) > 0 || chestUsed(st) < CHEST_CAP;
+}
+
+/* 背包 → 木箱：all=true 整叠存入，否则只存 1 个 */
+function chestDeposit(chest, id, all) {
+  if (!G || !chest || chest.t !== 'chest') return false;
+  const have = G.inv[id] || 0;
+  if (have <= 0) return false;
+  if (!chestCanAccept(chest, id)) { toast(`木箱满了（${chestUsed(chest.store)}/${CHEST_CAP} 格）。`, 'warn'); if (typeof sfx === 'function') sfx('deny'); return false; }
+  if (!chest.store) chest.store = {};
+  const n = all ? have : 1;
+  take(id, n);
+  chest.store[id] = (chest.store[id] || 0) + n;
+  if (typeof sfx === 'function') sfx('store');
+  return true;
+}
+
+/* 木箱 → 背包：背包没有这一格且已满 20 格时拒绝（提示背包已满） */
+function chestWithdraw(chest, id, all) {
+  if (!G || !chest || chest.t !== 'chest') return false;
+  const st = chest.store || {};
+  const have = st[id] || 0;
+  if (have <= 0) return false;
+  if (!bagHasRoomFor(id)) { bagFullNotify(); return false; }
+  const n = all ? have : 1;
+  st[id] = have - n; if (st[id] <= 0) delete st[id];
+  give(id, n);
+  if (typeof sfx === 'function') sfx('pickup');
+  return true;
 }
 
 /* ===== js/40-logic/respawn.js (40 行) ===== */
@@ -9389,7 +9669,7 @@ function respawnTick() {
   }
 }
 
-/* ===== js/40-logic/shelter.js (143 行) ===== */
+/* ===== js/40-logic/shelter.js (153 行) ===== */
 /* =========================================================
  * 庇护所与风灾系统（v0.19）
  *   - 风灾：G.wind = 0/1/2/3（无风 / 小风 / 中风 / 大风），每天 0 点按天气重掷；
@@ -9505,21 +9785,31 @@ function destroyShelter(o, cause, byName) {
 }
 /* X 键：拆除面前的玩家自建庇护所（洞穴庇护所不可拆） */
 function tryDemolish() {
-  if (!G || G.over || G.player.action) return;
+  if (!G || G.over || G.paused || G.player.action) return;
   const o = G.target;
+  if (o && o.t === 'chest') {
+    if (chestUsed(o.store || {}) > 0) { toast('木箱里还有东西，先把它们取出来再拆。', 'warn'); return; }
+    removeObj(o); give('wood', 3);
+    if (typeof sfx === 'function') sfx('build');
+    toast('拆掉了木箱，回收 3 份木材。', 'good');
+    return;
+  }
   if (!o || !SHELTERS[o.t] || o.t === 'cavehome') { toast('面前没有可以拆除的庇护所。', 'warn'); return; }
-  destroyShelter(o, 'demolish');
+  if (destroyShelter(o, 'demolish') && typeof sfx === 'function') sfx('build');
 }
-/* 回收废墟 */
+/* 回收废墟：背包放不下全部材料时先不拆废墟，避免材料凭空消失 */
 function salvageRuin(o) {
   const loot = o.loot || {};
+  const ids = [];
+  for (const k in loot) if ((loot[k] | 0) > 0 && ITEMS[k]) ids.push(k);
+  if (ids.length && !bagCanFit(ids)) { bagFullNotify(); return; }
   const arr = [];
   for (const k in loot) {
     const n = loot[k] | 0;
     if (n > 0 && ITEMS[k]) { give(k, n); arr.push(`${ITEMS[k].n}×${n}`); }
   }
   removeObj(o);
-  if (arr.length) toast(`从废墟里回收了：${arr.join('、')}。`, 'good');
+  if (arr.length) { if (typeof sfx === 'function') sfx('pickup'); toast(`从废墟里回收了：${arr.join('、')}。`, 'good'); }
   else toast('废墟里已经没什么能用的了。');
 }
 
@@ -9534,7 +9824,7 @@ function shelterDurText(o) {
 }
 function ruinLootText(o) { return '可回收：' + lootText(o.loot); }
 
-/* ===== js/40-logic/combat.js (261 行) ===== */
+/* ===== js/40-logic/combat.js (277 行) ===== */
 /* =========================================================
  * 战斗与属性成长逻辑（v0.21）
  *   - 属性：五维浮点存储，初始 10，上限 20（初始 2 倍）；trainAttr 统一封顶
@@ -9593,6 +9883,7 @@ function trainAttr(k, amt) {
   const m1 = Math.floor(nv + 1e-9);
   if (m1 > m0) {
     G.attrMilestone[k] = m1;
+    if (typeof sfx === 'function') sfx('levelup');
     if (m1 >= def.cap) toast(`💪 ${def.n}磨炼到了上限 ${def.cap}！`, 'good');
     else toast(`💪 ${def.n}提升到 ${m1}（上限 ${def.cap}）：${def.per}`, 'good');
   }
@@ -9700,22 +9991,30 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
   const hit = calcPlayerDamage(wpn, true, rolls && rolls.hit);
   o.hp = Math.max(0, o.hp - hit.dmg);
   trainMany(def.onHit);
-  const left = Math.max(0, Math.ceil(o.hp));
-  const critTxt = hit.crit ? '💥 效果拔群！' : '';
-  toast(`${critTxt}你用${wpn.n}击中${def.n}，造成 ${hit.dmg} 点伤害（剩余生命 ${left}/${o.maxHp}）。`, hit.crit ? 'good' : '');
+  // v0.29：伤害改成世界坐标浮动数字（暴击更大、带「效果拔群！」副标），不再刷左上角文字字幕
+  const fp = { x: o.x + 0.5, y: o.y + 0.5, h: (OBJ_HOFF[o.t] || 42) + 18 };
+  addFloat(fp.x, fp.y, '-' + hit.dmg, {
+    h: fp.h, color: hit.crit ? '#ffb347' : '#fff3c4', size: hit.crit ? 34 : 25,
+    crit: hit.crit, sub: hit.crit ? '效果拔群！' : '',
+  });
+  if (typeof sfx === 'function') sfx(hit.crit ? 'crit' : 'hit');
   if (o.hp <= 0) { animalVictory(o, def, wpn); return; }
 
   const c = calcAnimalAttack(def.dmg, def.critMul, rolls && rolls.counter);
   if (c.dodged) {
     trainMany(def.onDodge);
-    toast(`你侧身一闪，躲开了${def.n}的反扑！`, 'good');
+    addFloat(p.x, p.y, '闪避', { h: 112, color: '#8fe3ff', size: 23 });
+    if (typeof sfx === 'function') sfx('dodge');
     return;
   }
   p.hp = clamp(p.hp - c.dmg, 0, 100);
   p.hurtBy = 'beast';
   trainMany(def.onHurt);
-  const cTxt = c.crit ? '💥 效果拔群！' : '';
-  toast(`${cTxt}${def.n}的反扑击中了你（生命 -${c.dmg}，还剩 ${Math.ceil(p.hp)}）。`, 'warn');
+  addFloat(p.x, p.y, '-' + c.dmg, {
+    h: 112, color: c.crit ? '#ff4d4d' : '#ff8a7a', size: c.crit ? 32 : 24,
+    crit: c.crit, sub: c.crit ? '效果拔群！' : '',
+  });
+  if (typeof sfx === 'function') sfx(c.crit ? 'critHurt' : 'hurt');
   if (def.poison && p.hp > 0) {
     const poisoned = (rolls && rolls.counter && typeof rolls.counter.poison === 'boolean') ? rolls.counter.poison : rnd() < 0.45;
     if (poisoned) { p.poison = true; toast('伤口一阵发麻——蛇毒在身体里蔓延，嚼清热草能解！', 'warn'); }
@@ -9724,14 +10023,19 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
 }
 function animalVictory(o, def, wpn) {
   trainMany(def.onWin);
-  if (o.t === 'boar') {
-    const n = 2 + (rnd() < 0.35 ? 1 : 0);
-    give('boar_raw', n);
-    toast(`你用${wpn.n}击倒了野猪！得到 ${n} 份野猪肉，力量和体魄都长进了一截。`, 'good');
+  const isBoar = o.t === 'boar';
+  const lootId = isBoar ? 'boar_raw' : 'snake_raw';
+  const n = isBoar ? (2 + (rnd() < 0.35 ? 1 : 0)) : (rnd() < (has('spear') ? 0.9 : 0.85) ? 2 : 1);
+  // 背包满 20 格且没有该战利品格：击杀仍然成功，但肉拿不走
+  const room = bagHasRoomFor(lootId);
+  if (room) give(lootId, n);
+  if (typeof sfx === 'function') sfx('victory');
+  const fp = { x: o.x + 0.5, y: o.y + 0.5, h: (OBJ_HOFF[o.t] || 42) + 52 };
+  addFloat(fp.x, fp.y, '击倒！', { h: fp.h, color: '#ffe066', size: 26, dur: 1.25 });
+  if (room) {
+    toast(isBoar ? `你用${wpn.n}击倒了野猪！得到 ${n} 份野猪肉，力量和体魄都长进了一截。` : `你打死了花斑蛇，剥下 ${n} 份蛇肉；身手又灵活了一点。`, 'good');
   } else {
-    const got = rnd() < (has('spear') ? 0.9 : 0.85) ? 2 : 1;
-    give('snake_raw', got);
-    toast(`你打死了花斑蛇，剥下 ${got} 份蛇肉；身手又灵活了一点。`, 'good');
+    toast(isBoar ? `你用${wpn.n}击倒了野猪！但背包满了（${BAG_CAP}/${BAG_CAP} 格），${n} 份野猪肉只好留在原地。` : `你打死了花斑蛇！但背包满了（${BAG_CAP}/${BAG_CAP} 格），${n} 份蛇肉带不走。`, 'warn');
   }
   const x = o.x, y = o.y, t = o.t;
   scheduleRespawn(o);
@@ -9778,6 +10082,8 @@ function tryStrike(kind, rolls) {
   if (o) {
     const wpn = kind === 'kick' ? KICK_WEAPON : currentWeapon();
     playerAttackAnimal(o, rolls, wpn);
+  } else if (typeof sfx === 'function') {
+    sfx('swing');        // 空击：只出拳风
   }
   G.dirtyHud = true;
   return true;
@@ -9797,7 +10103,7 @@ function doExercise() {
   p.action = { o, label: '锻炼', start: G.gm, dur: dur * gameMinPerSec(G), end: G.gm + dur * gameMinPerSec(G) };
 }
 
-/* ===== js/40-logic/beasts.js (183 行) ===== */
+/* ===== js/40-logic/beasts.js (191 行) ===== */
 /* =========================================================
  * 夜间野兽袭击逻辑（v0.20）
  *   - 概率状态存在 G.beast：{ prob, timer, nightId, attacks, misses, last }
@@ -9875,6 +10181,8 @@ function beastBitePlayer(key, opts) {
   const c = calcAnimalAttack(beast.dmg, 1.6, opts && opts.attackRoll);
   if (c.dodged) {
     trainAttr('agi', 0.05);
+    addFloat(p.x, p.y, '闪避', { h: 114, color: '#8fe3ff', size: 24 });
+    if (typeof sfx === 'function') sfx('dodge');
     toast(`${lead}你猛地侧身一闪，${beast.n}扑了个空！`, 'good');
     return { dead: false, dmg: 0, dodged: true };
   }
@@ -9887,8 +10195,14 @@ function beastBitePlayer(key, opts) {
   p.hurtBy = 'beast';
   trainAttr('vit', 0.05);
   showBeastFx(key);
+  addFloat(p.x, p.y, '-' + Math.round(dmg), {
+    h: 114, color: c.crit ? '#ff4d4d' : '#ff8a7a', size: c.crit ? 34 : 25,
+    crit: c.crit, sub: c.crit ? '效果拔群！' : '',
+  });
+  if (typeof sfx === 'function') sfx(c.crit ? 'critHurt' : 'hurt');
   const critTxt = c.crit ? '💥 效果拔群！' : '';
-  toast(`${lead}${critTxt}${how}（生命 -${Math.round(dmg)}，精神 -${beast.san || 6}）`, 'warn');
+  // 伤害数字由浮动文字承担，字幕只说清楚发生了什么
+  toast(`${lead}${critTxt}${how}！（精神 -${beast.san || 6}）`, 'warn');
   if (p.hp <= 0) { ending('beast'); return { dead: true, dmg }; }
   return { dead: false, dmg };
 }
@@ -10057,7 +10371,7 @@ function settleTraps() {
   if (got > 0) toast('潮水退下去，竹鱼笼里有动静了——去收笼！', 'good');
 }
 
-/* ===== js/40-logic/targeting.js (109 行) ===== */
+/* ===== js/40-logic/targeting.js (112 行) ===== */
 /* ---------- 距离 / 邻近判定 ---------- */
 function nearLitFire(x, y, r) {
   for (const o of G.objs) {
@@ -10095,7 +10409,7 @@ function findTarget() {
     if (o.t === 'fish') d -= 0.55;
     if (o.t === 'pond') d -= 0.25;
     if (o.t === 'wreck') d -= 0.25;
-    if (o.t === 'campfire' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'stove' || o.t === 'ruin') d -= 0.3;
+    if (o.t === 'campfire' || o.t === 'chest' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'stove' || o.t === 'ruin') d -= 0.3;
     if (d < bestScore) { bestScore = d; best = o; }
   }
   return best;
@@ -10103,6 +10417,7 @@ function findTarget() {
 
 function actionInfo(o) {
   const def = OBJ_DEF[o.t]; let dur = def.dur, label = def.verb;
+  if (o.t === 'chest') return { label: '打开木箱', dur: 0.3 };
   if (o.t === 'campfire') {
     if (!o.lit) { label = '生火'; dur = 0.8; }
     else if (findCookable()) { label = '烤制食物'; dur = 0.9; }
@@ -10153,9 +10468,11 @@ function actionInfo(o) {
 }
 
 function tryInteract() {
-  if (!G || G.over) return;
+  if (!G || G.over || G.paused) return;
   if (G.player.action) return;
   const o = G.target; if (!o) return;
+  // 木箱：直接打开存取面板（暂停游戏，不播采集动作）
+  if (o.t === 'chest') { if (typeof openChest === 'function') openChest(o); return; }
   // 前置检查
   if (o.t === 'tree' && !has('axe')) { toast('需要石斧才能砍伐乔木。', 'warn'); return; }
   if (o.t === 'bamboo' && !has('axe')) { toast('竹子太韧了，需要石斧才能砍断。', 'warn'); return; }
@@ -10167,10 +10484,101 @@ function tryInteract() {
   G.player.action.end = G.gm + G.player.action.dur;
 }
 
-/* ===== js/40-logic/actions.js (470 行) ===== */
+/* ===== js/40-logic/actions.js (561 行) ===== */
+/* ---------- 采集动作 → 音效（v0.29） ---------- */
+const ACTION_SFX = {
+  palm: 'rustle', tree: 'chop', bamboo: 'chop', banyan: 'chop', ironwood: 'chop', teak: 'chop',
+  fir: 'chop', birch: 'chop', willow: 'chop', oak: 'chop', betel: 'chop', fanpalm: 'chop',
+  pandanus: 'chop', papaya: 'chop', banana: 'chop', mangrove: 'chop',
+  rock: 'pick', cave: 'pick',
+  bush: 'rustle', grass: 'rustle', vine: 'rustle', fern: 'rustle', saltgrass: 'rustle',
+  seagrape: 'rustle', herb: 'rustle', flower: 'rustle', seaweed: 'rustle', sargassum: 'rustle',
+  mush: 'pickup', potato: 'pickup', chili: 'pickup', garlic: 'pickup', bilberry: 'pickup',
+  glasswort: 'pickup', moss: 'pickup', lichen: 'pickup', hive: 'rustle', mudpit: 'pickup',
+  flint: 'pickup', drift: 'pickup', shell: 'pickup', crab: 'pickup', shrimp: 'pickup', clam: 'pickup',
+  sdead: 'pickup', oyster: 'pickup', barnacle: 'pickup', turtlenest: 'pickup', birdcolony: 'pickup',
+  lizard: 'pickup', beetle: 'pickup', ant: 'pickup', hermit: 'pickup', starfish: 'pickup', urchin: 'pickup',
+  trap: 'pickup', snare: 'pickup', rack: 'pickup', saltpan: 'pickup',
+  fish: 'splash', pond: 'drink', spout: 'drink', wreck: 'rustle', exercise: 'swing',
+};
+
+/* ---------- 动作可能产出的物品（用于背包 20 格容量闸门） ---------- */
+const ACTION_LOOT = {
+  palm: ['coconut', 'leaf'], tree: ['wood', 'twig'], bush: ['berry'], grass: ['grass'],
+  rock: ['stone', 'flint'], flint: ['flint'], drift: ['wood'], shell: ['shell'], crab: ['crab'],
+  shrimp: ['shrimp'], clam: ['shell'], sdead: ['fish_raw'], vine: ['vine'], mush: ['mushroom'],
+  fern: ['grass', 'leaf'], cave: ['stone'], bamboo: ['bamboo', 'grass'], potato: ['potato'],
+  chili: ['chili'], garlic: ['garlic'], banana: ['banana'], papaya: ['papaya'], herb: ['herb'],
+  hive: ['honey'], mudpit: ['mud'], saltpan: ['salt'], snare: ['rabbit'],
+  pandanus: ['pandan', 'leaf'], seagrape: ['vine', 'leaf'], saltgrass: ['grass'], glasswort: ['glasswort'],
+  mangrove: ['shell'], oyster: ['shell'], barnacle: ['barnacle'], turtlenest: ['turtle_egg'],
+  birdcolony: ['guano', 'feather'], betel: ['betel'], fanpalm: ['leaf'], banyan: ['wood', 'vine'],
+  ironwood: ['hardwood', 'wood'], teak: ['hardwood', 'wood'], fir: ['wood', 'pine'], oak: ['acorn'],
+  birch: ['birchbark', 'twig'], willow: ['twig'], bilberry: ['bilberry'], moss: ['moss'], lichen: ['moss'],
+  lizard: ['bait'], beetle: ['bait'], ant: ['bait'], hermit: ['shell'], starfish: ['bait'],
+  urchin: ['urchin'], seaweed: ['seaweed'], sargassum: ['seaweed'],
+  wreck: ['rope', 'cloth', 'iron', 'biscuit', 'lighter'],
+};
+
+/* 背包容量闸门：这次动作要给的物品放不下 20 格背包时返回 false（先不动物件，免得白采）
+ * 会先消耗随身材料再产出的动作（接水 / 钓鱼 / 收菜 / 烤东西）把“消耗完会腾出的格子”算进去 */
+function actionBagGate(o) {
+  if (!G || !G.inv || !o) return true;
+  const t = o.t, used = bagUsed();
+  const owned = id => (G.inv[id] || 0) > 0;
+  // 这些状态下动作不会产出任何新物品，直接放行
+  if ('avail' in o && !o.avail && t !== 'rack') return true;
+  if (t === 'saltpan' && !o.ready) return true;
+  if (t === 'cave' && !has('pick')) return true;
+  if (t === 'trap' && !o.catch) return true;
+  if (t === 'snare' && !o.catch) return true;
+  if (t === 'rack' && (!o.slot || G.gm < o.readyAt)) return true;
+  if (t === 'wreck' && o.looted) return true;
+  if (String(t).startsWith('crop_') && G.gm < (o.growAt || 0)) return true;
+  if (t === 'pond' || t === 'spout') {
+    if (!has('cup')) return true;                       // 没竹杯：只喝水不给东西
+    if (owned('cup_w')) return true;
+    return used - ((G.inv.cup || 0) <= 1 ? 1 : 0) < BAG_CAP;
+  }
+  if (t === 'fish') {
+    if (owned('fish_raw')) return true;
+    return used - (has('bait') && (G.inv.bait || 0) <= 1 ? 1 : 0) < BAG_CAP;
+  }
+  if (t === 'campfire' || t === 'stove') {
+    if (!o.lit || typeof findCookable !== 'function') return true;
+    const raw = findCookable(); if (!raw) return true;
+    const out = ITEMS[raw] && ITEMS[raw].cook;
+    if (!out || owned(out)) return true;
+    let fr = ((G.inv[raw] || 0) <= 1) ? 1 : 0;
+    if (raw !== 'chili' && raw !== 'garlic') {
+      if (has('chili') && (G.inv.chili || 0) <= 1) fr++;
+      else if (has('garlic') && (G.inv.garlic || 0) <= 1) fr++;
+      else if (has('salt') && (G.inv.salt || 0) <= 1) fr++;
+    }
+    return used - fr < BAG_CAP;
+  }
+  let ids = null, freed = 0;
+  if (t === 'rack') { ids = ['fish_dry']; }
+  else if (t === 'trap') { ids = [o.catch]; }
+  else if (t === 'crop_potato') { ids = ['potato']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
+  else if (t === 'crop_chili') { ids = ['chili']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
+  else if (t === 'crop_garlic') { ids = ['garlic']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
+  else if (t === 'ruin') { ids = Object.keys(o.loot || {}); }
+  else if (t === 'birdcolony') { ids = ['guano', 'feather']; }
+  else ids = ACTION_LOOT[t] || null;
+  if (!ids || !ids.length) return true;
+  const need = [];
+  for (const id of ids) if (id && ITEMS[id] && !owned(id) && need.indexOf(id) < 0) need.push(id);
+  return used - freed + need.length <= BAG_CAP;
+}
+
 function finishAction(a) {
   const o = a.o, p = G.player;
   const S = G.seedInt;
+  // 背包 20 格容量检查
+  if (!actionBagGate(o)) { bagFullNotify(); G.player.action = null; return; }
+  const sf = ACTION_SFX[o.t];
+  if (sf && typeof sfx === 'function') sfx(sf);
   switch (o.t) {
     case 'exercise': {
       p.hunger = clamp(p.hunger - 1.8, 0, 100);
@@ -10263,7 +10671,7 @@ function finishAction(a) {
     case 'campfire': {
       if (!o.lit) tryLightFire(o);
       else if (findCookable()) cookOne();
-      else if (has('wood')) { take('wood', 1); o.fuel = Math.min(100, o.fuel + 55); toast('添了一把柴，火更旺了。', 'good'); }
+      else if (has('wood')) { take('wood', 1); o.fuel = Math.min(100, o.fuel + 55); toast('添了一把柴，火更旺了。', 'good'); if (typeof sfx === 'function') sfx('chop'); }
       else toast('需要木材来添柴。', 'warn');
       break;
     }
@@ -10412,7 +10820,7 @@ function finishAction(a) {
         if (findCookable()) cookOne();
         else toast('泥灶火旺，一次就烤好了。');
       }
-      else if (has('wood')) { take('wood', 1); o.fuel = Math.min(100, o.fuel + 60); toast('往泥灶里添了把柴。', 'good'); }
+      else if (has('wood')) { take('wood', 1); o.fuel = Math.min(100, o.fuel + 60); toast('往泥灶里添了把柴。', 'good'); if (typeof sfx === 'function') sfx('chop'); }
       else toast('需要木材来添柴。', 'warn');
       break;
     }
@@ -10638,14 +11046,20 @@ function finishAction(a) {
   G.player.action = null;
 }
 
-/* ===== js/40-logic/fire.js (59 行) ===== */
+/* ===== js/40-logic/fire.js (67 行) ===== */
 function findCookable() {
   for (const id in G.inv) { if (G.inv[id] > 0 && ITEMS[id] && ITEMS[id].cook) return id; }
   return null;
 }
 function cookOne() {
-  const raw = findCookable(); if (!raw) { toast('身上没有可以烤的东西。'); return; }
-  take(raw, 1); give(ITEMS[raw].cook, 1);
+  const raw = findCookable(); if (!raw) { toast('身上没有可以烤的东西。'); return false; }
+  const out = ITEMS[raw].cook;
+  // 背包 20 格：烤熟的成品是新种类且拷完生食那一格还腾不出来 → 先不烤，避免成品凭空消失
+  if (!((G.inv[out] || 0) > 0) && (G.inv[raw] || 0) > 1 && bagUsed() >= BAG_CAP) {
+    bagFullNotify(); return false;
+  }
+  take(raw, 1); give(out, 1);
+  if (typeof sfx === 'function') sfx('cook');
   const p = G.player; p.san = clamp(p.san + 2, 0, 100);
   let msg = `烤好了：${ITEMS[ITEMS[raw].cook].n}`;
   if (raw !== 'chili' && raw !== 'garlic') {
@@ -10655,11 +11069,13 @@ function cookOne() {
   }
   toast(msg, 'good');
   if (!G.flags.firstCook) { G.flags.firstCook = true; }
+  return true;
 }
 
 function lightFire(o) {
   o.lit = true; if (!o.fuel) o.fuel = 70;
   if (!G.flags.firstFire) G.flags.firstFire = true;
+  if (typeof sfx === 'function') sfx('ignite');
 }
 function tryLightFire(o) {
   const wx = G.weather.type;
@@ -10753,12 +11169,16 @@ function sleepInShelter(kind, o) {
   toast(slMsg, 'good');
 }
 
-/* ===== js/40-logic/use-item.js (70 行) ===== */
+/* ===== js/40-logic/use-item.js (76 行) ===== */
 /* ---------- 物品使用 ---------- */
 function useItem(id) {
   if (!G || G.over || !G.inv[id]) return;
   const it = ITEMS[id], p = G.player;
   if (it.k === 'food') {
+    // 竹杯清水喝完要把空竹杯还回来：背包已满且不止一杯时先腾一格，避免空杯丢失
+    if (id === 'cup_w' && (G.inv.cup_w || 0) > 1 && !G.inv.cup && bagUsed() >= BAG_CAP) {
+      toast('背包满了：先腾出一格，喝完这杯才有地方放空竹杯。', 'warn'); if (typeof sfx === 'function') sfx('deny'); return;
+    }
     p.eat = 0.95;
     take(id, 1);
     if (id === 'cup_w') give('cup', 1);        // 喝完，空竹杯回到手里
@@ -10766,6 +11186,8 @@ function useItem(id) {
     if (it.thi) p.thirst = clamp(p.thirst + it.thi, 0, 100);
     if (it.san) p.san = clamp(p.san + it.san, 0, 100);
     if (it.heal) p.hp = clamp(p.hp + it.heal, 0, 100);
+    if (typeof sfx === 'function') sfx((id === 'cup_w' || id === 'water_bottle') ? 'drink' : 'eat');
+    if (it.heal) { const pp = G.player; addFloat(pp.x, pp.y, '+' + it.heal, { color: '#8ee08a', size: 20, h: 108 }); }
     toast(id === 'cup_w' ? '你端起竹杯，把清水喝了个干净。' : `你吃了${it.n}。`, id === 'cup_w' ? 'good' : undefined);
     if (it.rawSick) maybeSick(it.rawSick);
     return;
@@ -10824,7 +11246,7 @@ function fmtDur(min) {
   return (d > 0 ? d + ' 天 ' : '') + (h > 0 ? h + ' 小时 ' : '') + m + ' 分';
 }
 
-/* ===== js/40-logic/craft.js (92 行) ===== */
+/* ===== js/40-logic/craft.js (103 行) ===== */
 /* ---------- 制作 ---------- */
 function recipeNeed(r) {
   const need = Object.assign({}, r.need);
@@ -10837,6 +11259,13 @@ function craft(r) {
   if (!canCraft(r)) { toast('材料不够。', 'warn'); return; }
   const need = recipeNeed(r);
   const p = G.player;
+  const isPlace = String(r.out).startsWith('__');
+  // 产物是物品时先检查背包格子（材料正好用完腾出的格子算在内）；可放置设施不占背包
+  if (!isPlace && !((G.inv[r.out] || 0) > 0)) {
+    let freed = 0;
+    for (const k in need) if (k !== r.out && (G.inv[k] || 0) > 0 && (G.inv[k] || 0) <= need[k]) freed++;
+    if (bagUsed() - freed >= BAG_CAP) { bagFullNotify(); return; }
+  }
   if (String(r.out).startsWith('__')) {
     // 在面前找一块能放的格子
     const px = Math.floor(p.x), py = Math.floor(p.y);
@@ -10876,6 +11305,7 @@ function craft(r) {
       }
       const id = G.objs.length; let o;
       if (r.out === '__campfire') o = { id, t: 'campfire', x: tx, y: ty, lit: false, fuel: 0, avail: true, regrow: 0 };
+      else if (r.out === '__chest') o = { id, t: 'chest', x: tx, y: ty, store: {}, avail: true, regrow: 0 };
       else if (r.out === '__shelter') o = makeShelterObj('shelter', id, tx, ty);
       else if (r.out === '__bamboohut') o = makeShelterObj('bamboohut', id, tx, ty);
       else if (r.out === '__bamhouse') o = makeShelterObj('bamhouse', id, tx, ty);
@@ -10894,7 +11324,9 @@ function craft(r) {
     }
     for (const k in need) take(k, need[k]);
     trainMany({ dex: 0.025, str: 0.008 });
+    if (typeof sfx === 'function') sfx('build');
     if (r.out === '__campfire') toast('营火搭好了，靠近按 F 把它点着。', 'good');
+    else if (r.out === '__chest') toast('木箱做好了，放在面前。靠近按 F 打开，可存 30 格物品。', 'good');
     else if (isCrop) {
       toast('种下去了。过几个小时回来看，成熟了按 F 收获。', 'good');
       G.flags.firstCrop = true;
@@ -10913,6 +11345,7 @@ function craft(r) {
   for (const k in need) take(k, need[k]);
   give(r.out, 1);
   trainMany({ dex: 0.03, str: 0.01 });
+  if (typeof sfx === 'function') sfx('craft');
   if (WEAPONS[r.out]) { G.weapon = r.out; ensureWeapon(); }
   toast(`做好了：${ITEMS[r.out].n}${WEAPONS[r.out] ? '（已自动装备，按 Q 可切换武器）' : ''}`, 'good');
 }
@@ -10960,11 +11393,14 @@ function onNewDay() {
   }
 }
 
-/* ===== js/40-logic/update.js (237 行) ===== */
+/* ===== js/40-logic/update.js (249 行) ===== */
 /* ---------- 主更新 ---------- */
 let targetTimer = 0;
+let stepAcc = 0, stepAlt = 0;
 function updateGame(dt) {
-  if (!G || G.over || G.paused) return;
+  if (!G || G.over) return;
+  updateFloats(dt);           // v0.29：伤害数字等浮动文字按真实时间淡出（暂停时冻结）
+  if (G.paused) return;
   const sp = G.speed; if (!sp) return;
   const gdt = dt * sp;            // 受倍速影响的“实时秒”
   const dg = gdt * gameMinPerSec(G); // 游戏分钟：240 秒/天 → 6 分/秒；720 秒/天 → 2 分/秒
@@ -11024,7 +11460,16 @@ function updateGame(dt) {
   const ampT = spd > 0.04 ? (p.running ? 1.56 : 1) : 0;
   p.ampS += (ampT - p.ampS) * (1 - Math.exp(-gdt * 9));
   p.moving = spd > 0.04 || p.ampS > 0.04;
-  if (!p.moving) { p.running = false; p.ampS = 0; }
+  if (!p.moving) { p.running = false; p.ampS = 0; stepAcc = 0; }
+  // 脚步声（v0.29）：按实际位移速度累积步点，沙滩 / 泥地更闷一点
+  if (p.moving && spd > 0.04 && typeof sfx === 'function') {
+    stepAcc += gdt * (p.running ? 3.0 : 2.1);
+    if (stepAcc >= 1) {
+      stepAcc -= 1; stepAlt ^= 1;
+      const ctStep = tileAt(G, p.x, p.y);
+      sfx('step', { terrain: ctStep === T.SAND ? 'sand' : 'land', alt: stepAlt });
+    }
+  }
 
   /* 地形高度平滑（走上/走下悬崖山体） */
   const ctt = tileAt(G, p.x, p.y);
@@ -11053,7 +11498,7 @@ function updateGame(dt) {
   /* 物件再生 / 营火燃烧 */
   const wx = G.weather.type;
   const rain = wx === 'rain' || wx === 'storm';
-  if (rain && wx === 'storm' && rnd() < gdt * 0.12) G.lightning = 1;
+  if (rain && wx === 'storm' && rnd() < gdt * 0.12) { G.lightning = 1; if (typeof sfx === 'function') sfx('thunder'); }
   if (G.lightning > 0) G.lightning = Math.max(0, G.lightning - gdt * 2.4);
   for (const o of G.objs) {
     if ((o.t === 'campfire' || o.t === 'stove') && o.lit) {
@@ -11239,7 +11684,609 @@ function ending(key) {
   showEnding(G.endInfo);
 }
 
-/* ===== js/50-ui/screens.js (18 行) ===== */
+/* ===== js/60-audio/audio.js (361 行) ===== */
+/* =========================================================
+ * 音频引擎（v0.29）：全部用 WebAudio 实时合成，不依赖任何外部音频文件
+ *   - SND：AudioContext / 总线 / 合成小工具 / 音效表 / 环境音
+ *   - 背景音乐在 60-audio/music.js（BGM 按 菜单 / 白昼 / 夜晚 / 战斗 / 开场 / 结局 切换）
+ *   - 浏览器自动播放限制：首次 pointerdown / keydown 时由 audioInstallUnlock() 解锁
+ * ========================================================= */
+const AUDIO_KEY = 'adrift_audio_v1';
+const SND = {
+  ctx: null, master: null, comp: null, musicBus: null, sfxBus: null, ambBus: null,
+  musicOn: true, sfxOn: true, unlocked: false, noiseBuf: null,
+  last: {},
+  amb: {},                       // 常驻环境音 { waves, rain, wind, fire } → { gain, lfo }
+  ambTarget: { waves: 0, rain: 0, wind: 0, fire: 0 },
+  installed: false,
+};
+
+function audioLoadPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem(AUDIO_KEY) || 'null');
+    if (p && typeof p === 'object') { SND.musicOn = p.music !== false; SND.sfxOn = p.sfx !== false; }
+  } catch (e) { SND.musicOn = true; SND.sfxOn = true; }
+}
+function audioSavePrefs() {
+  try { localStorage.setItem(AUDIO_KEY, JSON.stringify({ music: SND.musicOn, sfx: SND.sfxOn })); } catch (e) { }
+}
+
+/* 创建 AudioContext 与总线（只建一次；没有 WebAudio 的环境直接返回 null，游戏照常可玩） */
+function audioCtxCreate() {
+  if (SND.ctx) return SND.ctx;
+  const AC = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
+  if (!AC) return null;
+  try {
+    const c = new AC();
+    SND.ctx = c;
+    SND.master = c.createGain(); SND.master.gain.value = 0.9;
+    SND.master.connect(c.destination);
+    if (c.createDynamicsCompressor) {
+      const comp = c.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.knee.value = 22; comp.ratio.value = 4;
+      comp.attack.value = 0.004; comp.release.value = 0.2;
+      comp.connect(SND.master);
+      SND.comp = comp;
+    }
+    const out = SND.comp || SND.master;
+    SND.sfxBus = c.createGain(); SND.sfxBus.gain.value = SND.sfxOn ? 0.9 : 0; SND.sfxBus.connect(out);
+    SND.musicBus = c.createGain(); SND.musicBus.gain.value = SND.musicOn ? 0.78 : 0; SND.musicBus.connect(out);
+    SND.ambBus = c.createGain(); SND.ambBus.gain.value = 0.85; SND.ambBus.connect(out);
+    // 2 秒白噪声循环缓冲（滤波后做海浪 / 雨 / 风声 / 打击噪声）
+    const len = Math.floor(c.sampleRate * 2);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    SND.noiseBuf = buf;
+    return c;
+  } catch (e) { SND.ctx = null; return null; }
+}
+
+/* 首次用户手势 → 解锁音频（恢复上下文、启动环境音与音乐） */
+function unlockAudio() {
+  const c = audioCtxCreate(); if (!c) return;
+  try { if (c.state === 'suspended') c.resume(); } catch (e) { }
+  if (!SND.unlocked) {
+    SND.unlocked = true;
+    audioStartAmbience();
+    if (typeof musicStart === 'function') musicStart();
+    audioRefreshUI();
+  }
+}
+function audioInstallUnlock() {
+  if (SND.installed || typeof window === 'undefined') return;
+  SND.installed = true;
+  const go = () => { unlockAudio(); };
+  window.addEventListener('pointerdown', go, { capture: true, passive: true });
+  window.addEventListener('keydown', go, { capture: true });
+  window.addEventListener('touchstart', go, { capture: true, passive: true });
+}
+
+/* ---------- 合成小工具 ---------- */
+function sndNow() { return SND.ctx ? SND.ctx.currentTime : 0; }
+
+/* 振荡器单音：o = { type, gain, to, bend, atk, lp, lpTo, q, detune, bus } */
+function sndOsc(freq, t0, dur, o) {
+  o = o || {};
+  const c = SND.ctx; if (!c || !(dur > 0)) return;
+  try {
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(Math.max(1, freq), t0);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(1, o.to), t0 + dur * (o.bend === undefined ? 0.85 : o.bend));
+    if (o.detune) osc.detune.setValueAtTime(o.detune, t0);
+    const peak = Math.max(0.0002, o.gain === undefined ? 0.2 : o.gain);
+    const atk = Math.min(o.atk === undefined ? 0.004 : o.atk, dur * 0.6);
+    g.gain.setValueAtTime(0.0001, t0);
+    if (atk > 0.001) g.gain.linearRampToValueAtTime(peak, t0 + atk);
+    else g.gain.setValueAtTime(peak, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    let node = osc;
+    if (o.lp) {
+      const f = c.createBiquadFilter(); f.type = 'lowpass';
+      f.frequency.setValueAtTime(Math.max(40, o.lp), t0);
+      if (o.lpTo) f.frequency.exponentialRampToValueAtTime(Math.max(40, o.lpTo), t0 + dur);
+      f.Q.value = o.q === undefined ? 0.6 : o.q;
+      node.connect(f); node = f;
+    }
+    node.connect(g); g.connect(o.bus || SND.sfxBus);
+    osc.start(t0); osc.stop(t0 + dur + 0.04);
+  } catch (e) { }
+}
+
+/* 噪声单发：o = { ft, freq, freqTo, q, gain, atk, rate, bus } */
+function sndNoise(t0, dur, o) {
+  o = o || {};
+  const c = SND.ctx; if (!c || !SND.noiseBuf || !(dur > 0)) return;
+  try {
+    const src = c.createBufferSource(); src.buffer = SND.noiseBuf; src.loop = true;
+    src.playbackRate.value = o.rate || 1;
+    const f = c.createBiquadFilter(); f.type = o.ft || 'bandpass';
+    f.frequency.setValueAtTime(Math.max(20, o.freq || 1200), t0);
+    if (o.freqTo) f.frequency.exponentialRampToValueAtTime(Math.max(20, o.freqTo), t0 + dur);
+    f.Q.value = o.q === undefined ? 0.8 : o.q;
+    const g = c.createGain();
+    const peak = Math.max(0.0002, o.gain === undefined ? 0.2 : o.gain);
+    const atk = Math.min(o.atk === undefined ? 0.004 : o.atk, dur * 0.6);
+    g.gain.setValueAtTime(0.0001, t0);
+    if (atk > 0.001) g.gain.linearRampToValueAtTime(peak, t0 + atk);
+    else g.gain.setValueAtTime(peak, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(o.bus || SND.sfxBus);
+    src.start(t0, Math.random() * 1.2); src.stop(t0 + dur + 0.04);
+  } catch (e) { }
+}
+
+/* ---------- 音效表 ---------- */
+const SFX_DEFS = {
+  click(t) { sndOsc(880, t, 0.055, { type: 'triangle', gain: 0.07, to: 660 }); },
+  uiOpen(t) { sndOsc(520, t, 0.08, { type: 'sine', gain: 0.07, to: 760 }); sndNoise(t, 0.09, { freq: 1900, gain: 0.03 }); },
+  uiClose(t) { sndOsc(640, t, 0.08, { type: 'sine', gain: 0.06, to: 420 }); },
+  swing(t) { sndNoise(t, 0.15, { ft: 'bandpass', freq: 650, freqTo: 2200, q: 1.3, gain: 0.14 }); },
+  hit(t) {
+    sndOsc(150, t, 0.13, { type: 'sine', gain: 0.32, to: 48 });
+    sndNoise(t, 0.09, { ft: 'lowpass', freq: 1900, freqTo: 320, gain: 0.26 });
+    sndNoise(t, 0.05, { ft: 'bandpass', freq: 900, q: 1.4, gain: 0.15 });
+  },
+  crit(t) {
+    sndOsc(170, t, 0.22, { type: 'sawtooth', gain: 0.26, to: 40, lp: 1600, lpTo: 200 });
+    sndNoise(t, 0.17, { ft: 'lowpass', freq: 3000, freqTo: 260, gain: 0.32 });
+    sndOsc(1320, t + 0.012, 0.15, { type: 'triangle', gain: 0.11, to: 1760 });
+    sndOsc(1760, t + 0.065, 0.2, { type: 'triangle', gain: 0.08, to: 1320 });
+  },
+  hurt(t) {
+    sndOsc(220, t, 0.2, { type: 'sawtooth', gain: 0.15, to: 88, lp: 900, lpTo: 300 });
+    sndNoise(t, 0.12, { ft: 'lowpass', freq: 720, gain: 0.19 });
+  },
+  critHurt(t) {
+    sndOsc(240, t, 0.28, { type: 'sawtooth', gain: 0.2, to: 70, lp: 1100, lpTo: 240 });
+    sndNoise(t, 0.18, { ft: 'lowpass', freq: 900, gain: 0.25 });
+    sndOsc(1180, t + 0.02, 0.18, { type: 'triangle', gain: 0.08, to: 700 });
+  },
+  dodge(t) { sndNoise(t, 0.14, { ft: 'bandpass', freq: 1300, freqTo: 3200, q: 1.6, gain: 0.1 }); },
+  chop(t) {
+    sndNoise(t, 0.08, { ft: 'bandpass', freq: 2400, freqTo: 900, q: 1.1, gain: 0.21 });
+    sndOsc(190, t, 0.12, { type: 'triangle', gain: 0.24, to: 82 });
+    sndOsc(560, t, 0.055, { type: 'square', gain: 0.045, to: 300, lp: 1400 });
+  },
+  pick(t) {
+    sndOsc(1450, t, 0.09, { type: 'triangle', gain: 0.12, to: 980 });
+    sndOsc(2180, t + 0.008, 0.12, { type: 'sine', gain: 0.075, to: 1500 });
+    sndNoise(t, 0.07, { ft: 'highpass', freq: 1600, gain: 0.13 });
+  },
+  rustle(t) { sndNoise(t, 0.18, { ft: 'bandpass', freq: 1700, freqTo: 3200, q: 0.9, gain: 0.11, atk: 0.03 }); },
+  pickup(t) {
+    sndOsc(660, t, 0.07, { type: 'sine', gain: 0.12 });
+    sndOsc(990, t + 0.06, 0.1, { type: 'sine', gain: 0.11 });
+    sndNoise(t, 0.06, { ft: 'highpass', freq: 3000, gain: 0.04 });
+  },
+  splash(t) {
+    sndNoise(t, 0.35, { ft: 'bandpass', freq: 900, freqTo: 300, q: 0.7, gain: 0.22, atk: 0.02 });
+    sndNoise(t + 0.05, 0.25, { ft: 'highpass', freq: 2400, gain: 0.07 });
+  },
+  eat(t) { for (let i = 0; i < 3; i++) sndNoise(t + i * 0.09, 0.06, { ft: 'bandpass', freq: 1500 + i * 320, q: 1.6, gain: 0.12 }); },
+  drink(t) {
+    for (let i = 0; i < 3; i++) sndOsc(520 - i * 50, t + i * 0.1, 0.09, { type: 'sine', gain: 0.1, to: 340 });
+    sndNoise(t, 0.3, { ft: 'lowpass', freq: 500, gain: 0.06, atk: 0.05 });
+  },
+  craft(t) {
+    sndNoise(t, 0.05, { ft: 'highpass', freq: 1800, gain: 0.12 });
+    sndOsc(300, t, 0.08, { type: 'triangle', gain: 0.15, to: 180 });
+    sndOsc(660, t + 0.12, 0.1, { type: 'sine', gain: 0.1 });
+    sndOsc(880, t + 0.2, 0.16, { type: 'sine', gain: 0.11 });
+  },
+  build(t) {
+    sndOsc(170, t, 0.14, { type: 'triangle', gain: 0.26, to: 70 });
+    sndNoise(t, 0.09, { ft: 'bandpass', freq: 900, gain: 0.18 });
+    sndOsc(170, t + 0.14, 0.14, { type: 'triangle', gain: 0.22, to: 70 });
+    sndNoise(t + 0.14, 0.09, { ft: 'bandpass', freq: 800, gain: 0.15 });
+  },
+  ignite(t) {
+    sndNoise(t, 0.5, { ft: 'bandpass', freq: 400, freqTo: 2600, q: 0.8, gain: 0.2, atk: 0.06 });
+    for (let i = 0; i < 5; i++) sndNoise(t + 0.18 + i * 0.08, 0.04, { ft: 'highpass', freq: 2400, gain: 0.08 });
+  },
+  cook(t) {
+    sndNoise(t, 0.4, { ft: 'highpass', freq: 2600, q: 0.5, gain: 0.09, atk: 0.03 });
+    sndOsc(520, t + 0.06, 0.09, { type: 'sine', gain: 0.07, to: 420 });
+  },
+  step(t, o) {
+    const sand = o && o.terrain === 'sand';
+    sndNoise(t, 0.07, { ft: 'lowpass', freq: sand ? 680 : 1050, gain: sand ? 0.075 : 0.06, atk: 0.01 });
+    sndOsc(sand ? 92 : 118, t, 0.06, { type: 'sine', gain: 0.045, to: 55 });
+  },
+  victory(t) { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => sndOsc(f, t + i * 0.09, 0.22, { type: 'triangle', gain: 0.11 })); },
+  levelup(t) {
+    [659.25, 783.99, 1046.5].forEach((f, i) => sndOsc(f, t + i * 0.08, 0.25, { type: 'sine', gain: 0.1 }));
+    sndOsc(1318.5, t + 0.24, 0.35, { type: 'sine', gain: 0.085 });
+  },
+  deny(t) { sndOsc(185, t, 0.12, { type: 'square', gain: 0.06, lp: 720 }); sndOsc(150, t + 0.11, 0.14, { type: 'square', gain: 0.06, lp: 720 }); },
+  thunder(t) {
+    sndNoise(t, 1.7, { ft: 'lowpass', freq: 320, freqTo: 60, gain: 0.3, atk: 0.05 });
+    sndNoise(t + 0.1, 0.6, { ft: 'lowpass', freq: 900, gain: 0.11 });
+  },
+  chestOpen(t) {
+    sndOsc(210, t, 0.12, { type: 'triangle', gain: 0.16, to: 130 });
+    sndNoise(t + 0.05, 0.2, { ft: 'bandpass', freq: 900, freqTo: 500, q: 0.7, gain: 0.14, atk: 0.04 });
+  },
+  chestClose(t) {
+    sndOsc(140, t, 0.14, { type: 'triangle', gain: 0.18, to: 80 });
+    sndNoise(t, 0.07, { ft: 'bandpass', freq: 700, gain: 0.12 });
+  },
+  store(t) {
+    sndOsc(320, t, 0.08, { type: 'triangle', gain: 0.12, to: 200 });
+    sndNoise(t, 0.06, { ft: 'bandpass', freq: 1200, gain: 0.08 });
+  },
+  ack(t) { sndOsc(880, t, 0.07, { type: 'sine', gain: 0.055 }); },
+  warn(t) { sndOsc(320, t, 0.1, { type: 'triangle', gain: 0.06, to: 240 }); },
+  ending(t) { [392, 523.25, 659.25, 783.99].forEach((f, i) => sndOsc(f, t + i * 0.18, 1.4, { type: 'sine', gain: 0.085, atk: 0.08 })); },
+};
+
+/* 播一个音效：name 见 SFX_DEFS；同帧连发有最小间隔，防止爆音 */
+function sfx(name, opt) {
+  if (!SND.sfxOn) return;
+  const c = SND.ctx;
+  if (!c || !SND.unlocked) return;
+  const def = SFX_DEFS[name]; if (!def) return;
+  try { if (c.state === 'suspended') c.resume(); } catch (e) { }
+  const now = c.currentTime + 0.005;
+  const gap = name === 'step' ? 0.11 : (name === 'swing' || name === 'hit' || name === 'click') ? 0.035 : 0;
+  if (gap && SND.last[name] && now - SND.last[name] < gap) return;
+  SND.last[name] = now;
+  try { def(now, opt || {}); } catch (e) { }
+}
+
+/* ---------- 常驻环境音：海浪 / 雨 / 风 / 火（滤波噪声 + 慢速 LFO） ---------- */
+function audioStartAmbience() {
+  const c = SND.ctx; if (!c || SND.amb.waves) return;
+  const mk = (ft, freq, q, lfoRate, lfoDepth) => {
+    try {
+      const src = c.createBufferSource(); src.buffer = SND.noiseBuf; src.loop = true;
+      const f = c.createBiquadFilter(); f.type = ft; f.frequency.value = freq; f.Q.value = q;
+      const g = c.createGain(); g.gain.value = 0.0001;
+      src.connect(f); f.connect(g); g.connect(SND.ambBus);
+      let lfo = null;
+      if (lfoRate) {
+        lfo = c.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = lfoRate;
+        const lg = c.createGain(); lg.gain.value = lfoDepth;
+        lfo.connect(lg); lg.connect(g.gain);
+        lfo.start();
+      }
+      src.start(0, Math.random() * 1.5);
+      return { gain: g, lfo: lfo };
+    } catch (e) { return null; }
+  };
+  // 海浪：低频带通 + 0.11Hz 起伏
+  SND.amb.waves = mk('bandpass', 420, 0.55, 0.11, 0.06);
+  // 雨声：高频沙沙
+  SND.amb.rain = mk('highpass', 1500, 0.5, 0.23, 0.015);
+  // 风声：中频带通，随风力调增益
+  SND.amb.wind = mk('bandpass', 520, 0.7, 0.16, 0.04);
+  // 火堆：低频呼呼 + 细碎爆裂
+  SND.amb.fire = mk('bandpass', 760, 0.6, 0.9, 0.03);
+}
+
+/* 平滑设置环境音目标（0~1 左右） */
+const AMB_LEVEL = { waves: 0.55, rain: 0.5, wind: 0.5, fire: 0.55 };
+function audioSetAmbience(t) {
+  if (!SND.ctx || !SND.unlocked) return;
+  const c = SND.ctx, now = c.currentTime;
+  for (const k in AMB_LEVEL) {
+    const v = Math.max(0, Math.min(1.2, (t && t[k]) || 0));
+    SND.ambTarget[k] = v;
+    const a = SND.amb[k]; if (!a || !a.gain) continue;
+    const target = 0.0001 + v * AMB_LEVEL[k] * 0.55;
+    try { a.gain.gain.setTargetAtTime(target, now, 0.55); } catch (e) { }
+  }
+}
+
+/* ---------- 开关与界面状态 ---------- */
+function audioApplyVolumes() {
+  const c = SND.ctx; if (!c) return;
+  const now = c.currentTime;
+  try {
+    SND.musicBus.gain.setTargetAtTime(SND.musicOn ? 0.78 : 0.0001, now, 0.15);
+    SND.sfxBus.gain.setTargetAtTime(SND.sfxOn ? 0.9 : 0.0001, now, 0.08);
+  } catch (e) { }
+}
+function audioRefreshUI() {
+  const set = (id, txt, on) => {
+    const b = document.getElementById(id); if (!b) return;
+    b.textContent = txt; b.classList.toggle('on', !!on);
+  };
+  set('btnMusic', SND.musicOn ? '♪ 音乐 开' : '♪ 音乐 关', SND.musicOn);
+  set('btnSfx', SND.sfxOn ? '🔊 音效 开' : '🔊 音效 关', SND.sfxOn);
+  set('hbMusic', SND.musicOn ? '音乐 开' : '音乐 关', SND.musicOn);
+  set('hbSfx', SND.sfxOn ? '音效 开' : '音效 关', SND.sfxOn);
+}
+function toggleMusic() {
+  SND.musicOn = !SND.musicOn;
+  audioSavePrefs(); audioApplyVolumes(); audioRefreshUI();
+  if (SND.musicOn) { unlockAudio(); if (typeof musicStart === 'function') musicStart(); }
+  if (SND.sfxOn) { unlockAudio(); sfx('click'); }
+  if (typeof G !== 'undefined' && G && !G.over && typeof toast === 'function') toast(SND.musicOn ? '背景音乐：开' : '背景音乐：关');
+}
+function toggleSfx() {
+  SND.sfxOn = !SND.sfxOn;
+  audioSavePrefs(); audioApplyVolumes(); audioRefreshUI();
+  if (SND.sfxOn) { unlockAudio(); sfx('ack'); }
+  if (typeof G !== 'undefined' && G && !G.over && typeof toast === 'function') toast(SND.sfxOn ? '音效：开' : '音效：关');
+}
+
+/* ---------- 每帧调度：按当前画面 / 游戏内时间与战斗状态切歌、调环境音 ---------- */
+let audioAmbT = 0;
+function audioFrameUpdate(dt) {
+  if (!SND.ctx || !SND.unlocked) return;
+  if (typeof curScreen === 'undefined') return;
+  if (curScreen === 'game' && typeof G !== 'undefined' && G && !G.over) {
+    const p = G.player, hour = hourOf(G);
+    const fighting = !!(p.strike) || !!(G.beastFx && G.beastFx.t > 0);
+    const mode = fighting ? 'combat' : ((hour >= 19.5 || hour < 5.5) ? 'night' : 'day');
+    if (typeof musicSet === 'function') musicSet(mode);
+    if (audioAmbT > 0) { audioAmbT -= dt; return; }
+    audioAmbT = 0.3;
+    const wx = (G.weather && G.weather.type) || 'clear';
+    const nearFire = nearLitFire(p.x, p.y, 4.2) ? 0.9 : 0;
+    audioSetAmbience({
+      waves: wx === 'storm' ? 0.95 : wx === 'rain' ? 0.6 : 0.5,
+      rain: wx === 'storm' ? 0.75 : wx === 'rain' ? 0.55 : 0,
+      wind: Math.min(0.75, (G.wind || 0) * 0.22 + (wx === 'storm' ? 0.25 : 0)),
+      fire: nearFire,
+    });
+  } else if (audioAmbT <= 0) {
+    audioAmbT = 0.4;
+    if (curScreen === 'cg') {
+      if (typeof musicSet === 'function') musicSet('cg');
+      audioSetAmbience({ waves: 1.0, rain: 0.6, wind: 0.55, fire: 0 });
+    } else if (curScreen === 'end') {
+      if (typeof musicSet === 'function') musicSet('end');
+      audioSetAmbience({ waves: 0.55, rain: 0, wind: 0, fire: 0 });
+    } else {
+      if (typeof musicSet === 'function') musicSet('menu');
+      audioSetAmbience({ waves: 0.55, rain: 0, wind: 0.06, fire: 0 });
+    }
+  }
+}
+
+/* ===== js/60-audio/music.js (237 行) ===== */
+/* =========================================================
+ * 动态配乐（v0.29）：WebAudio 实时合成的五套场景音乐
+ *   menu   主界面 / 开局 / 商店 / 图鉴：A 小调五声音阶 · 卡林巴 + 柔垫
+ *   day    白昼海岛：D 大调五声 · 马林巴琶音 + 贝斯 + 沙锤 + 手鼓（约 106 BPM）
+ *   night  夜晚：E 小调 · 低沉长垫 + 稀疏卡林巴 + 远处闷鼓（约 66 BPM）
+ *   combat 打斗 / 被袭：D 小调 · 快鼓点 + 八分音符贝斯 + 切分和弦（约 140 BPM）
+ *   cg     开场风暴：低频长垫 + 远鼓 + 零星高音
+ *   end    结算：暖色大三和弦琶音（一次性铺开）
+ * 调度：提前 0.25 秒把八分音符排进 AudioContext 时钟，切页面回来不会补播。
+ * ========================================================= */
+const MUSIC = { mode: null, wanted: 'menu', step: 0, nextT: 0, timer: null, motif: null, motifLoop: -1 };
+
+const MUSIC_BPM = { menu: 76, day: 106, night: 66, combat: 140, cg: 60, end: 60 };
+const MUSIC_CHORDS = {
+  menu: [
+    [45, 57, 60, 64, 67],   // Am7
+    [41, 53, 57, 60, 64],   // Fmaj7
+    [48, 60, 62, 64, 67],   // Cadd9
+    [43, 55, 59, 62, 64],   // G6
+  ],
+  day: [
+    [38, 50, 57, 62, 66],   // D
+    [35, 47, 54, 59, 62],   // Bm
+    [43, 55, 59, 62, 67],   // G
+    [45, 57, 61, 64, 69],   // A
+  ],
+  night: [
+    [40, 52, 55, 59, 64],   // Em
+    [36, 48, 52, 55, 59, 64], // Cmaj7
+    [45, 57, 60, 64, 67],   // Am
+    [47, 59, 62, 66, 69],   // Bm
+  ],
+  combat: [
+    [38, 50, 57, 62, 65, 69], // Dm
+    [34, 46, 53, 58, 62, 65], // Bb
+    [36, 48, 55, 60, 64, 67], // C
+    [45, 57, 61, 64, 69, 72], // A
+  ],
+};
+const MUSIC_SCALES = {
+  menu:   [69, 72, 74, 76, 79, 81, 84],      // A 小调五声
+  day:    [66, 69, 71, 74, 76, 78, 81, 83],  // D 大调五声
+  night:  [64, 67, 69, 71, 74, 76, 79, 81],  // E 小调五声
+  combat: [62, 65, 67, 69, 72, 74, 77, 79],  // D 小调
+};
+
+function midiFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+/* ---------- 乐器（都接到 musicBus，音量按混音比例给得比较克制） ---------- */
+function mPad(notes, t, dur, gain, lp) {
+  for (let k = 0; k < notes.length; k++) {
+    const f = midiFreq(notes[k]);
+    sndOsc(f, t, dur, { type: 'triangle', gain: gain, atk: Math.min(dur * 0.35, 0.9), bus: SND.musicBus, lp: lp || 900, detune: k % 2 ? 6 : -6, q: 0.4 });
+    sndOsc(f * 1.005, t, dur, { type: 'sine', gain: gain * 0.55, atk: Math.min(dur * 0.4, 0.8), bus: SND.musicBus, lp: lp || 900 });
+  }
+}
+function mMarimba(f, t, g, dur) {
+  dur = dur || 0.32;
+  sndOsc(f, t, dur, { type: 'sine', gain: g, atk: 0.002, bus: SND.musicBus });
+  sndOsc(f * 2, t, dur * 0.55, { type: 'triangle', gain: g * 0.22, atk: 0.002, bus: SND.musicBus });
+  sndOsc(f * 4, t, dur * 0.3, { type: 'sine', gain: g * 0.16, atk: 0.001, bus: SND.musicBus });
+  sndNoise(t, 0.022, { ft: 'bandpass', freq: Math.min(6000, f * 3.2), q: 2, gain: g * 0.5, bus: SND.musicBus });
+}
+function mKalimba(f, t, g) {
+  sndOsc(f, t, 0.85, { type: 'sine', gain: g, atk: 0.003, bus: SND.musicBus });
+  sndOsc(f * 2.01, t, 0.22, { type: 'sine', gain: g * 0.22, atk: 0.002, bus: SND.musicBus });
+  sndOsc(f * 5.4, t, 0.07, { type: 'sine', gain: g * 0.1, atk: 0.001, bus: SND.musicBus });
+  sndNoise(t, 0.02, { ft: 'bandpass', freq: Math.min(7000, f * 4), q: 2.2, gain: g * 0.35, bus: SND.musicBus });
+}
+function mLead(f, t, dur, g) {
+  sndOsc(f, t, dur, { type: 'triangle', gain: g, atk: 0.012, bus: SND.musicBus, lp: 2400 });
+  sndOsc(f * 2, t, dur * 0.6, { type: 'sine', gain: g * 0.3, atk: 0.015, bus: SND.musicBus });
+}
+function mBass(f, t, dur, g) {
+  sndOsc(f, t, dur, { type: 'triangle', gain: g, atk: 0.008, bus: SND.musicBus, lp: 320 });
+  sndOsc(f * 0.5, t, dur, { type: 'sine', gain: g * 0.7, atk: 0.01, bus: SND.musicBus });
+}
+function mKick(t, g) { sndOsc(140, t, 0.17, { type: 'sine', gain: g, to: 44, bend: 0.8, atk: 0.002, bus: SND.musicBus }); }
+function mSnare(t, g) {
+  sndNoise(t, 0.14, { ft: 'bandpass', freq: 1900, q: 0.8, gain: g, bus: SND.musicBus });
+  sndOsc(190, t, 0.09, { type: 'triangle', gain: g * 0.5, to: 120, bus: SND.musicBus });
+}
+function mHat(t, g) { sndNoise(t, 0.045, { ft: 'highpass', freq: 6500, gain: g, bus: SND.musicBus }); }
+function mShaker(t, g) { sndNoise(t, 0.055, { ft: 'bandpass', freq: 5200, q: 1.1, gain: g, atk: 0.012, bus: SND.musicBus }); }
+function mTom(t, f, g) { sndOsc(f, t, 0.2, { type: 'sine', gain: g, to: f * 0.55, bus: SND.musicBus }); }
+
+/* ---------- 旋律动机：每 4 小节（32 个八分音符）生成一条新的五声音阶旋律 ---------- */
+function musicNewMotif(mode, loop) {
+  const sc = MUSIC_SCALES[mode]; if (!sc) return [];
+  const dens = mode === 'combat' ? 0.62 : mode === 'day' ? 0.52 : mode === 'menu' ? 0.40 : 0.24;
+  const out = []; let idx = 2 + ((loop * 3) % 4);
+  const salt = (mode.charCodeAt(0) | 0) + loop * 17;
+  for (let i = 0; i < 32; i++) {
+    if (i % 8 === 0) idx = 2 + ((((i / 8) | 0) + loop) % 4);
+    const r = hash2(i + 3, salt, 911), r2 = hash2(i * 5 + 1, salt, 313);
+    if (r > dens) { out.push(null); continue; }
+    idx = clamp(idx + (r2 < 0.32 ? -1 : r2 > 0.68 ? 1 : 0), 0, sc.length - 1);
+    out.push(sc[idx]);
+  }
+  return out;
+}
+
+/* ---------- 单步（八分音符）编曲 ---------- */
+const DAY_ARP = [
+  [0, 1, 2, 3, 2, 1, 2, 3],
+  [0, 2, 1, 3, 2, 4, 3, 2],
+  [0, 1, 3, 2, 4, 3, 2, 1],
+  [0, 2, 3, 1, 2, 4, 3, 4],
+];
+const COMBAT_BASS = [0, 0, 0, 7, 0, 0, 10, 7];
+
+function musicScheduleStep(step, t) {
+  const mode = MUSIC.mode;
+  const bpm = MUSIC_BPM[mode] || 90, beat = 60 / bpm;
+  const bar = Math.floor(step / 8), i = step % 8;
+  const loop = Math.floor(step / 32);
+  if (loop !== MUSIC.motifLoop) { MUSIC.motifLoop = loop; MUSIC.motif = musicNewMotif(mode, loop); }
+  const moti = MUSIC.motif || [];
+  const note = moti[step % 32];
+
+  if (mode === 'menu') {
+    const chord = MUSIC_CHORDS.menu[bar % 4];
+    if (i === 0) { mPad(chord.slice(1), t, beat * 4.4, 0.036, 850); mBass(midiFreq(chord[0]), t, beat * 2.6, 0.1); }
+    if (i === 4) mBass(midiFreq(chord[2] - 12), t, beat * 1.8, 0.065);
+    if (note) mKalimba(midiFreq(note), t, 0.08);
+    if (i % 2 === 1) mShaker(t, 0.022);
+    if (i === 7 && hash2(bar, 7, 3) > 0.5) mKalimba(midiFreq(MUSIC_SCALES.menu[5] + 12), t, 0.03);
+    return;
+  }
+
+  if (mode === 'day') {
+    const chord = MUSIC_CHORDS.day[bar % 4];
+    const root = chord[0];
+    if (i === 0) mPad(chord.slice(1), t, beat * 4.2, 0.028, 1200);
+    if (i === 0 || i === 4) mBass(midiFreq(root), t, beat * 0.55, 0.125);
+    else if (i === 3 || i === 6) mBass(midiFreq(root + 7), t, beat * 0.42, 0.095);
+    else if (i === 7) mBass(midiFreq(root + 12), t, beat * 0.3, 0.06);
+    // 马林巴固定琶音
+    const arp = DAY_ARP[bar % 4];
+    const cn = chord[1 + (arp[i] % (chord.length - 1))];
+    mMarimba(midiFreq(cn), t, i === 0 ? 0.062 : 0.048);
+    // 旋律
+    if (note) mLead(midiFreq(note + 12), t, beat * 0.72, 0.05);
+    mShaker(t, i % 2 === 0 ? 0.028 : 0.017);
+    if (i === 0 || i === 4) mKick(t, 0.15);
+    if (i === 3 || i === 7) mTom(t, 132, 0.085);
+    if (i === 6 && hash2(step, 9, 5) > 0.5) mKalimba(midiFreq(MUSIC_SCALES.day[6] + 12), t, 0.028);
+    return;
+  }
+
+  if (mode === 'night') {
+    const chord = MUSIC_CHORDS.night[bar % 4];
+    if (i === 0) { mPad(chord.slice(1), t, beat * 4.6, 0.042, 680); mBass(midiFreq(chord[0]), t, beat * 3.6, 0.105); }
+    if (i === 4) mBass(midiFreq(chord[0] + 7), t, beat * 1.9, 0.06);
+    if (i === 0 || i === 4) mTom(t, 74, 0.075);
+    if (note) mKalimba(midiFreq(note), t, 0.07);
+    if (i === 7) mKalimba(midiFreq(MUSIC_SCALES.night[6] + (bar % 2 ? 2 : 0)), t, 0.022);
+    return;
+  }
+
+  if (mode === 'combat') {
+    const chord = MUSIC_CHORDS.combat[bar % 4];
+    const root = chord[0];
+    if (i % 2 === 0) mKick(t, i === 0 ? 0.32 : 0.26);
+    if (i === 2 || i === 6) mSnare(t, 0.2);
+    mHat(t, i % 2 === 0 ? 0.05 : 0.032);
+    if (bar % 4 === 3 && i >= 6) mTom(t, i === 6 ? 150 : 110, 0.16);
+    if (step % 32 === 0) mHat(t, 0.01), sndNoise(t, 0.6, { ft: 'highpass', freq: 4800, gain: 0.055, bus: SND.musicBus });
+    // 八分音符贝斯
+    sndOsc(midiFreq(root + COMBAT_BASS[i]), t, beat * 0.44, { type: 'sawtooth', gain: 0.14, atk: 0.005, bus: SND.musicBus, lp: 480, q: 1.2 });
+    sndOsc(midiFreq(root + COMBAT_BASS[i] - 12), t, beat * 0.44, { type: 'sine', gain: 0.09, atk: 0.005, bus: SND.musicBus });
+    // 和弦切分
+    if (i === 0) for (const n of chord.slice(1)) sndOsc(midiFreq(n), t, beat * 0.5, { type: 'sawtooth', gain: 0.032, atk: 0.006, bus: SND.musicBus, lp: 1300 });
+    else if (i === 3 || i === 5) for (const n of chord.slice(2, 4)) sndOsc(midiFreq(n), t, beat * 0.28, { type: 'triangle', gain: 0.04, atk: 0.005, bus: SND.musicBus });
+    if (note) mLead(midiFreq(note + 12), t, beat * 0.42, 0.052);
+    return;
+  }
+
+  if (mode === 'cg') {
+    if (step % 16 === 0) mPad([36, 43, 48, 51], t, 8.2, 0.07, 420);
+    if (step % 8 === 4) mTom(t, 60, 0.13);
+    if (step % 16 === 12) mKalimba(midiFreq(75 + (loop % 2) * 2), t, 0.035);
+    return;
+  }
+}
+
+/* 结局：一次性铺开一串暖色大三和弦 + 铃音琶音 */
+function musicPlayEnding() {
+  const c = SND.ctx; if (!c) return;
+  const t0 = c.currentTime + 0.12, beat = 0.95;
+  const prog = [[50, 57, 62, 66], [43, 55, 59, 62], [45, 57, 61, 64], [38, 50, 57, 62, 66]];
+  for (let b = 0; b < prog.length; b++) {
+    const t = t0 + b * beat * 1.75;
+    mPad(prog[b], t, beat * 2.4, 0.05, 1100);
+    mBass(midiFreq(prog[b][0] - 12), t, beat * 1.7, 0.1);
+    if (b === prog.length - 1) {
+      const arp = [62, 66, 69, 74, 78, 81, 86];
+      arp.forEach((n, i) => mKalimba(midiFreq(n), t + 0.35 + i * 0.14, 0.06));
+    }
+  }
+}
+
+function musicStart() {
+  if (MUSIC.timer || !SND.ctx) return;
+  const mode = MUSIC.wanted || 'menu';
+  if (MUSIC.mode !== mode) { MUSIC.mode = mode; MUSIC.step = 0; MUSIC.motifLoop = -1; MUSIC.motif = null; }
+  MUSIC.nextT = SND.ctx.currentTime + 0.16;
+  if (mode === 'end') musicPlayEnding();
+  MUSIC.timer = setInterval(musicTick, 45);
+}
+function musicStop() { if (MUSIC.timer) { clearInterval(MUSIC.timer); MUSIC.timer = null; } }
+
+/* 切换场景音乐（重复调用同一 mode 无副作用；音频未解锁时只记住想要的那首） */
+function musicSet(mode) {
+  if (!mode) return;
+  MUSIC.wanted = mode;
+  if (MUSIC.mode === mode) return;
+  MUSIC.mode = mode; MUSIC.step = 0; MUSIC.motif = null; MUSIC.motifLoop = -1;
+  const c = SND.ctx;
+  if (c && SND.unlocked) {
+    MUSIC.nextT = c.currentTime + 0.12;
+    if (mode === 'end') musicPlayEnding();
+  }
+}
+
+function musicTick() {
+  const c = SND.ctx; if (!c || c.state !== 'running') return;
+  const mode = MUSIC.mode; if (!mode || mode === 'end') return;
+  if (MUSIC.nextT < c.currentTime - 0.6) MUSIC.nextT = c.currentTime + 0.06;   // 切后台回来不补播一堆音符
+  const stepSec = (60 / (MUSIC_BPM[mode] || 90)) / 2;
+  let guard = 0;
+  while (MUSIC.nextT < c.currentTime + 0.24 && guard++ < 8) {
+    try { musicScheduleStep(MUSIC.step, MUSIC.nextT); } catch (e) { }
+    MUSIC.step++;
+    MUSIC.nextT += stepSec;
+  }
+}
+
+/* ===== js/50-ui/screens.js (28 行) ===== */
 /* =========================================================
  * UI：屏幕切换 / 开局 / 商店 / 图鉴 / HUD / CG / 输入 / 主循环
  * ========================================================= */
@@ -11255,10 +12302,20 @@ function showScreen(s) {
   SCREEN_IDS.forEach(id => $(id).classList.toggle('hidden', map[s] !== id));
   $('hud').classList.toggle('hidden', s !== 'game');
   $('cg').classList.toggle('hidden', s !== 'cg');
-  if (s !== 'game') { $('craftPanel').classList.add('hidden'); }
+  if (s !== 'game') {
+    if (typeof closeAllSidePanels === 'function') closeAllSidePanels();
+    else $('craftPanel').classList.add('hidden');
+    if (typeof G !== 'undefined' && G && !G.over) G.paused = false;
+  }
+  // v0.29：按画面切 BGM（游戏内由 audioFrameUpdate 按昼夜 / 战斗实时切换）
+  if (typeof musicSet === 'function') {
+    if (s === 'cg') musicSet('cg');
+    else if (s === 'end') musicSet('end');
+    else if (s !== 'game') musicSet('menu');
+  }
 }
 
-/* ===== js/50-ui/loop.js (20 行) ===== */
+/* ===== js/50-ui/loop.js (21 行) ===== */
 /* ---------- 主循环 ---------- */
 let lastT = performance.now(), mtime = 0;
 window.__game = function () { return (typeof G !== 'undefined') ? G : null; };   // 调试/自动化取当前存档状态
@@ -11276,6 +12333,7 @@ function frame(now) {
     renderMenuScene(mtime);
     if (curScreen === 'start') renderCharPreview(mtime);
   }
+  if (typeof audioFrameUpdate === 'function') audioFrameUpdate(dt);   // v0.29：切歌 / 环境音 / 环境噪声
   requestAnimationFrame(frame);
 }
 
@@ -11533,7 +12591,7 @@ function showEnding(info) {
   refreshMenu();
 }
 
-/* ===== js/50-ui/hud.js (192 行) ===== */
+/* ===== js/50-ui/hud.js (200 行) ===== */
 /* 游戏内 HUD：状态条 / 环境信息 / 物品栏 / 提示 / 刻日 */
 /* =========================================================
  * HUD
@@ -11598,6 +12656,13 @@ function buildHotbar() {
     hb.appendChild(d);
   }
   hotSig = JSON.stringify(G.inv) + '|' + ids.length;
+  // v0.29：背包 20 格角标（超过 10 种的物品在背包面板 B 里查看 / 使用）
+  const bm = $('bagMeter');
+  if (bm) {
+    const used = bagUsed();
+    bm.textContent = `🎒 背包 ${used}/${BAG_CAP} · B`;
+    bm.classList.toggle('full', used >= BAG_CAP);
+  }
 }
 
 function tallyStr(n) {
@@ -11696,14 +12761,15 @@ function updateHUD(force) {
   if (G.target && !p.action) {
     const info = actionInfo(G.target);
     const extra = ((G.target.t === 'campfire' || G.target.t === 'stove') && !G.target.lit && !(G.lighterFuel > 0) && !has('torch')) ? '（需火源：镁棒+引火物 / 燧石+干草 / 木材+树枝）' : '';
-    const dem = (SHELTERS[G.target.t] && G.target.t !== 'cavehome') ? ' · <b>X</b> 拆除回收部分材料' : '';
+    const dem = (SHELTERS[G.target.t] && G.target.t !== 'cavehome') ? ' · <b>X</b> 拆除回收部分材料'
+      : (G.target.t === 'chest' && chestUsed(G.target.store || {}) === 0 ? ' · <b>X</b> 拆掉木箱（回收 3 木材）' : '');
     const nightBeast = (SHELTERS[G.target.t] && typeof isBeastNightNow === 'function' && isBeastNightNow() && !shelterHasFire(G.target)) ? ' · 屋里没火，睡觉得防野兽撞门' : '';
     const atkTip = WILD_ANIMALS[G.target.t] ? ' · <b>J</b> 手击 · <b>K</b> 脚踢 · <b>Q</b> 换武器' : '';
     hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}${nightBeast}${atkTip}`;
   } else if (p.action) {
     hint.innerHTML = `正在 ${p.action.label}……`;
   } else {
-    hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动 · <b>J</b> 手击 · <b>K</b> 脚踢 · <b>C</b> 制作 · <b>V</b> 属性 · <b>T</b> 锻炼 · <b>Q</b> 换武器${G.cognition === 'exact' ? '' : ' · <b>R</b> 刻日'} · <b>H</b> 状态栏`;
+    hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动 · <b>J</b> 手击 · <b>K</b> 脚踢 · <b>B</b> 背包 · <b>C</b> 制作 · <b>V</b> 属性 · <b>T</b> 锻炼 · <b>Q</b> 换武器${G.cognition === 'exact' ? '' : ' · <b>R</b> 刻日'} · <b>H</b> 状态栏`;
   }
 
   // 快捷栏
@@ -11726,7 +12792,7 @@ function doTally() {
   toast(`你在木签上郑重划下一道刻痕：已刻 ${G.tally} 天。`, 'good');
 }
 
-/* ===== js/50-ui/hover.js (123 行) ===== */
+/* ===== js/50-ui/hover.js (127 行) ===== */
 /* =========================================================
  * 悬停提示：鼠标指向场景物件 / 物品栏格子时，即时浮出名称
  *   - 场景物件：按绘制高度做椭圆命中，优先小物件（燧石 / 贝壳不会被身后的大树抢走）
@@ -11752,6 +12818,10 @@ function hideTip() {
 /* 物件状态小字：熟了 / 没熟 / 还晒着 / 火灭没灭……（没有就返回空串） */
 function objSubLabel(o) {
   const p = G.player;
+  if (o.t === 'chest') {
+    const u = chestUsed(o.store || {});
+    return u ? `存放中：${u}/${CHEST_CAP} 格物品 · 共 ${Object.values(o.store || {}).reduce((s, n) => s + (n || 0), 0)} 件` : '空木箱 · 可存 30 格物品';
+  }
   if (o.t === 'campfire' || o.t === 'stove') {
     if (o.lit) return o.dying ? '火快灭了，得添柴' : '燃烧中';
     return (G.lighterFuel > 0 || has('torch')) ? '未点燃 · 可以生火' : '已熄灭 · 缺火源';
@@ -11858,25 +12928,25 @@ function toggleCraft() {
   const panel = $('craftPanel');
   const willOpen = panel.classList.contains('hidden');
   if (willOpen) {
-    // 制作与属性面板互斥，避免两个面板同时抢暂停状态
-    const ap = $('attrPanel'); if (ap) ap.classList.add('hidden');
-    panel.classList.remove('hidden'); renderCraft(); G.paused = true;
+    // 制作 / 属性 / 背包 / 木箱面板互斥，避免多个面板同时抢暂停状态
+    closeAllSidePanels('craftPanel');
+    panel.classList.remove('hidden'); renderCraft(); syncPanelPause();
+    if (typeof sfx === 'function') sfx('uiOpen');
   } else {
-    panel.classList.add('hidden');
-    const ap = $('attrPanel'); if (!ap || ap.classList.contains('hidden')) G.paused = false;
+    panel.classList.add('hidden'); syncPanelPause();
+    if (typeof sfx === 'function') sfx('uiClose');
   }
 }
 function closeCraft() {
-  const ap = $('attrPanel');
-  if (G && (!ap || ap.classList.contains('hidden'))) G.paused = false;
   $('craftPanel').classList.add('hidden');
+  syncPanelPause();
 }
 function renderCraft() {
   if (!G) return;
   const box = $('craftList'); box.innerHTML = '';
   for (const r of RECIPES) {
     const need = recipeNeed(r), ok = canCraft(r);
-    const PLACE_NAMES = { __campfire: '营火', __shelter: '窝棚', __bamboohut: '竹棚', __crop_potato: '土豆苗', __crop_chili: '辣椒丛', __crop_garlic: '蒜苗', __spout: '引水竹槽', __saltpan: '晒盐池', __rack: '风干架', __trap: '竹鱼笼', __snare: '套索陷阱', __stove: '泥灶', __bamhouse: '竹屋', __stonehouse: '石木屋', __ruin: '废墟' };
+    const PLACE_NAMES = { __campfire: '营火', __chest: '木箱', __shelter: '窝棚', __bamboohut: '竹棚', __crop_potato: '土豆苗', __crop_chili: '辣椒丛', __crop_garlic: '蒜苗', __spout: '引水竹槽', __saltpan: '晒盐池', __rack: '风干架', __trap: '竹鱼笼', __snare: '套索陷阱', __stove: '泥灶', __bamhouse: '竹屋', __stonehouse: '石木屋', __ruin: '废墟' };
     const outName = PLACE_NAMES[r.out] || (ITEMS[r.out] ? ITEMS[r.out].n : r.out);
     let cost = [];
     for (const k in need) {
@@ -11906,18 +12976,18 @@ function toggleAttr() {
   const panel = $('attrPanel'); if (!panel) return;
   const willOpen = panel.classList.contains('hidden');
   if (willOpen) {
-    // 与制作面板互斥，避免抢暂停状态
-    const cp = $('craftPanel'); if (cp) cp.classList.add('hidden');
-    panel.classList.remove('hidden'); renderAttr(); G.paused = true;
+    // 与制作 / 背包 / 木箱面板互斥，避免抢暂停状态
+    closeAllSidePanels('attrPanel');
+    panel.classList.remove('hidden'); renderAttr(); syncPanelPause();
+    if (typeof sfx === 'function') sfx('uiOpen');
   } else {
-    panel.classList.add('hidden');
-    const cp = $('craftPanel'); if (!cp || cp.classList.contains('hidden')) G.paused = false;
+    panel.classList.add('hidden'); syncPanelPause();
+    if (typeof sfx === 'function') sfx('uiClose');
   }
 }
 function closeAttr() {
-  const cp = $('craftPanel');
-  if (G && (!cp || cp.classList.contains('hidden'))) G.paused = false;
   const ap = $('attrPanel'); if (ap) ap.classList.add('hidden');
+  syncPanelPause();
 }
 function renderAttr() {
   if (!G) return;
@@ -11943,6 +13013,176 @@ function renderAttr() {
       G.weapon = btn.dataset.wpn; ensureWeapon(); renderAttr(); updateHUD(true);
     };
   });
+}
+
+/* ===== js/50-ui/bag-panel.js (168 行) ===== */
+/* =========================================================
+ * 背包面板（B）与木箱存取面板（F 打开木箱）（v0.29）
+ *   - 背包固定 20 格（BAG_CAP）：每种物品占 1 格、同种叠加；满了就采不了新种类
+ *   - 木箱 30 格（CHEST_CAP）：木材×5 制作，放在地上按 F 打开，把物品存进去 / 取出来
+ *   - 制作 / 属性 / 背包 / 木箱面板互斥，打开任意一个都暂停游戏（与旧版 C / V 行为一致）
+ * ========================================================= */
+const SIDE_PANELS = ['craftPanel', 'attrPanel', 'bagPanel', 'chestPanel'];
+let CHEST_OPEN = null;
+
+function panelOpen(id) {
+  const el = $(id);
+  return !!(el && !el.classList.contains('hidden'));
+}
+function closeAllSidePanels(exceptId) {
+  for (const id of SIDE_PANELS) {
+    const el = $(id);
+    if (el && id !== exceptId) el.classList.add('hidden');
+  }
+  if (exceptId !== 'chestPanel' && CHEST_OPEN) { CHEST_OPEN._open = false; CHEST_OPEN = null; }
+}
+function syncPanelPause() {
+  if (!G) return;
+  let open = false;
+  for (const id of SIDE_PANELS) if (panelOpen(id)) { open = true; break; }
+  G.paused = open;
+}
+
+/* ---------- 背包面板 ---------- */
+function toggleBag() {
+  if (!G || G.over) return;
+  if (panelOpen('bagPanel')) {
+    $('bagPanel').classList.add('hidden');
+    syncPanelPause();
+    if (typeof sfx === 'function') sfx('uiClose');
+    return;
+  }
+  closeAllSidePanels('bagPanel');
+  $('bagPanel').classList.remove('hidden');
+  renderBag();
+  syncPanelPause();
+  if (typeof sfx === 'function') sfx('uiOpen');
+}
+function closeBag() {
+  const p = $('bagPanel'); if (p) p.classList.add('hidden');
+  syncPanelPause();
+}
+function sortedInvIds() {
+  return Object.keys(G.inv).filter(id => (G.inv[id] || 0) > 0)
+    .sort((a, b) => ITEM_ORDER.indexOf(a) - ITEM_ORDER.indexOf(b));
+}
+function sortedStoreIds(store) {
+  return Object.keys(store || {}).filter(id => (store[id] || 0) > 0 && ITEMS[id])
+    .sort((a, b) => ITEM_ORDER.indexOf(a) - ITEM_ORDER.indexOf(b));
+}
+function renderBag() {
+  if (!G) return;
+  const grid = $('bagGrid'); if (!grid) return;
+  const ids = sortedInvIds(), used = bagUsed();
+  const cap = $('bagCap');
+  if (cap) cap.innerHTML = `已携带 <b class="${used >= BAG_CAP ? 'capFull' : ''}">${used}</b> / ${BAG_CAP} 格`;
+  grid.innerHTML = '';
+  for (let i = 0; i < BAG_CAP; i++) {
+    const id = ids[i];
+    const d = document.createElement('div');
+    d.className = 'bslot' + (id ? '' : ' empty');
+    if (id) {
+      const it = ITEMS[id];
+      d.dataset.tipN = it.n; d.dataset.tipD = (it.d || '') + (PASSIVE[id] ? '（装备后生效）' : ''); d.dataset.tipIc = it.ic;
+      d.innerHTML = `<span class="bsIdx">${i + 1}</span><span class="bsIc">${it.ic}</span><span class="bsNm">${it.n}</span>` +
+        `<span class="bsCt">×${G.inv[id]}</span>${PASSIVE[id] ? '<span class="bsEq">装备</span>' : ''}` +
+        `<button class="bsDrop" title="丢弃 1 个">丢1</button>`;
+      d.onclick = () => { useItem(id); renderBag(); afterBagChange(); };
+      const b = d.querySelector('.bsDrop');
+      if (b) b.onclick = (ev) => { ev.stopPropagation(); dropOneItem(id); };
+    } else {
+      d.innerHTML = `<span class="bsIdx">${i + 1}</span>`;
+    }
+    grid.appendChild(d);
+  }
+}
+function dropOneItem(id) {
+  if (!G || !(G.inv[id] > 0)) return;
+  take(id, 1);
+  if (typeof sfx === 'function') sfx('store');
+  toast(`丢弃了 1 个${ITEMS[id].n}。`);
+  renderBag(); afterBagChange();
+}
+/* 背包内容变化后同步快捷栏 / 角标 / 木箱面板 */
+function afterBagChange() {
+  if (!G) return;
+  G.dirtyHud = true;
+  if (typeof buildHotbar === 'function') buildHotbar();
+  if (typeof updateHUD === 'function') updateHUD(true);
+  if (panelOpen('chestPanel')) renderChest();
+}
+
+/* ---------- 木箱面板 ---------- */
+function openChest(o) {
+  if (!G || !o || o.t !== 'chest') return;
+  closeAllSidePanels('chestPanel');
+  CHEST_OPEN = o; o._open = true;
+  $('chestPanel').classList.remove('hidden');
+  renderChest();
+  syncPanelPause();
+  if (typeof sfx === 'function') sfx('chestOpen');
+}
+function closeChest() {
+  if ($('chestPanel')) $('chestPanel').classList.add('hidden');
+  if (CHEST_OPEN) CHEST_OPEN._open = false;
+  CHEST_OPEN = null;
+  syncPanelPause();
+  if (typeof sfx === 'function') sfx('chestClose');
+}
+function afterChestChange() {
+  if (!G) return;
+  renderChest();
+  G.dirtyHud = true;
+  if (typeof buildHotbar === 'function') buildHotbar();
+  if (typeof updateHUD === 'function') updateHUD(true);
+}
+function renderChest() {
+  if (!G || !CHEST_OPEN) return;
+  const chest = CHEST_OPEN;
+  if (!chest.store) chest.store = {};
+  const store = chest.store;
+  const bagIds = sortedInvIds(), boxIds = sortedStoreIds(store);
+  const bc = $('chestBagCap'), xc = $('chestBoxCap');
+  if (bc) bc.innerHTML = `已携带 <b class="${bagUsed() >= BAG_CAP ? 'capFull' : ''}">${bagUsed()}</b> / ${BAG_CAP} 格`;
+  if (xc) xc.innerHTML = `已存放 <b>${chestUsed(store)}</b> / ${CHEST_CAP} 格`;
+
+  const bg = $('chestBagGrid');
+  if (bg) {
+    bg.innerHTML = '';
+    for (let i = 0; i < BAG_CAP; i++) {
+      const id = bagIds[i];
+      const d = document.createElement('div');
+      d.className = 'bslot' + (id ? '' : ' empty');
+      if (id) {
+        const it = ITEMS[id];
+        d.dataset.tipN = it.n; d.dataset.tipD = it.d || ''; d.dataset.tipIc = it.ic;
+        d.innerHTML = `<span class="bsIc">${it.ic}</span><span class="bsNm">${it.n}</span><span class="bsCt">×${G.inv[id]}</span>` +
+          `<span class="bsBtns"><button class="bsAct" data-a="1">存1</button><button class="bsAct" data-a="all">存全</button></span>`;
+        d.querySelector('[data-a="1"]').onclick = (ev) => { ev.stopPropagation(); if (chestDeposit(chest, id, false)) afterChestChange(); };
+        d.querySelector('[data-a="all"]').onclick = (ev) => { ev.stopPropagation(); if (chestDeposit(chest, id, true)) afterChestChange(); };
+      }
+      bg.appendChild(d);
+    }
+  }
+
+  const xg = $('chestBoxGrid');
+  if (xg) {
+    xg.innerHTML = '';
+    for (let i = 0; i < CHEST_CAP; i++) {
+      const id = boxIds[i];
+      const d = document.createElement('div');
+      d.className = 'bslot' + (id ? '' : ' empty');
+      if (id) {
+        const it = ITEMS[id];
+        d.dataset.tipN = it.n; d.dataset.tipD = it.d || ''; d.dataset.tipIc = it.ic;
+        d.innerHTML = `<span class="bsIc">${it.ic}</span><span class="bsNm">${it.n}</span><span class="bsCt">×${store[id]}</span>` +
+          `<span class="bsBtns"><button class="bsAct" data-a="1">取1</button><button class="bsAct" data-a="all">取全</button></span>`;
+        d.querySelector('[data-a="1"]').onclick = (ev) => { ev.stopPropagation(); if (chestWithdraw(chest, id, false)) afterChestChange(); };
+        d.querySelector('[data-a="all"]').onclick = (ev) => { ev.stopPropagation(); if (chestWithdraw(chest, id, true)) afterChestChange(); };
+      }
+      xg.appendChild(d);
+    }
+  }
 }
 
 /* ===== js/50-ui/cg.js (52 行) ===== */
@@ -12018,7 +13258,7 @@ function startGame(cfg) {
   saveGame();
 }
 
-/* ===== js/50-ui/input.js (59 行) ===== */
+/* ===== js/50-ui/input.js (62 行) ===== */
 /* =========================================================
  * 输入
  * ========================================================= */
@@ -12037,13 +13277,16 @@ window.addEventListener('keydown', e => {
   else if (k === 'x') tryDemolish();
   else if (k === 'c') toggleCraft();
   else if (k === 'v') toggleAttr();
+  else if (k === 'b') toggleBag();
   else if (k === 't') doExercise();
   else if (k === 'q') cycleWeapon();
   else if (k === 'm') G.showMap = !G.showMap;
   else if (k === 'r') doTally();
   else if (k === 'escape') {
-    if (!$('craftPanel').classList.contains('hidden')) toggleCraft();
-    else if ($('attrPanel') && !$('attrPanel').classList.contains('hidden')) toggleAttr();
+    if (typeof panelOpen === 'function' && panelOpen('chestPanel')) closeChest();
+    else if (typeof panelOpen === 'function' && panelOpen('bagPanel')) toggleBag();
+    else if (typeof panelOpen === 'function' && panelOpen('craftPanel')) toggleCraft();
+    else if (typeof panelOpen === 'function' && panelOpen('attrPanel')) toggleAttr();
     else G.showMap = false;
   }
   else if (k === ' ') { G.speed = G.speed === 0 ? 1 : 0; syncSpeedBtns(); }
@@ -12078,7 +13321,7 @@ function toggleRunMode() {
   toast(G.player.runMode ? '已切换为跑步模式（再按 Shift 切回走路）' : '已切换为走路模式（再按 Shift 切换跑步）', 'good');
 }
 
-/* ===== js/50-ui/bindings.js (47 行) ===== */
+/* ===== js/50-ui/bindings.js (61 行) ===== */
 /* =========================================================
  * 事件绑定
  * ========================================================= */
@@ -12110,8 +13353,22 @@ $('cgSkip').onclick = () => { if (curScreen === 'cg') startGame(cg.pending); };
 $('btnCloseCraft').onclick = () => toggleCraft();
 $('hbCraft').onclick = () => toggleCraft();
 $('hbAttr').onclick = () => toggleAttr();
-$('hbTrain').onclick = () => doExercise();
 $('btnCloseAttr').onclick = () => toggleAttr();
+$('hbBag').onclick = () => toggleBag();
+$('bagMeter').onclick = () => toggleBag();
+$('btnCloseBag').onclick = () => toggleBag();
+$('btnCloseChest').onclick = () => closeChest();
+// v0.29 音频开关（主界面右下 / 游戏内右下 HUD 按钮同效）
+$('btnMusic').onclick = () => toggleMusic();
+$('btnSfx').onclick = () => toggleSfx();
+$('hbMusic').onclick = () => toggleMusic();
+$('hbSfx').onclick = () => toggleSfx();
+// 按钮点击的轻提示音（捕获阶段：即使按钮本身会切面板也先响一下）
+document.addEventListener('pointerdown', e => {
+  const b = e.target && e.target.closest ? e.target.closest('button') : null;
+  if (b && !b.disabled && b.id !== 'hbSfx' && b.id !== 'btnSfx') { if (typeof sfx === 'function') sfx('click'); }
+}, true);
+$('hbTrain').onclick = () => doExercise();
 $('hbBars').onclick = () => toggleStatusBars();
 $('hbRun').onclick = () => toggleRunMode();
 $('hbMap').onclick = () => { if (G) G.showMap = !G.showMap; };
@@ -12126,13 +13383,16 @@ document.querySelectorAll('#speedBtns button').forEach(b => {
   b.onclick = () => { if (!G) return; G.speed = +b.dataset.sp; syncSpeedBtns(); };
 });
 
-/* ===== js/50-ui/boot.js (12 行) ===== */
+/* ===== js/50-ui/boot.js (15 行) ===== */
 /* =========================================================
  * 初始化
  * ========================================================= */
 loadMeta();
 buildSprites();
 initHudBars();
+audioLoadPrefs();          // v0.29：读取音乐 / 音效开关
+audioInstallUnlock();      // 首次点击 / 按键时解锁 WebAudio
+audioRefreshUI();
 resize();
 window.addEventListener('resize', resize);
 refreshMenu();

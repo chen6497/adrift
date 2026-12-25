@@ -32,6 +32,7 @@ const STYLES = [
   'styles/hud.css',
   'styles/hover.css',
   'styles/craft.css',
+  'styles/bag.css',
   'styles/overlays.css',
   'styles/dayui.css',
 ];
@@ -84,6 +85,7 @@ const SCRIPTS = [
   'js/30-render/cg-scene.js',
 
   'js/40-logic/state.js',
+  'js/40-logic/chest.js',
   'js/40-logic/respawn.js',
   'js/40-logic/shelter.js',
   'js/40-logic/combat.js',
@@ -99,6 +101,9 @@ const SCRIPTS = [
   'js/40-logic/update.js',
   'js/40-logic/ending.js',
 
+  'js/60-audio/audio.js',
+  'js/60-audio/music.js',
+
   'js/50-ui/screens.js',
   'js/50-ui/loop.js',
   'js/50-ui/menu.js',
@@ -110,6 +115,7 @@ const SCRIPTS = [
   'js/50-ui/hover.js',
   'js/50-ui/craft-panel.js',
   'js/50-ui/attr-panel.js',
+  'js/50-ui/bag-panel.js',
   'js/50-ui/cg.js',
   'js/50-ui/game-start.js',
   'js/50-ui/input.js',

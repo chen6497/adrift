@@ -23,6 +23,10 @@ function hideTip() {
 /* 物件状态小字：熟了 / 没熟 / 还晒着 / 火灭没灭……（没有就返回空串） */
 function objSubLabel(o) {
   const p = G.player;
+  if (o.t === 'chest') {
+    const u = chestUsed(o.store || {});
+    return u ? `存放中：${u}/${CHEST_CAP} 格物品 · 共 ${Object.values(o.store || {}).reduce((s, n) => s + (n || 0), 0)} 件` : '空木箱 · 可存 30 格物品';
+  }
   if (o.t === 'campfire' || o.t === 'stove') {
     if (o.lit) return o.dying ? '火快灭了，得添柴' : '燃烧中';
     return (G.lighterFuel > 0 || has('torch')) ? '未点燃 · 可以生火' : '已熄灭 · 缺火源';

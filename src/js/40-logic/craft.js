@@ -10,6 +10,13 @@ function craft(r) {
   if (!canCraft(r)) { toast('材料不够。', 'warn'); return; }
   const need = recipeNeed(r);
   const p = G.player;
+  const isPlace = String(r.out).startsWith('__');
+  // 产物是物品时先检查背包格子（材料正好用完腾出的格子算在内）；可放置设施不占背包
+  if (!isPlace && !((G.inv[r.out] || 0) > 0)) {
+    let freed = 0;
+    for (const k in need) if (k !== r.out && (G.inv[k] || 0) > 0 && (G.inv[k] || 0) <= need[k]) freed++;
+    if (bagUsed() - freed >= BAG_CAP) { bagFullNotify(); return; }
+  }
   if (String(r.out).startsWith('__')) {
     // 在面前找一块能放的格子
     const px = Math.floor(p.x), py = Math.floor(p.y);
@@ -49,6 +56,7 @@ function craft(r) {
       }
       const id = G.objs.length; let o;
       if (r.out === '__campfire') o = { id, t: 'campfire', x: tx, y: ty, lit: false, fuel: 0, avail: true, regrow: 0 };
+      else if (r.out === '__chest') o = { id, t: 'chest', x: tx, y: ty, store: {}, avail: true, regrow: 0 };
       else if (r.out === '__shelter') o = makeShelterObj('shelter', id, tx, ty);
       else if (r.out === '__bamboohut') o = makeShelterObj('bamboohut', id, tx, ty);
       else if (r.out === '__bamhouse') o = makeShelterObj('bamhouse', id, tx, ty);
@@ -67,7 +75,9 @@ function craft(r) {
     }
     for (const k in need) take(k, need[k]);
     trainMany({ dex: 0.025, str: 0.008 });
+    if (typeof sfx === 'function') sfx('build');
     if (r.out === '__campfire') toast('营火搭好了，靠近按 F 把它点着。', 'good');
+    else if (r.out === '__chest') toast('木箱做好了，放在面前。靠近按 F 打开，可存 30 格物品。', 'good');
     else if (isCrop) {
       toast('种下去了。过几个小时回来看，成熟了按 F 收获。', 'good');
       G.flags.firstCrop = true;
@@ -86,6 +96,7 @@ function craft(r) {
   for (const k in need) take(k, need[k]);
   give(r.out, 1);
   trainMany({ dex: 0.03, str: 0.01 });
+  if (typeof sfx === 'function') sfx('craft');
   if (WEAPONS[r.out]) { G.weapon = r.out; ensureWeapon(); }
   toast(`做好了：${ITEMS[r.out].n}${WEAPONS[r.out] ? '（已自动装备，按 Q 可切换武器）' : ''}`, 'good');
 }

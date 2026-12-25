@@ -1,7 +1,7 @@
 /* ---------- 主场景渲染 ---------- */
 let camSX = 0, camSY = 0, camSG = null, grainPat = null;
 /* 各物件从脚底锚点向上的绘制高度（同时用于：遮挡主角时半透明、F 标记位置、鼠标悬停命中框） */
-const OBJ_HOFF = { pond: 36, fish: 36, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cavehome: 74, campfire: 64, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
+const OBJ_HOFF = { pond: 36, fish: 36, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cavehome: 74, campfire: 64, chest: 46, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
   pandanus: 84, seagrape: 26, saltgrass: 24, glasswort: 26, mangrove: 74, oyster: 26, barnacle: 26, turtlenest: 18, turtle: 40, birdcolony: 76,
   betel: 128, fanpalm: 86, banyan: 142, ironwood: 150, teak: 152, fir: 132, oak: 112, birch: 122, willow: 42, bilberry: 36, moss: 20, lichen: 20,
   snake: 34, boar: 54, lizard: 22, gecko: 30, butterfly: 42, beetle: 20, ant: 18, hermit: 20, starfish: 16, urchin: 16, seaweed: 14, sargassum: 18 };
@@ -329,6 +329,36 @@ function renderGame(G, time, dt) {
     else hole(pSx, pSy - 14, 74, 0.72);
     lx.globalCompositeOperation = 'source-over';
     ctx.drawImage(lightCv, 0, 0, W, H);
+  }
+
+  // 5a) 世界坐标浮动文字（v0.29：伤害数字 / 效果拔群 / 闪避 / 回复）——画在夜色层之后，夜里也亮
+  if (G.floats && G.floats.length) {
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    for (const f of G.floats) {
+      const u = clamp(f.t / f.dur, 0, 1);
+      const pop = u < 0.14 ? 1.55 - (u / 0.14) * 0.55 : 1;
+      const alpha = u > 0.68 ? Math.max(0, 1 - (u - 0.68) / 0.32) : 1;
+      const fx2 = (f.x - f.y) * hw + camX + f.dx * u;
+      const fy2 = (f.x + f.y) * hh + camY + hh - f.h - 14 - u * 38;
+      ctx.globalAlpha = alpha;
+      ctx.font = `900 ${Math.round(f.size * pop)}px "Noto Sans SC","Microsoft YaHei",sans-serif`;
+      ctx.shadowColor = f.crit ? f.color : 'rgba(0,0,0,.45)';
+      ctx.shadowBlur = f.crit ? 14 : 4;
+      ctx.lineWidth = Math.max(4, f.size * 0.24); ctx.strokeStyle = 'rgba(16,12,8,.9)';
+      ctx.strokeText(f.text, fx2, fy2);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = f.color; ctx.fillText(f.text, fx2, fy2);
+      if (f.sub) {
+        const sy2 = fy2 + f.size * 0.62 + 4;
+        ctx.font = `800 ${Math.round(13 * pop)}px "Noto Sans SC","Microsoft YaHei",sans-serif`;
+        ctx.lineWidth = 3.4; ctx.strokeStyle = 'rgba(16,12,8,.9)';
+        ctx.strokeText(f.sub, fx2, sy2);
+        ctx.fillStyle = f.crit ? '#ffd98a' : f.color;
+        ctx.fillText(f.sub, fx2, sy2);
+      }
+    }
+    ctx.restore();
   }
 
   // 5b) 鼠标悬停的物件：脚下一圈柔和的暖光呼吸圈（放在夜色层之后，夜里也看得清指的是哪一个）

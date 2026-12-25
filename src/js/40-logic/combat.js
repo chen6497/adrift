@@ -56,6 +56,7 @@ function trainAttr(k, amt) {
   const m1 = Math.floor(nv + 1e-9);
   if (m1 > m0) {
     G.attrMilestone[k] = m1;
+    if (typeof sfx === 'function') sfx('levelup');
     if (m1 >= def.cap) toast(`💪 ${def.n}磨炼到了上限 ${def.cap}！`, 'good');
     else toast(`💪 ${def.n}提升到 ${m1}（上限 ${def.cap}）：${def.per}`, 'good');
   }
@@ -163,22 +164,30 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
   const hit = calcPlayerDamage(wpn, true, rolls && rolls.hit);
   o.hp = Math.max(0, o.hp - hit.dmg);
   trainMany(def.onHit);
-  const left = Math.max(0, Math.ceil(o.hp));
-  const critTxt = hit.crit ? '💥 效果拔群！' : '';
-  toast(`${critTxt}你用${wpn.n}击中${def.n}，造成 ${hit.dmg} 点伤害（剩余生命 ${left}/${o.maxHp}）。`, hit.crit ? 'good' : '');
+  // v0.29：伤害改成世界坐标浮动数字（暴击更大、带「效果拔群！」副标），不再刷左上角文字字幕
+  const fp = { x: o.x + 0.5, y: o.y + 0.5, h: (OBJ_HOFF[o.t] || 42) + 18 };
+  addFloat(fp.x, fp.y, '-' + hit.dmg, {
+    h: fp.h, color: hit.crit ? '#ffb347' : '#fff3c4', size: hit.crit ? 34 : 25,
+    crit: hit.crit, sub: hit.crit ? '效果拔群！' : '',
+  });
+  if (typeof sfx === 'function') sfx(hit.crit ? 'crit' : 'hit');
   if (o.hp <= 0) { animalVictory(o, def, wpn); return; }
 
   const c = calcAnimalAttack(def.dmg, def.critMul, rolls && rolls.counter);
   if (c.dodged) {
     trainMany(def.onDodge);
-    toast(`你侧身一闪，躲开了${def.n}的反扑！`, 'good');
+    addFloat(p.x, p.y, '闪避', { h: 112, color: '#8fe3ff', size: 23 });
+    if (typeof sfx === 'function') sfx('dodge');
     return;
   }
   p.hp = clamp(p.hp - c.dmg, 0, 100);
   p.hurtBy = 'beast';
   trainMany(def.onHurt);
-  const cTxt = c.crit ? '💥 效果拔群！' : '';
-  toast(`${cTxt}${def.n}的反扑击中了你（生命 -${c.dmg}，还剩 ${Math.ceil(p.hp)}）。`, 'warn');
+  addFloat(p.x, p.y, '-' + c.dmg, {
+    h: 112, color: c.crit ? '#ff4d4d' : '#ff8a7a', size: c.crit ? 32 : 24,
+    crit: c.crit, sub: c.crit ? '效果拔群！' : '',
+  });
+  if (typeof sfx === 'function') sfx(c.crit ? 'critHurt' : 'hurt');
   if (def.poison && p.hp > 0) {
     const poisoned = (rolls && rolls.counter && typeof rolls.counter.poison === 'boolean') ? rolls.counter.poison : rnd() < 0.45;
     if (poisoned) { p.poison = true; toast('伤口一阵发麻——蛇毒在身体里蔓延，嚼清热草能解！', 'warn'); }
@@ -187,14 +196,19 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
 }
 function animalVictory(o, def, wpn) {
   trainMany(def.onWin);
-  if (o.t === 'boar') {
-    const n = 2 + (rnd() < 0.35 ? 1 : 0);
-    give('boar_raw', n);
-    toast(`你用${wpn.n}击倒了野猪！得到 ${n} 份野猪肉，力量和体魄都长进了一截。`, 'good');
+  const isBoar = o.t === 'boar';
+  const lootId = isBoar ? 'boar_raw' : 'snake_raw';
+  const n = isBoar ? (2 + (rnd() < 0.35 ? 1 : 0)) : (rnd() < (has('spear') ? 0.9 : 0.85) ? 2 : 1);
+  // 背包满 20 格且没有该战利品格：击杀仍然成功，但肉拿不走
+  const room = bagHasRoomFor(lootId);
+  if (room) give(lootId, n);
+  if (typeof sfx === 'function') sfx('victory');
+  const fp = { x: o.x + 0.5, y: o.y + 0.5, h: (OBJ_HOFF[o.t] || 42) + 52 };
+  addFloat(fp.x, fp.y, '击倒！', { h: fp.h, color: '#ffe066', size: 26, dur: 1.25 });
+  if (room) {
+    toast(isBoar ? `你用${wpn.n}击倒了野猪！得到 ${n} 份野猪肉，力量和体魄都长进了一截。` : `你打死了花斑蛇，剥下 ${n} 份蛇肉；身手又灵活了一点。`, 'good');
   } else {
-    const got = rnd() < (has('spear') ? 0.9 : 0.85) ? 2 : 1;
-    give('snake_raw', got);
-    toast(`你打死了花斑蛇，剥下 ${got} 份蛇肉；身手又灵活了一点。`, 'good');
+    toast(isBoar ? `你用${wpn.n}击倒了野猪！但背包满了（${BAG_CAP}/${BAG_CAP} 格），${n} 份野猪肉只好留在原地。` : `你打死了花斑蛇！但背包满了（${BAG_CAP}/${BAG_CAP} 格），${n} 份蛇肉带不走。`, 'warn');
   }
   const x = o.x, y = o.y, t = o.t;
   scheduleRespawn(o);
@@ -241,6 +255,8 @@ function tryStrike(kind, rolls) {
   if (o) {
     const wpn = kind === 'kick' ? KICK_WEAPON : currentWeapon();
     playerAttackAnimal(o, rolls, wpn);
+  } else if (typeof sfx === 'function') {
+    sfx('swing');        // 空击：只出拳风
   }
   G.dirtyHud = true;
   return true;

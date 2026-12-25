@@ -3,6 +3,10 @@ function useItem(id) {
   if (!G || G.over || !G.inv[id]) return;
   const it = ITEMS[id], p = G.player;
   if (it.k === 'food') {
+    // 竹杯清水喝完要把空竹杯还回来：背包已满且不止一杯时先腾一格，避免空杯丢失
+    if (id === 'cup_w' && (G.inv.cup_w || 0) > 1 && !G.inv.cup && bagUsed() >= BAG_CAP) {
+      toast('背包满了：先腾出一格，喝完这杯才有地方放空竹杯。', 'warn'); if (typeof sfx === 'function') sfx('deny'); return;
+    }
     p.eat = 0.95;
     take(id, 1);
     if (id === 'cup_w') give('cup', 1);        // 喝完，空竹杯回到手里
@@ -10,6 +14,8 @@ function useItem(id) {
     if (it.thi) p.thirst = clamp(p.thirst + it.thi, 0, 100);
     if (it.san) p.san = clamp(p.san + it.san, 0, 100);
     if (it.heal) p.hp = clamp(p.hp + it.heal, 0, 100);
+    if (typeof sfx === 'function') sfx((id === 'cup_w' || id === 'water_bottle') ? 'drink' : 'eat');
+    if (it.heal) { const pp = G.player; addFloat(pp.x, pp.y, '+' + it.heal, { color: '#8ee08a', size: 20, h: 108 }); }
     toast(id === 'cup_w' ? '你端起竹杯，把清水喝了个干净。' : `你吃了${it.n}。`, id === 'cup_w' ? 'good' : undefined);
     if (it.rawSick) maybeSick(it.rawSick);
     return;

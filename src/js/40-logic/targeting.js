@@ -35,7 +35,7 @@ function findTarget() {
     if (o.t === 'fish') d -= 0.55;
     if (o.t === 'pond') d -= 0.25;
     if (o.t === 'wreck') d -= 0.25;
-    if (o.t === 'campfire' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'stove' || o.t === 'ruin') d -= 0.3;
+    if (o.t === 'campfire' || o.t === 'chest' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'stove' || o.t === 'ruin') d -= 0.3;
     if (d < bestScore) { bestScore = d; best = o; }
   }
   return best;
@@ -43,6 +43,7 @@ function findTarget() {
 
 function actionInfo(o) {
   const def = OBJ_DEF[o.t]; let dur = def.dur, label = def.verb;
+  if (o.t === 'chest') return { label: '打开木箱', dur: 0.3 };
   if (o.t === 'campfire') {
     if (!o.lit) { label = '生火'; dur = 0.8; }
     else if (findCookable()) { label = '烤制食物'; dur = 0.9; }
@@ -93,9 +94,11 @@ function actionInfo(o) {
 }
 
 function tryInteract() {
-  if (!G || G.over) return;
+  if (!G || G.over || G.paused) return;
   if (G.player.action) return;
   const o = G.target; if (!o) return;
+  // 木箱：直接打开存取面板（暂停游戏，不播采集动作）
+  if (o.t === 'chest') { if (typeof openChest === 'function') openChest(o); return; }
   // 前置检查
   if (o.t === 'tree' && !has('axe')) { toast('需要石斧才能砍伐乔木。', 'warn'); return; }
   if (o.t === 'bamboo' && !has('axe')) { toast('竹子太韧了，需要石斧才能砍断。', 'warn'); return; }

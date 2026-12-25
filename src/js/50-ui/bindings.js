@@ -29,8 +29,22 @@ $('cgSkip').onclick = () => { if (curScreen === 'cg') startGame(cg.pending); };
 $('btnCloseCraft').onclick = () => toggleCraft();
 $('hbCraft').onclick = () => toggleCraft();
 $('hbAttr').onclick = () => toggleAttr();
-$('hbTrain').onclick = () => doExercise();
 $('btnCloseAttr').onclick = () => toggleAttr();
+$('hbBag').onclick = () => toggleBag();
+$('bagMeter').onclick = () => toggleBag();
+$('btnCloseBag').onclick = () => toggleBag();
+$('btnCloseChest').onclick = () => closeChest();
+// v0.29 音频开关（主界面右下 / 游戏内右下 HUD 按钮同效）
+$('btnMusic').onclick = () => toggleMusic();
+$('btnSfx').onclick = () => toggleSfx();
+$('hbMusic').onclick = () => toggleMusic();
+$('hbSfx').onclick = () => toggleSfx();
+// 按钮点击的轻提示音（捕获阶段：即使按钮本身会切面板也先响一下）
+document.addEventListener('pointerdown', e => {
+  const b = e.target && e.target.closest ? e.target.closest('button') : null;
+  if (b && !b.disabled && b.id !== 'hbSfx' && b.id !== 'btnSfx') { if (typeof sfx === 'function') sfx('click'); }
+}, true);
+$('hbTrain').onclick = () => doExercise();
 $('hbBars').onclick = () => toggleStatusBars();
 $('hbRun').onclick = () => toggleRunMode();
 $('hbMap').onclick = () => { if (G) G.showMap = !G.showMap; };

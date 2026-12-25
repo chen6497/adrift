@@ -455,3 +455,64 @@ OBJ_PAINTERS['cave'] = OBJ_PAINTERS['cavehome'] = function (o, sx, sy, time, see
   ell(sx - 20, sy - 43, 4.6, 2.2, 'rgba(120,158,86,.55)');
   for (let i = 0; i < 3; i++) line(sx - 34 + i * 34, sy, sx - 36 + i * 34, sy - 7, '#5f9440', 2.2);
 };
+
+/* 木箱（v0.29）：木材×5 制作，F 打开存取物品（30 格）；o._open 时画掀盖 + 箱内微光 */
+OBJ_PAINTERS['chest'] = function (o, sx, sy, time, seed) {
+  blobShadow(sx, sy + 3, 28, 10);
+  const open = !!o._open;
+  const rr = (x, y, w, h, r) => {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  };
+  const bx = sx - 23, bw = 46, top = sy - 25, bot = sy + 1;
+  // 箱体正面（上窄下宽的透视木板箱）
+  ctx.beginPath(); ctx.moveTo(bx + 2, top); ctx.lineTo(bx + bw - 2, top); ctx.lineTo(bx + bw, bot - 2); ctx.lineTo(bx, bot - 2); ctx.closePath();
+  const wood = ctx.createLinearGradient(bx, top, bx + bw, bot);
+  wood.addColorStop(0, '#c08b52'); wood.addColorStop(0.5, '#a9743f'); wood.addColorStop(1, '#83562e');
+  ctx.fillStyle = wood; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.stroke();
+  // 木板竖缝
+  for (let i = 1; i < 5; i++) line(bx + bw * i / 5, top + 2, bx + bw * i / 5, bot - 3, 'rgba(70,42,18,.5)', 1.4);
+  // 受光面与木纹
+  ctx.save(); ctx.globalAlpha = 0.26; ctx.fillStyle = '#ffe0a8';
+  ctx.beginPath(); ctx.moveTo(bx + 3, top + 2); ctx.lineTo(bx + 16, top + 2); ctx.lineTo(bx + 12, bot - 4); ctx.lineTo(bx + 1, bot - 4); ctx.closePath(); ctx.fill(); ctx.restore();
+  line(bx + 20, top + 13, bx + 25, top + 14, 'rgba(80,48,22,.4)', 1.2); line(bx + 16, top + 19, bx + 21, top + 20, 'rgba(80,48,22,.32)', 1.1);
+  // 铁箍 + 铆钉
+  for (const dx of [8, 38]) {
+    line(sx - 23 + dx, top + 1.5, sx - 23 + dx, bot - 2.5, '#4d535c', 4.2);
+    line(sx - 24 + dx, top + 2, sx - 24 + dx, bot - 4, 'rgba(190,200,212,.35)', 1.2);
+  }
+  for (const [dx, dy] of [[8, 6], [8, 18], [38, 6], [38, 18]]) circ(sx - 23 + dx, top + dy, 1.5, '#cfd6e0');
+  // 锁扣
+  rr(sx - 5.5, top + 7, 11, 12, 2.4); ctx.fillStyle = '#d9b55c'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 1.6; ctx.stroke();
+  circ(sx, top + 12.4, 1.8, '#3a2a16'); line(sx, top + 13, sx, top + 16, '#3a2a16', 1.6);
+  if (open) {
+    // 内部暗腔 + 物品微光
+    ctx.beginPath(); ctx.moveTo(bx + 3, top); ctx.lineTo(bx + bw - 3, top); ctx.lineTo(bx + bw - 8, top - 10); ctx.lineTo(bx + 8, top - 10); ctx.closePath();
+    ctx.fillStyle = '#2b1f14'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.2; ctx.stroke();
+    const glow = 0.5 + 0.22 * Math.sin(time * 4 + seed);
+    ell(sx, top - 4, 14, 3.4, `rgba(255,214,120,${glow})`);
+    for (let i = 0; i < 4; i++) {
+      const ph = (time * 0.6 + i * 0.27 + seed * 0.05) % 1;
+      circ(sx - 12 + hash2(i, seed, 9) * 24, top - 4.6 - ph * 9, 1.3, `rgba(255,236,170,${0.7 * (1 - ph)})`);
+    }
+    // 掀起的箱盖（靠后立起）
+    ctx.save(); ctx.translate(sx, top - 10); ctx.rotate(-0.1);
+    rr(-24, -11, 48, 11, 3);
+    const lidG = ctx.createLinearGradient(0, -11, 0, 0); lidG.addColorStop(0, '#c99a5e'); lidG.addColorStop(1, '#96683a');
+    ctx.fillStyle = lidG; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.2; ctx.stroke();
+    for (const dx of [-16, 16]) line(dx, -10, dx, 0, '#4d535c', 3.4);
+    ctx.restore();
+  } else {
+    // 拱形箱盖
+    ctx.beginPath(); ctx.moveTo(bx - 1, top + 1); ctx.quadraticCurveTo(bx - 1, top - 12, sx - 15, top - 14);
+    ctx.lineTo(sx + 15, top - 14); ctx.quadraticCurveTo(bx + bw + 1, top - 12, bx + bw + 1, top + 1); ctx.closePath();
+    const lidG = ctx.createLinearGradient(0, top - 14, 0, top + 1); lidG.addColorStop(0, '#d3a568'); lidG.addColorStop(0.5, '#b6824a'); lidG.addColorStop(1, '#94653a');
+    ctx.fillStyle = lidG; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.stroke();
+    for (let i = 1; i < 4; i++) line(bx + 4 + (bw - 8) * i / 4, top - 12 + Math.abs(i - 2) * 1.2, bx + 4 + (bw - 8) * i / 4, top - 1, 'rgba(70,42,18,.45)', 1.3);
+    line(bx + 5, top - 10, sx + 12, top - 10, 'rgba(255,228,178,.5)', 1.6);
+    for (const dx of [8, 38]) { line(sx - 23 + dx, top - 12.4, sx - 23 + dx, top - 0.4, '#4d535c', 3.8); circ(sx - 23 + dx, top - 6.4, 1.4, '#cfd6e0'); }
+  }
+  // 腿脚
+  for (const dx of [-20, 20]) { line(sx + dx, bot - 3, sx + dx, bot + 2, OUT, 5.2); line(sx + dx, bot - 3, sx + dx, bot + 2, '#6e4826', 2.8); }
+};

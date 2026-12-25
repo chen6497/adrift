@@ -13,5 +13,15 @@ function showScreen(s) {
   SCREEN_IDS.forEach(id => $(id).classList.toggle('hidden', map[s] !== id));
   $('hud').classList.toggle('hidden', s !== 'game');
   $('cg').classList.toggle('hidden', s !== 'cg');
-  if (s !== 'game') { $('craftPanel').classList.add('hidden'); }
+  if (s !== 'game') {
+    if (typeof closeAllSidePanels === 'function') closeAllSidePanels();
+    else $('craftPanel').classList.add('hidden');
+    if (typeof G !== 'undefined' && G && !G.over) G.paused = false;
+  }
+  // v0.29：按画面切 BGM（游戏内由 audioFrameUpdate 按昼夜 / 战斗实时切换）
+  if (typeof musicSet === 'function') {
+    if (s === 'cg') musicSet('cg');
+    else if (s === 'end') musicSet('end');
+    else if (s !== 'game') musicSet('menu');
+  }
 }

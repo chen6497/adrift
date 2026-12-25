@@ -5,12 +5,12 @@ function saveGame() {
   try {
     const s = {};
     for (const k in G) {
-      if (k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx' || k === 'groves') continue;
+      if (k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx' || k === 'groves' || k === 'floats') continue;
       s[k] = G[k];
     }
     s.map = Array.from(G.map); s.seen = Array.from(G.seen); s.tidal = Array.from(G.tidal);
-    // 物件字段整体保存（耐久 dur / maxDur / 废墟战利品 loot 等新字段不能再被白名单丢掉）
-    s.objs = G.objs.map(o => { const c = {}; for (const k in o) { if (k === 'id') continue; c[k] = o[k]; } return c; });
+    // 物件字段整体保存（耐久 dur / maxDur / 废墟战利品 loot / 木箱 store 等新字段不能再被白名单丢掉）
+    s.objs = G.objs.map(o => { const c = {}; for (const k in o) { if (k === 'id' || k === '_open') continue; c[k] = o[k]; } return c; });
     localStorage.setItem(SAVE_KEY, JSON.stringify(s));
   } catch (e) { }
 }
@@ -28,6 +28,9 @@ function loadGame() {
     for (let i = 0; i < s.objs.length; i++) {
       s.objs[i].id = i; s.grid[s.objs[i].y * s.size + s.objs[i].x] = i;
       if (SHELTERS[s.objs[i].t]) ensureShelterFields(s.objs[i]);
+      // v0.29：木箱储物 & 开盖动画字段兼容
+      if (s.objs[i].t === 'chest') { if (!s.objs[i].store || typeof s.objs[i].store !== 'object') s.objs[i].store = {}; }
+      delete s.objs[i]._open;
     }
     if (s.weather && typeof s.weather === 'object') s.weather = s.weather; else s.weather = { type: 'clear', day: 1 };
     if (s.wind === undefined || s.wind === null) s.wind = 1;
@@ -44,6 +47,8 @@ function loadGame() {
     if (s.beast.misses === undefined) s.beast.misses = 0;
     if (s.beast.last === undefined) s.beast.last = null;
     s.beastFx = null;
+    s.floats = [];       // v0.29：浮动伤害数字不存档
+    /* v0.29 背包上限 20 格：旧存档如果已经带了超过 20 种物品，不强行删物品，只是补新种类前必须先腾格子 */
     /* v0.21 属性与武器兼容旧存档：旧档没有这些字段就从初始值补起 */
     s.attrs = normalizeAttrs(s.attrs);
     if (!s.attrMilestone || typeof s.attrMilestone !== 'object') s.attrMilestone = {};

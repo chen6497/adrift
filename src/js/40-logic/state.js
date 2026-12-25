@@ -14,9 +14,58 @@ function gameMinPerSec(g) { return 1440 / daySecOf(g); }
 const wxName = { clear: '晴朗', cloud: '多云', rain: '下雨', storm: '暴风雨' };
 
 function has(id, n) { return (G.inv[id] || 0) >= (n || 1); }
-function give(id, n) { if (!ITEMS[id]) return; G.inv[id] = (G.inv[id] || 0) + (n || 1); }
 function take(id, n) { const c = n || 1; G.inv[id] = (G.inv[id] || 0) - c; if (G.inv[id] <= 0) delete G.inv[id]; }
 function invCount(id) { return G.inv[id] || 0; }
+
+/* ---------- 背包容量（v0.29）：最多 20 格，每种物品占 1 格、同种叠加 ---------- */
+const BAG_CAP = 20;
+const CHEST_CAP = 30;
+function bagUsed() { let n = 0; for (const k in G.inv) if (G.inv[k] > 0) n++; return n; }
+function bagHasRoomFor(id) { return !!(G && ITEMS[id]) && ((G.inv[id] || 0) > 0 || bagUsed() < BAG_CAP); }
+/* 一批物品（可能同时掉落多种）能否全部放进背包：已持有的种类不占新格 */
+function bagCanFit(ids) {
+  if (!G) return false;
+  const seen = {}; let need = 0;
+  for (const id of (ids || [])) {
+    if (!id || !ITEMS[id] || seen[id]) continue; seen[id] = 1;
+    if (!((G.inv[id] || 0) > 0)) need++;
+  }
+  return bagUsed() + need <= BAG_CAP;
+}
+let bagWarnAt = 0;
+function bagFullNotify() {
+  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  if (now - bagWarnAt < 1800) return;
+  bagWarnAt = now;
+  if (typeof sfx === 'function') sfx('deny');
+  toast(`背包满了（${bagUsed()}/${BAG_CAP} 格）——用 5 份木材做个木箱存东西，或者吃掉 / 用掉一些。`, 'warn');
+}
+/* 给物品：背包没有这一格且已满 20 格时不入包，返回实际放入数量（0 = 没放进去） */
+function give(id, n) {
+  if (!ITEMS[id]) return 0;
+  n = n || 1;
+  if (!((G.inv[id] || 0) > 0) && bagUsed() >= BAG_CAP) { bagFullNotify(); return 0; }
+  G.inv[id] = (G.inv[id] || 0) + n;
+  return n;
+}
+
+/* ---------- 世界坐标浮动文字（v0.29：伤害数字 / 暴击 / 闪避 / 回复） ---------- */
+function addFloat(x, y, text, opt) {
+  if (!G) return;
+  opt = opt || {};
+  if (!G.floats) G.floats = [];
+  G.floats.push({
+    x: x, y: y, text: String(text), sub: opt.sub || '', color: opt.color || '#fff6d8',
+    size: opt.size || 22, h: opt.h || 70, t: 0, dur: opt.dur || 1.05,
+    dx: (Math.random() - 0.5) * 26, crit: !!opt.crit,
+  });
+  if (G.floats.length > 28) G.floats.shift();
+}
+function updateFloats(dt) {
+  if (!G || !G.floats || !G.floats.length) return;
+  for (const f of G.floats) f.t += dt;
+  G.floats = G.floats.filter(f => f.t < f.dur);
+}
 
 function toast(msg, cls) {
   const box = $('toasts');

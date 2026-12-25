@@ -16,13 +16,16 @@ window.addEventListener('keydown', e => {
   else if (k === 'x') tryDemolish();
   else if (k === 'c') toggleCraft();
   else if (k === 'v') toggleAttr();
+  else if (k === 'b') toggleBag();
   else if (k === 't') doExercise();
   else if (k === 'q') cycleWeapon();
   else if (k === 'm') G.showMap = !G.showMap;
   else if (k === 'r') doTally();
   else if (k === 'escape') {
-    if (!$('craftPanel').classList.contains('hidden')) toggleCraft();
-    else if ($('attrPanel') && !$('attrPanel').classList.contains('hidden')) toggleAttr();
+    if (typeof panelOpen === 'function' && panelOpen('chestPanel')) closeChest();
+    else if (typeof panelOpen === 'function' && panelOpen('bagPanel')) toggleBag();
+    else if (typeof panelOpen === 'function' && panelOpen('craftPanel')) toggleCraft();
+    else if (typeof panelOpen === 'function' && panelOpen('attrPanel')) toggleAttr();
     else G.showMap = false;
   }
   else if (k === ' ') { G.speed = G.speed === 0 ? 1 : 0; syncSpeedBtns(); }

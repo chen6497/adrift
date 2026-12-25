@@ -75,6 +75,8 @@ function beastBitePlayer(key, opts) {
   const c = calcAnimalAttack(beast.dmg, 1.6, opts && opts.attackRoll);
   if (c.dodged) {
     trainAttr('agi', 0.05);
+    addFloat(p.x, p.y, '闪避', { h: 114, color: '#8fe3ff', size: 24 });
+    if (typeof sfx === 'function') sfx('dodge');
     toast(`${lead}你猛地侧身一闪，${beast.n}扑了个空！`, 'good');
     return { dead: false, dmg: 0, dodged: true };
   }
@@ -87,8 +89,14 @@ function beastBitePlayer(key, opts) {
   p.hurtBy = 'beast';
   trainAttr('vit', 0.05);
   showBeastFx(key);
+  addFloat(p.x, p.y, '-' + Math.round(dmg), {
+    h: 114, color: c.crit ? '#ff4d4d' : '#ff8a7a', size: c.crit ? 34 : 25,
+    crit: c.crit, sub: c.crit ? '效果拔群！' : '',
+  });
+  if (typeof sfx === 'function') sfx(c.crit ? 'critHurt' : 'hurt');
   const critTxt = c.crit ? '💥 效果拔群！' : '';
-  toast(`${lead}${critTxt}${how}（生命 -${Math.round(dmg)}，精神 -${beast.san || 6}）`, 'warn');
+  // 伤害数字由浮动文字承担，字幕只说清楚发生了什么
+  toast(`${lead}${critTxt}${how}！（精神 -${beast.san || 6}）`, 'warn');
   if (p.hp <= 0) { ending('beast'); return { dead: true, dmg }; }
   return { dead: false, dmg };
 }

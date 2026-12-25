@@ -1,6 +1,97 @@
+/* ---------- 采集动作 → 音效（v0.29） ---------- */
+const ACTION_SFX = {
+  palm: 'rustle', tree: 'chop', bamboo: 'chop', banyan: 'chop', ironwood: 'chop', teak: 'chop',
+  fir: 'chop', birch: 'chop', willow: 'chop', oak: 'chop', betel: 'chop', fanpalm: 'chop',
+  pandanus: 'chop', papaya: 'chop', banana: 'chop', mangrove: 'chop',
+  rock: 'pick', cave: 'pick',
+  bush: 'rustle', grass: 'rustle', vine: 'rustle', fern: 'rustle', saltgrass: 'rustle',
+  seagrape: 'rustle', herb: 'rustle', flower: 'rustle', seaweed: 'rustle', sargassum: 'rustle',
+  mush: 'pickup', potato: 'pickup', chili: 'pickup', garlic: 'pickup', bilberry: 'pickup',
+  glasswort: 'pickup', moss: 'pickup', lichen: 'pickup', hive: 'rustle', mudpit: 'pickup',
+  flint: 'pickup', drift: 'pickup', shell: 'pickup', crab: 'pickup', shrimp: 'pickup', clam: 'pickup',
+  sdead: 'pickup', oyster: 'pickup', barnacle: 'pickup', turtlenest: 'pickup', birdcolony: 'pickup',
+  lizard: 'pickup', beetle: 'pickup', ant: 'pickup', hermit: 'pickup', starfish: 'pickup', urchin: 'pickup',
+  trap: 'pickup', snare: 'pickup', rack: 'pickup', saltpan: 'pickup',
+  fish: 'splash', pond: 'drink', spout: 'drink', wreck: 'rustle', exercise: 'swing',
+};
+
+/* ---------- 动作可能产出的物品（用于背包 20 格容量闸门） ---------- */
+const ACTION_LOOT = {
+  palm: ['coconut', 'leaf'], tree: ['wood', 'twig'], bush: ['berry'], grass: ['grass'],
+  rock: ['stone', 'flint'], flint: ['flint'], drift: ['wood'], shell: ['shell'], crab: ['crab'],
+  shrimp: ['shrimp'], clam: ['shell'], sdead: ['fish_raw'], vine: ['vine'], mush: ['mushroom'],
+  fern: ['grass', 'leaf'], cave: ['stone'], bamboo: ['bamboo', 'grass'], potato: ['potato'],
+  chili: ['chili'], garlic: ['garlic'], banana: ['banana'], papaya: ['papaya'], herb: ['herb'],
+  hive: ['honey'], mudpit: ['mud'], saltpan: ['salt'], snare: ['rabbit'],
+  pandanus: ['pandan', 'leaf'], seagrape: ['vine', 'leaf'], saltgrass: ['grass'], glasswort: ['glasswort'],
+  mangrove: ['shell'], oyster: ['shell'], barnacle: ['barnacle'], turtlenest: ['turtle_egg'],
+  birdcolony: ['guano', 'feather'], betel: ['betel'], fanpalm: ['leaf'], banyan: ['wood', 'vine'],
+  ironwood: ['hardwood', 'wood'], teak: ['hardwood', 'wood'], fir: ['wood', 'pine'], oak: ['acorn'],
+  birch: ['birchbark', 'twig'], willow: ['twig'], bilberry: ['bilberry'], moss: ['moss'], lichen: ['moss'],
+  lizard: ['bait'], beetle: ['bait'], ant: ['bait'], hermit: ['shell'], starfish: ['bait'],
+  urchin: ['urchin'], seaweed: ['seaweed'], sargassum: ['seaweed'],
+  wreck: ['rope', 'cloth', 'iron', 'biscuit', 'lighter'],
+};
+
+/* 背包容量闸门：这次动作要给的物品放不下 20 格背包时返回 false（先不动物件，免得白采）
+ * 会先消耗随身材料再产出的动作（接水 / 钓鱼 / 收菜 / 烤东西）把“消耗完会腾出的格子”算进去 */
+function actionBagGate(o) {
+  if (!G || !G.inv || !o) return true;
+  const t = o.t, used = bagUsed();
+  const owned = id => (G.inv[id] || 0) > 0;
+  // 这些状态下动作不会产出任何新物品，直接放行
+  if ('avail' in o && !o.avail && t !== 'rack') return true;
+  if (t === 'saltpan' && !o.ready) return true;
+  if (t === 'cave' && !has('pick')) return true;
+  if (t === 'trap' && !o.catch) return true;
+  if (t === 'snare' && !o.catch) return true;
+  if (t === 'rack' && (!o.slot || G.gm < o.readyAt)) return true;
+  if (t === 'wreck' && o.looted) return true;
+  if (String(t).startsWith('crop_') && G.gm < (o.growAt || 0)) return true;
+  if (t === 'pond' || t === 'spout') {
+    if (!has('cup')) return true;                       // 没竹杯：只喝水不给东西
+    if (owned('cup_w')) return true;
+    return used - ((G.inv.cup || 0) <= 1 ? 1 : 0) < BAG_CAP;
+  }
+  if (t === 'fish') {
+    if (owned('fish_raw')) return true;
+    return used - (has('bait') && (G.inv.bait || 0) <= 1 ? 1 : 0) < BAG_CAP;
+  }
+  if (t === 'campfire' || t === 'stove') {
+    if (!o.lit || typeof findCookable !== 'function') return true;
+    const raw = findCookable(); if (!raw) return true;
+    const out = ITEMS[raw] && ITEMS[raw].cook;
+    if (!out || owned(out)) return true;
+    let fr = ((G.inv[raw] || 0) <= 1) ? 1 : 0;
+    if (raw !== 'chili' && raw !== 'garlic') {
+      if (has('chili') && (G.inv.chili || 0) <= 1) fr++;
+      else if (has('garlic') && (G.inv.garlic || 0) <= 1) fr++;
+      else if (has('salt') && (G.inv.salt || 0) <= 1) fr++;
+    }
+    return used - fr < BAG_CAP;
+  }
+  let ids = null, freed = 0;
+  if (t === 'rack') { ids = ['fish_dry']; }
+  else if (t === 'trap') { ids = [o.catch]; }
+  else if (t === 'crop_potato') { ids = ['potato']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
+  else if (t === 'crop_chili') { ids = ['chili']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
+  else if (t === 'crop_garlic') { ids = ['garlic']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
+  else if (t === 'ruin') { ids = Object.keys(o.loot || {}); }
+  else if (t === 'birdcolony') { ids = ['guano', 'feather']; }
+  else ids = ACTION_LOOT[t] || null;
+  if (!ids || !ids.length) return true;
+  const need = [];
+  for (const id of ids) if (id && ITEMS[id] && !owned(id) && need.indexOf(id) < 0) need.push(id);
+  return used - freed + need.length <= BAG_CAP;
+}
+
 function finishAction(a) {
   const o = a.o, p = G.player;
   const S = G.seedInt;
+  // 背包 20 格容量检查
+  if (!actionBagGate(o)) { bagFullNotify(); G.player.action = null; return; }
+  const sf = ACTION_SFX[o.t];
+  if (sf && typeof sfx === 'function') sfx(sf);
   switch (o.t) {
     case 'exercise': {
       p.hunger = clamp(p.hunger - 1.8, 0, 100);
@@ -93,7 +184,7 @@ function finishAction(a) {
     case 'campfire': {
       if (!o.lit) tryLightFire(o);
       else if (findCookable()) cookOne();
-      else if (has('wood')) { take('wood', 1); o.fuel = Math.min(100, o.fuel + 55); toast('添了一把柴，火更旺了。', 'good'); }
+      else if (has('wood')) { take('wood', 1); o.fuel = Math.min(100, o.fuel + 55); toast('添了一把柴，火更旺了。', 'good'); if (typeof sfx === 'function') sfx('chop'); }
       else toast('需要木材来添柴。', 'warn');
       break;
     }
@@ -242,7 +333,7 @@ function finishAction(a) {
         if (findCookable()) cookOne();
         else toast('泥灶火旺，一次就烤好了。');
       }
-      else if (has('wood')) { take('wood', 1); o.fuel = Math.min(100, o.fuel + 60); toast('往泥灶里添了把柴。', 'good'); }
+      else if (has('wood')) { take('wood', 1); o.fuel = Math.min(100, o.fuel + 60); toast('往泥灶里添了把柴。', 'good'); if (typeof sfx === 'function') sfx('chop'); }
       else toast('需要木材来添柴。', 'warn');
       break;
     }

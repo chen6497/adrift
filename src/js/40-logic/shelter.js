@@ -113,21 +113,31 @@ function destroyShelter(o, cause, byName) {
 }
 /* X 键：拆除面前的玩家自建庇护所（洞穴庇护所不可拆） */
 function tryDemolish() {
-  if (!G || G.over || G.player.action) return;
+  if (!G || G.over || G.paused || G.player.action) return;
   const o = G.target;
+  if (o && o.t === 'chest') {
+    if (chestUsed(o.store || {}) > 0) { toast('木箱里还有东西，先把它们取出来再拆。', 'warn'); return; }
+    removeObj(o); give('wood', 3);
+    if (typeof sfx === 'function') sfx('build');
+    toast('拆掉了木箱，回收 3 份木材。', 'good');
+    return;
+  }
   if (!o || !SHELTERS[o.t] || o.t === 'cavehome') { toast('面前没有可以拆除的庇护所。', 'warn'); return; }
-  destroyShelter(o, 'demolish');
+  if (destroyShelter(o, 'demolish') && typeof sfx === 'function') sfx('build');
 }
-/* 回收废墟 */
+/* 回收废墟：背包放不下全部材料时先不拆废墟，避免材料凭空消失 */
 function salvageRuin(o) {
   const loot = o.loot || {};
+  const ids = [];
+  for (const k in loot) if ((loot[k] | 0) > 0 && ITEMS[k]) ids.push(k);
+  if (ids.length && !bagCanFit(ids)) { bagFullNotify(); return; }
   const arr = [];
   for (const k in loot) {
     const n = loot[k] | 0;
     if (n > 0 && ITEMS[k]) { give(k, n); arr.push(`${ITEMS[k].n}×${n}`); }
   }
   removeObj(o);
-  if (arr.length) toast(`从废墟里回收了：${arr.join('、')}。`, 'good');
+  if (arr.length) { if (typeof sfx === 'function') sfx('pickup'); toast(`从废墟里回收了：${arr.join('、')}。`, 'good'); }
   else toast('废墟里已经没什么能用的了。');
 }
 

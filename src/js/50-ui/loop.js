@@ -15,5 +15,6 @@ function frame(now) {
     renderMenuScene(mtime);
     if (curScreen === 'start') renderCharPreview(mtime);
   }
+  if (typeof audioFrameUpdate === 'function') audioFrameUpdate(dt);   // v0.29：切歌 / 环境音 / 环境噪声
   requestAnimationFrame(frame);
 }

@@ -1,7 +1,10 @@
 /* ---------- 主更新 ---------- */
 let targetTimer = 0;
+let stepAcc = 0, stepAlt = 0;
 function updateGame(dt) {
-  if (!G || G.over || G.paused) return;
+  if (!G || G.over) return;
+  updateFloats(dt);           // v0.29：伤害数字等浮动文字按真实时间淡出（暂停时冻结）
+  if (G.paused) return;
   const sp = G.speed; if (!sp) return;
   const gdt = dt * sp;            // 受倍速影响的“实时秒”
   const dg = gdt * gameMinPerSec(G); // 游戏分钟：240 秒/天 → 6 分/秒；720 秒/天 → 2 分/秒
@@ -61,7 +64,16 @@ function updateGame(dt) {
   const ampT = spd > 0.04 ? (p.running ? 1.56 : 1) : 0;
   p.ampS += (ampT - p.ampS) * (1 - Math.exp(-gdt * 9));
   p.moving = spd > 0.04 || p.ampS > 0.04;
-  if (!p.moving) { p.running = false; p.ampS = 0; }
+  if (!p.moving) { p.running = false; p.ampS = 0; stepAcc = 0; }
+  // 脚步声（v0.29）：按实际位移速度累积步点，沙滩 / 泥地更闷一点
+  if (p.moving && spd > 0.04 && typeof sfx === 'function') {
+    stepAcc += gdt * (p.running ? 3.0 : 2.1);
+    if (stepAcc >= 1) {
+      stepAcc -= 1; stepAlt ^= 1;
+      const ctStep = tileAt(G, p.x, p.y);
+      sfx('step', { terrain: ctStep === T.SAND ? 'sand' : 'land', alt: stepAlt });
+    }
+  }
 
   /* 地形高度平滑（走上/走下悬崖山体） */
   const ctt = tileAt(G, p.x, p.y);
@@ -90,7 +102,7 @@ function updateGame(dt) {
   /* 物件再生 / 营火燃烧 */
   const wx = G.weather.type;
   const rain = wx === 'rain' || wx === 'storm';
-  if (rain && wx === 'storm' && rnd() < gdt * 0.12) G.lightning = 1;
+  if (rain && wx === 'storm' && rnd() < gdt * 0.12) { G.lightning = 1; if (typeof sfx === 'function') sfx('thunder'); }
   if (G.lightning > 0) G.lightning = Math.max(0, G.lightning - gdt * 2.4);
   for (const o of G.objs) {
     if ((o.t === 'campfire' || o.t === 'stove') && o.lit) {

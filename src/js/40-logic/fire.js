@@ -3,8 +3,14 @@ function findCookable() {
   return null;
 }
 function cookOne() {
-  const raw = findCookable(); if (!raw) { toast('身上没有可以烤的东西。'); return; }
-  take(raw, 1); give(ITEMS[raw].cook, 1);
+  const raw = findCookable(); if (!raw) { toast('身上没有可以烤的东西。'); return false; }
+  const out = ITEMS[raw].cook;
+  // 背包 20 格：烤熟的成品是新种类且拷完生食那一格还腾不出来 → 先不烤，避免成品凭空消失
+  if (!((G.inv[out] || 0) > 0) && (G.inv[raw] || 0) > 1 && bagUsed() >= BAG_CAP) {
+    bagFullNotify(); return false;
+  }
+  take(raw, 1); give(out, 1);
+  if (typeof sfx === 'function') sfx('cook');
   const p = G.player; p.san = clamp(p.san + 2, 0, 100);
   let msg = `烤好了：${ITEMS[ITEMS[raw].cook].n}`;
   if (raw !== 'chili' && raw !== 'garlic') {
@@ -14,11 +20,13 @@ function cookOne() {
   }
   toast(msg, 'good');
   if (!G.flags.firstCook) { G.flags.firstCook = true; }
+  return true;
 }
 
 function lightFire(o) {
   o.lit = true; if (!o.fuel) o.fuel = 70;
   if (!G.flags.firstFire) G.flags.firstFire = true;
+  if (typeof sfx === 'function') sfx('ignite');
 }
 function tryLightFire(o) {
   const wx = G.weather.type;

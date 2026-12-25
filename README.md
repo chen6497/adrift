@@ -26,6 +26,7 @@
     │   ├── hud.css            # 游戏内 HUD
     │   ├── hover.css          # 悬停名称提示浮窗（场景物件 / 物品栏）
     │   ├── craft.css          # 制作面板
+    │   ├── bag.css            # 背包 / 木箱面板 / 音频开关（v0.29）
     │   ├── overlays.css       # 提示浮层、CG 字幕、结算
     │   └── dayui.css          # 主菜单 + 开局设定页主题（暖砂纸 + 珊瑚橙 + 青绿）
     └── js/
@@ -57,7 +58,7 @@
         │   │   ├── nature-veg.js      # 棕榈/乔木/灌木/蕨/竹/藤/菇/草/石/燧石
         │   │   ├── nature-food.js     # 野土豆/辣椒/大蒜（含作物）/香蕉/木瓜/清热草/蜂巢
         │   │   ├── shore.js           # 蟹/虾/蛤/搁浅鱼/浮木/贝壳/水塘/游鱼/沉船
-        │   │   ├── structures.js          # 营火/窝棚/竹棚/竹屋/石木屋/废墟/洞穴/泥灶/竹槽/盐池/风干架/鱼笼/套索 + 庇护所耐久条
+        │   │   ├── structures.js          # 营火/窝棚/竹棚/竹屋/石木屋/废墟/洞穴/泥灶/竹槽/盐池/风干架/鱼笼/套索/木箱（开盖态）+ 庇护所耐久条
         │   │   ├── coastal.js         # 海岸带：露兜树/马鞍藤/海滨莎草/盐地碱蓬/红树林/牡蛎礁/藤壶礁/海龟蛋窝/海龟/海鸟栖息地
         │   │   ├── forest.js          # 森林高地：槟榔/蒲葵/榕树/铁木/柚木/冷杉/栎树/桦树/矮柳/越橘/苔藓/地衣
         │   │   └── wildlife.js        # 野生动物：花斑蛇/野猪/草蜥/壁虎/蝴蝶/独角仙/蚁丘/寄居蟹/海星/海胆/石莼/马尾藻
@@ -67,7 +68,8 @@
         │   ├── menu-scene.js          # 主界面动态背景
         │   └── cg-scene.js            # 开场 CG：暴风雨沉船 → 醒来
         ├── 40-logic/                  # 玩法逻辑
-        │   ├── state.js               # G / KEYS / 时间换算 / 背包增删 / toast / 物件增删
+        │   ├── state.js               # G / KEYS / 时间换算 / 背包增删与 20 格上限 / toast / 物件增删 / 伤害浮字 addFloat
+        │   ├── chest.js               # 木箱存取逻辑（chestDeposit / chestWithdraw，30 格上限）
         │   ├── respawn.js             # 可再生资源全局刷新（respawnTick：按 G.gm 到点恢复 / 原地重生）
         │   ├── shelter.js             # 风力重掷 / 庇护所耐久风损 / 坍塌与拆除留废墟 / 废墟回收 / 旧档迁移
         │   ├── combat.js              # 战斗与属性成长：五维属性/上限、武器切换与伤害、20% 效果拔群、野猪/花斑蛇多回合打斗、T 锻炼
@@ -93,12 +95,16 @@
             ├── hud.js                 # 游戏内 HUD + 结算统计（doTally）
             ├── hover.js               # 鼠标悬停显示名称（场景物件命中 + 物品栏提示）
             ├── craft-panel.js         # 制作面板
+            ├── bag-panel.js           # 背包面板（B）/ 木箱面板 / 侧面板互斥与暂停
             ├── attr-panel.js          # 角色 · 属性面板（V 打开：五维属性条 + 武器切换 + 当前武器伤害）
             ├── cg.js                  # CG 字幕与状态机
             ├── game-start.js          # startGame：进入游戏
             ├── input.js               # 键盘按键、失焦处理、倍速按钮
             ├── bindings.js            # 各按钮事件绑定
             └── boot.js                # 启动初始化与首帧
+        └── 60-audio/                  # 音频（纯 WebAudio 合成，无外部音频文件）
+            ├── audio.js               # SND 引擎：音效 SFX_DEFS / 环境音（浪·雨·风·火）/ 开关与解锁
+            └── music.js               # MUSIC：6 套动态配乐（menu/day/night/combat/cg/end）与步进调度
 ```
 
 ## 构建与调试
@@ -159,6 +165,9 @@ bash tools/publish.sh     # 先 build，再 lark-cli apps +deploy 到 app_17mkmz
 | 改植物随风摆动 | `30-render/objects/index.js` 的 `WIND_PLANTS` 名单（名单内用 `WIND_STATE.animT`）与 `wsway()` 摆幅缩放；`10-data/shelters.js` 的 `WIND_ANIM_RATE`（0 / 0.62 / 1.0 / 1.5）与 `WIND_ANIM_AMP`（0 / 0.42 / 0.88 / 1.75）；`scene.js` 每帧按 `G.wind` 同步 `WIND_STATE.amp/rate`，无风时 amp=0 全部回正不动 |
 | 改武器 / 动物 / 属性成长 | `10-data/combat.js` 的 `WEAPONS`（伤害、出手耗时、暴击倍率）、`WILD_ANIMALS`（野猪/花斑蛇血量、伤害、闪避、毒、成长奖励）、`ATTR_DEFS`（五维初始 10 / 上限 20 与每点加成）、`ACTION_TRAIN`（行动成长）；`40-logic/combat.js` 的伤害/暴击/属性结算与 `doExercise()`；`50-ui/attr-panel.js` 属性面板 |
 | 改夜间野兽 / 概率 | `10-data/beasts.js` 的 `BEASTS`（权重 / 咬人 / 撞棚 / 精神伤害）与 `BEAST_CHECK_SEC` / `BEAST_START_CHANCE` / `BEAST_NIGHT_START` / `BEAST_NIGHT_END` / `BEAST_FIRE_RADIUS`；`40-logic/beasts.js` 的 `beastTick()`（醒着判定）、`simulateSleepNight()`（关门睡觉模拟）、`beastBitePlayer()`（咬人 / 竹矛减伤 / 接入 `calcAnimalAttack` 暴击与闪避）；`scene.js` 的 `G.beastFx` 画袭击反馈 |
+| 加音效 / 改配乐 | `60-audio/audio.js` 的 `SFX_DEFS` 加一个合成配方（振荡器 / 噪声），在触发处调用 `sfx('名字')`；环境音在 `audioFrameUpdate`；`60-audio/music.js` 的 `MUSIC.tracks` 改各曲目音符 / 鼓点 |
+| 改背包容量 / 木箱 | `40-logic/state.js` 的 `BAG_CAP`（20）、`40-logic/chest.js` 的 `CHEST_CAP`（30）、`10-data/recipes.js` 的 `chest` 配方；木箱交互与面板在 `50-ui/bag-panel.js`，容量闸门在 `40-logic/actions.js` 的 `actionBagGate()` |
+| 改伤害浮字 | `40-logic/state.js` 的 `addFloat()` / `updateFloats()`（时长 / 上浮 / 数量上限），绘制在 `30-render/scene.js` 的 5a 浮动数字段；触发点在 `combat.js` / `beasts.js` / `use-item.js` |
 | 改界面样式 | `src/styles/*.css` |
 
 ## 生态分区（v0.8 起）

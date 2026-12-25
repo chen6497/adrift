@@ -1,5 +1,30 @@
 # 更新记录
 
+## v0.29 — WebAudio 音效与动态配乐（零外部音频）· 打斗伤害弹出数字 · 背包 20 格上限与木箱
+- **音效与音乐（纯 WebAudio 实时合成，不引入任何外部音频文件）**（新增 `src/js/60-audio/audio.js`、`src/js/60-audio/music.js`；`build.mjs` 在 `40-logic/ending.js` 后登记两个模块）：
+  - **`SND` 音频引擎**：`master → compressor → destination`，分 `sfxBus` / `musicBus` / `ambBus` 三路总线；振荡器（`sndOsc`）与共享噪声缓冲（`sndNoise`）合成；`SFX_DEFS` 约 30 种音效——`click / uiOpen / uiClose / swing / hit / crit / hurt / critHurt / dodge / chop / pick / rustle / pickup / splash / eat / drink / craft / build / ignite / cook / step / victory / levelup / deny / thunder / chestOpen / chestClose / store / ack / warn / ending`；`sfx(name,opt)` 带同类最小间隔节流，避免连点叠音爆音。
+  - **环境音**：海浪 / 雨 / 风 / 火 4 路常驻循环（`audioStartAmbience` / `audioSetAmbience`），每帧 `audioFrameUpdate(dt)` 按昼夜（19.5~5.5 为夜）、天气（雨 / 暴风雨 / 风力）、身边 4.2 格内是否有燃着的火堆（`nearLitFire`）实时调节音量与滤波；篝火只在真的靠近时才听得见。
+  - **动态配乐**：`MUSIC` + 6 套曲目——`menu`（76bpm，Am7 / Fmaj7 / Cadd9 / G6，卡林巴 + 柔垫）、`day`（106bpm，D 大调五声，马林巴琶音 + 贝斯 + 沙锤 + 手鼓）、`night`（66bpm Em，长垫 + 稀疏卡林巴 + 闷鼓）、`combat`（140bpm Dm，快鼓 + 八分贝斯 + 切分和弦）、`cg`（60bpm 低频长垫 + 远鼓 + 零星高音）、`end`（一次性大三和弦琶音 `musicPlayEnding`）；每 32 步用 `hash2` 生成新旋律动机（`musicNewMotif`），长时间听不机械重复；`setInterval(45ms)` 提前 0.24s 调度（`musicTick`），`musicSet(mode)` 记住 `MUSIC.wanted`。每帧按当前屏幕 / 昼夜 / 打斗状态（`p.strike` 或 `G.beastFx`）自动切歌。
+  - **解锁与开关**：浏览器自动播放限制下，首次 `pointerdown / keydown / touchstart`（capture）调用 `unlockAudio` 恢复 AudioContext；主界面右下角新增 `#soundCtl`（「🎵 音乐 / 🔊 音效」，进 HUD 后自动隐藏），HUD 右下第 3 行新增「音乐开 / 音效开」按钮（`hbMusic` / `hbSfx`）及「存档」行重排为 4 行（第 1 行 走路 Shift / 制作 C / 属性 V / 锻炼 T；第 2 行 背包 B / 隐藏状态栏 H / 地图 M / 刻日 R；第 3 行 存档 / 音乐 / 音效；第 4 行 放弃并返回）；开关写入 `localStorage.adrift_audio_v1`（`audioLoadPrefs` / `audioSavePrefs`）跨刷新记忆。
+  - **触发点**：按钮点击、面板开 / 关、挥空、命中 / 暴击 / 闪避 / 受伤、采集（按 `ACTION_SFX` 映射砍树 / 敲石 / 采摘 / 拾取 / 溅水等）、添柴、吃喝、制作 / 建造、点火、烤制、脚步（`stepAcc` 按跑步 3.0 / 走路 2.1 累积，沙地换沙地音色）、闪电打雷、开 / 关木箱、存取物品、升级、击倒、操作被拒、结局。
+- **打斗伤害弹出数字（取代左上角文字字幕）**（`40-logic/state.js` 新增 `addFloat` / `updateFloats`，`30-render/scene.js` 新增浮动数字绘制段，`40-logic/combat.js`、`40-logic/beasts.js` 改造）：
+  - `addFloat(x, y, text, opt)`：世界坐标锚定（`(x-y)*hw+camX` 等换算到屏幕），同屏最多 28 条；弹出时先放大回弹（pop），再上浮 38px，末段 32% 渐隐，深色描边保证任何地表上都清晰；`updateFloats(dt)` 在 `updateGame` 开头按真实 dt 更新，暂停时冻结，不写入存档。
+  - **命中动物**：头顶弹出 `-伤害`（普通米白 25px；暴击橙金 34px + 发光 + 副标「效果拔群！」，锚点 `h = OBJ_HOFF + 18`），同时播 `hit` / `crit`；动物闪避弹「闪避」+ `dodge` 音效。
+  - **玩家受伤**：被动物反击在人物头顶更高处（`h = 112`）弹出红色 `-伤害`；闪避同样弹「闪避」；夜间野兽扑咬（`beastBitePlayer`）的闪避 / 受击 / 暴击也改为浮字 + `dodge` / `hurt` / `critHurt` 音效，相关 toast 去掉伤害数字只保留精神扣减说明。
+  - **字幕清理**：删除「你用 X 击中 Y，造成 N 点伤害（剩余生命…）」与反击伤害 toast（蛇毒等状态提示保留）；空击播 `swing`；击倒动物弹「击倒！」并播 `victory`（背包满 20 格且战利品是新种类时击杀照常成功，但提示战利品带不走）；属性升级播 `levelup`；吃食物回血弹绿色 `+n` 浮字。
+- **背包 20 格上限 + 木箱（30 格）**（`40-logic/state.js`、新增 `40-logic/chest.js`、新增 `50-ui/bag-panel.js`、新增 `styles/bag.css`）：
+  - **容量规则**：`BAG_CAP = 20`、`CHEST_CAP = 30`，按「物品种类数」计（`bagUsed()`，同种可无限叠加）；改造 `give(id, n)`：新种类且已满 20 格时拒绝入包并返回 0，触发 `bagFullNotify()`（1.8s 节流 + `deny` 音效 + toast 提示用 5 木材做木箱）；已有种类仍可叠加。新增 `bagHasRoomFor(id)` / `bagCanFit(ids)`。
+  - **背包面板**：**B 键**或底部「🎒 背包 N/20 · B」按钮（`#bagMeter`，满格变红 `.full`）打开 `#bagPanel`（右侧 5 列 × 4 行 20 格）；显示图标 / 数量 / 名称 / 当前装备「装备」标；点击使用（`useItem`），悬停出现「丢1」（`dropOneItem`）；悬停提示复用 `data-tipN` / `data-tipD` / `data-tipIc`。
+  - **木箱配方与放置**：`recipes.js` 新增 `{ id:'chest', out:'__chest', need:{ wood:5 } }`；`objdef.js` 新增 `chest: { n:'木箱', verb:'打开', dur:0.3, block:true }`；`craft.js` 可放置分支新增 `__chest` → 生成 `{ t:'chest', store:{}, ... }` 并播 `build` 音效，制作普通物品产物播 `craft`；制作物品前先检查背包格子（会把恰好用完的材料腾出的格子算进去）。
+  - **木箱交互**：靠近按 **F** 直接 `openChest(o)`（不走动作条，`hud hint` 显示「F 打开木箱 · 木箱」）；`chest.js` 提供 `chestUsed` / `chestCanAccept` / `chestDeposit(chest, id, all)` / `chestWithdraw(chest, id, all)`——存 / 取都校验 30 格与 20 格上限，背包满且取出的是新种类时拒绝并提示；`#chestPanel` 居中 880px 左右两栏（左背包 20 格「存1 / 存全」，右木箱 30 格「取1 / 取全」）；空木箱可按 **X** 拆除回收 3 木材（箱内有物品提示先取出）；空箱悬停显示「空木箱」，有物品显示「存放中 u/30 格物品 · 共 N 件」。
+  - **容量闸门（不吞物）**：`actions.js` 新增 `actionBagGate(o)`（在 `finishAction` 开头调用，不通过则 `bagFullNotify` 并清掉动作）与 `ACTION_SFX` 映射；对不可采 / 盐池未好 / 洞穴无镐 / 鱼笼套索为空 / 风干架时机未到 / 废墟已搜刮 / 作物未熟直接放行；pond / spout（最后一个竹杯腾格）、fish（最后一份鱼饵腾格）、campfire / stove（生食、辣椒 / 蒜 / 盐只剩 1 份腾格）、crop_*（最后一份肥料腾格）、rack / trap / ruin 等动态产出逐项计算腾出的格子。`fire.js` 的 `cookOne` 返回 boolean 并做同样校验；`use-item.js` 喝竹杯水前校验；`salvageRuin` 先用 `bagCanFit` 校验。
+  - **面板互斥与暂停**：`SIDE_PANELS = ['craftPanel','attrPanel','bagPanel','chestPanel']`，`closeAllSidePanels` / `panelOpen` / `syncPanelPause`——四个侧面板同一时间只开一个，任一显示即 `G.paused = true`；`tryInteract` 开头加 `if (G.paused) return` 防穿透；制作 / 属性面板的开关改走同一套互斥逻辑并加 `uiOpen` / `uiClose` 音效；`Esc` 依次关 木箱 → 背包 → 制作 → 属性；切到菜单 / CG / 结局屏自动收起并重置暂停。
+  - **木箱绘制与 HUD**：`structures.js` 末尾新增 `OBJ_PAINTERS.chest`（正面透视木板 + 铁箍铆钉 + 锁扣 + 腿脚；`o._open` 时画暗腔、暖光、上浮光点与掀起的盖子），`OBJ_HOFF.chest = 46`；`#bagMeter`（bottom 84px）与 `.keysTip`（bottom 112px）；HUD 按键提示补 `B 背包`；`index.html` 新增 `#bagPanel`、`#chestPanel`、`#bagMeter`、`#soundCtl`；`bag.css` 含 980px 窄屏适配（木箱两栏改上下排布）。
+  - **存档兼容**：`serialize` 跳过 `floats` 与物件 `_open`；读档给木箱补 `store = {}`、清 `_open`、重置 `floats = []`；旧存档照常读取。
+- **测试**：`node build.mjs` 通过（68 个 JS 模块 / 8 个 CSS / 共 12508 行 JS / 产物 5865454 bytes / `node --check` 通过）。
+  - 无头 Edge + CDP 页面级回归 **58 项断言全过、控制台 0 报错**：首次手势解锁 AudioContext 并启动音乐调度器、四路环境音节点创建、31 个音效与 4 套曲目切换无异常、音乐 / 音效开关往返；开局 `G.floats` 初始化；20 种物品放满后第 21 种被拒收、已有种类可叠加、`#bagMeter` 显示 20/20 且高亮满格；木箱配方（木材 ×5）扣料并落格、`chestDeposit / chestWithdraw` 存 / 取 1 与全部、背包满 20 格拒取新种类、腾格后可取、木箱 30 格满拒收新种类；砍树（满格且无树枝被拦 / 拥有树枝放行）、接水（竹杯 ×1 放行 / ×2 被拦）、烤制（生鱼 ×2 被拦 / ×1 放行）与 `cookOne` 本体行为；竹矛暴击弹出 `-48` 级暴击浮字（`crit=true`、`sub='效果拔群！'`）、反击在 `h=112` 弹红色 `-伤害` 且页面无「造成 N 点伤害（剩余生命…）」字幕、敏捷 20 时闪避弹「闪避」、击倒弹「击倒！」并给野猪肉、浮字 2s 后自动消散；打开木箱 / 背包面板即暂停并分别渲染 20 / 20+30 格、制作面板顶掉背包、暂停时 F 不触发交互；渲染含浮字与开盖木箱无异常；存读档保留木箱 `store`、不保留 `_open`、清空 `floats`。
+  - 无头 Edge 截图核对（1280×800）：主界面右下「🎵 音乐 / 🔊 音效」、背包面板 5×4 网格与满格红色角标、木箱面板左 20 右 30 且名称与「存1 / 存全 / 取1 / 取全」按钮不重叠（顺带修正木箱格名被按钮盖住的样式）、场景中开盖木箱 + 暴击 `-48 效果拔群！` / 受伤 `-12` 浮字。
+
 ## v0.28 — 按真实步态重制男女主侧面走 / 跑步（8 帧循环 · 去掉整身弹跳与倾斜）
 - **问题诊断**（v0.27 旧帧）：
   - 旧侧面走路 8 帧基本是同一侧腿一直向前、没有左右交替与屈膝摆过支撑腿，像「踢正步」；旧跑步帧是直立高抬腿 / 后踢腿体操，没有屈膝折叠、身体前倾与腾空相，且男主跑步帧 6 / 7 脚被原图底边裁掉。

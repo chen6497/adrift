@@ -15,6 +15,7 @@ const OBJ_DEF = {
   fish:    { n: '鱼群',   verb: '抓鱼',    dur: 1.8, block: false },
   wreck:   { n: '沉船残骸', verb: '搜寻',  dur: 1.3, block: true },
   campfire:{ n: '营火',   verb: '添柴 / 烤肉', dur: 0.4, block: true },
+  chest:   { n: '木箱',   verb: '打开',    dur: 0.3, block: true },
   shelter: { n: '窝棚',   verb: '睡觉',    dur: 0.4, block: true },
   bamboohut:{ n: '竹棚',  verb: '睡觉',    dur: 0.4, block: true },
   stonehouse:{ n: '石木屋', verb: '睡觉',  dur: 0.4, block: true },

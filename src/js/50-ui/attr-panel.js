@@ -8,18 +8,18 @@ function toggleAttr() {
   const panel = $('attrPanel'); if (!panel) return;
   const willOpen = panel.classList.contains('hidden');
   if (willOpen) {
-    // 与制作面板互斥，避免抢暂停状态
-    const cp = $('craftPanel'); if (cp) cp.classList.add('hidden');
-    panel.classList.remove('hidden'); renderAttr(); G.paused = true;
+    // 与制作 / 背包 / 木箱面板互斥，避免抢暂停状态
+    closeAllSidePanels('attrPanel');
+    panel.classList.remove('hidden'); renderAttr(); syncPanelPause();
+    if (typeof sfx === 'function') sfx('uiOpen');
   } else {
-    panel.classList.add('hidden');
-    const cp = $('craftPanel'); if (!cp || cp.classList.contains('hidden')) G.paused = false;
+    panel.classList.add('hidden'); syncPanelPause();
+    if (typeof sfx === 'function') sfx('uiClose');
   }
 }
 function closeAttr() {
-  const cp = $('craftPanel');
-  if (G && (!cp || cp.classList.contains('hidden'))) G.paused = false;
   const ap = $('attrPanel'); if (ap) ap.classList.add('hidden');
+  syncPanelPause();
 }
 function renderAttr() {
   if (!G) return;

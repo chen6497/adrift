@@ -6,6 +6,7 @@ const RECIPES = [
   { id: 'rope',     out: 'rope',     need: { vine: 2 },                     d: '结实的绳子' },
   { id: 'torch',    out: 'torch',    need: { twig: 1, grass: 1 },           d: '随身照明，也可充当火源' },
   { id: 'campfire', out: '__campfire', need: { wood: 2, grass: 3 },         d: '在面前建营火：照明、取暖、烹饪' },
+  { id: 'chest',    out: '__chest',    need: { wood: 5 },                     d: '木箱：存放物品（30 格），解决背包只有 20 格的问题' },
   { id: 'shelter',  out: '__shelter',  need: { wood: 4, grass: 6, leaf: 2 }, d: 'Lv.1 窝棚：避雨、睡觉；小风就会磨损，大风容易塌' },
   { id: 'bamboohut', out: '__bamboohut', need: { bamboo: 5, leaf: 2, vine: 2 }, d: 'Lv.2 竹棚：竹竿作骨、茅草盖顶；比窝棚更抗风' },
   { id: 'plant_potato', out: '__crop_potato', need: { potato: 1 }, d: '把野土豆种在面前：约 12 小时后可收 2~3 个，能一直种下去' },
