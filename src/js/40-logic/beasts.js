@@ -73,6 +73,18 @@ function beastBitePlayer(key, opts) {
   const lead = opts && opts.wake
     ? `你被撞门声惊醒——${beast.emoji} ${beast.n}${beast.verb}过来！`
     : `${beast.emoji} ${beast.n}从黑暗里扑出来，${beast.verb}你！`;
+  // v0.32：醒着时手里有火把，可以在野兽扑上来前抡火逼退它（约 42% 概率；熄灭的炭火 / 睡着时无效）
+  if (has('torch') && !(opts && opts.noTorch)) {
+    const tr = opts && typeof opts.torchRoll === 'number' ? opts.torchRoll : rnd();
+    if (tr < 0.42) {
+      p.san = clamp(p.san - 2, 0, 100);
+      addFloat(p.x, p.y, '逼退', { h: 114, color: '#ffd166', size: 25 });
+      if (typeof sfx === 'function') sfx('swing');
+      if (G.beast) G.beast.prob = BEAST_START_CHANCE;
+      toast(`${lead}你猛地抡起燃烧的火把，${beast.n}被火光逼得后退，低吼着退回黑暗。（精神 -2）`, 'good');
+      return { dead: false, dmg: 0, repelled: true };
+    }
+  }
   const c = calcAnimalAttack(beast.dmg, 1.6, opts && opts.attackRoll);
   if (c.dodged) {
     trainAttr('agi', 0.05);

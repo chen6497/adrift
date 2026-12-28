@@ -509,3 +509,38 @@ OBJ_PAINTERS['chest'] = function (o, sx, sy, time, seed) {
   // 腿脚
   for (const dx of [-20, 20]) { line(sx + dx, bot - 3, sx + dx, bot + 2, OUT, 5.2); line(sx + dx, bot - 3, sx + dx, bot + 2, '#6e4826', 2.8); }
 };
+
+/* 遇难者补给箱（v0.32）：被海浪冲上岸的木箱，半盖着防水油布、缠着旧绳；撬开后箱盖歪斜、只剩空壳 */
+OBJ_PAINTERS['cache'] = function (o, sx, sy, time, seed) {
+  const looted = !!o.looted;
+  blobShadow(sx, sy + 4, 32, 11);
+  // 箱体（略微倾斜的旧木箱）
+  ctx.save(); ctx.translate(sx, sy - 2); ctx.rotate(-0.05 + (seed % 7) * 0.006);
+  const bw = 46, bh = 24, bx = -bw / 2, by = -bh;
+  const wg = ctx.createLinearGradient(bx, by, bx + bw, 0);
+  wg.addColorStop(0, looted ? '#8a7458' : '#a98254'); wg.addColorStop(0.55, looted ? '#75614a' : '#8f6a42'); wg.addColorStop(1, '#5f4933');
+  ctx.beginPath(); ctx.moveTo(bx + 3, by); ctx.lineTo(bx + bw - 2, by); ctx.lineTo(bx + bw, 0); ctx.lineTo(bx, 0); ctx.closePath();
+  ctx.fillStyle = wg; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+  // 木板缝 + 铁包角
+  for (let i = 1; i < 4; i++) line(bx + bw * i / 4, by + 2, bx + bw * i / 4, -2, 'rgba(48,32,18,.48)', 1.5);
+  for (const cx of [bx + 2, bx + bw - 2]) { line(cx, by + 1, cx, -1, '#59606a', 3.6); line(cx, by + 1, cx, -1, '#9da6b2', 1.2); }
+  // 箱盖
+  if (looted) {
+    // 撬开的箱盖歪在一边，露出黑漆漆的空箱
+    poly([[-24, by - 1], [10, by - 18], [27, by - 13], [-7, by + 3]], '#6f5a42', OUT, 2.2);
+    ell(0, by + 1, 19, 5.4, '#1d1610', OUT, 1.8);
+    line(-10, by - 1, 9, by - 4, 'rgba(190,160,120,.35)', 1.4);
+  } else {
+    // 盖着帆布、压着麻绳，边角透出一点黄铜光
+    poly([[-25, by + 1], [-21, by - 15], [18, by - 17], [24, by - 1]], '#7d8b7a', OUT, 2.3);
+    poly([[-21, by - 15], [18, by - 17], [13, by - 11], [-17, by - 9]], '#93a28d');
+    line(-23, by - 9, 22, by - 12, '#c9b07a', 2.8); line(-20, by - 4, 21, by - 7, 'rgba(201,176,122,.55)', 1.6);
+    circ(19, by - 12, 3.2, '#d8b45a', OUT, 1.5); circ(18.2, by - 12.8, 1.1, '#fff1b8');
+    // 海水反光
+    ell(-14, -1.5, 14, 2.2, 'rgba(130,200,220,.25)');
+  }
+  // 散落的小木板 / 贝壳
+  line(-27, 2, -16, 4.4, OUT, 4.2); line(-27, 2, -16, 4.4, '#8d6e4a', 2);
+  circ(25, 2.4, 2.6, '#e6d8c2', OUT, 1.2);
+  ctx.restore();
+};

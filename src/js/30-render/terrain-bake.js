@@ -534,9 +534,9 @@ function buildTerrainCanvas(G) {
 
   /* ===== ④ 物件根部接触影（柔和、偏暖绿，不再是黑椭圆） ===== */
   for (const o of G.objs) {
-    if (!['tree', 'palm', 'bamboo', 'bush', 'rock', 'cave', 'shelter', 'bamboohut', 'bamhouse', 'stonehouse', 'banana', 'papaya', 'hive', 'stove', 'rack', 'banyan', 'ironwood', 'teak', 'fir', 'oak', 'birch', 'betel', 'fanpalm', 'mangrove', 'pandanus'].includes(o.t)) continue;
+    if (!['tree', 'palm', 'bamboo', 'bush', 'rock', 'cave', 'cache', 'shelter', 'bamboohut', 'bamhouse', 'stonehouse', 'banana', 'papaya', 'hive', 'stove', 'rack', 'banyan', 'ironwood', 'teak', 'fir', 'oak', 'birch', 'betel', 'fanpalm', 'mangrove', 'pandanus'].includes(o.t)) continue;
     const cx = posx(o.x, o.y), cy = posy(o.x, o.y) + 2 - ELEV[map[o.y * N + o.x]];
-    const rr = o.t === 'stonehouse' ? 56 : (o.t === 'bamhouse' || o.t === 'bamboohut') ? 52 : o.t === 'shelter' ? 44 : o.t === 'cave' ? 40 : o.t === 'banyan' ? 52 : (o.t === 'teak' || o.t === 'ironwood') ? 40 : o.t === 'stove' ? 26 : o.t === 'rack' ? 28 : o.t === 'hive' ? 28 : (o.t === 'banana' || o.t === 'papaya') ? 24 : (o.t === 'tree' || o.t === 'fir' || o.t === 'oak') ? 34 : aa2(o.t);
+    const rr = o.t === 'stonehouse' ? 56 : (o.t === 'bamhouse' || o.t === 'bamboohut') ? 52 : o.t === 'shelter' ? 44 : o.t === 'cave' ? 40 : o.t === 'cache' ? 30 : o.t === 'banyan' ? 52 : (o.t === 'teak' || o.t === 'ironwood') ? 40 : o.t === 'stove' ? 26 : o.t === 'rack' ? 28 : o.t === 'hive' ? 28 : (o.t === 'banana' || o.t === 'papaya') ? 24 : (o.t === 'tree' || o.t === 'fir' || o.t === 'oak') ? 34 : aa2(o.t);
     const ry = rr * 0.42;
     // 略朝右下偏移（光从左上来）
     t.save(); t.globalAlpha = 0.56;
@@ -870,11 +870,12 @@ function drawBigMinimap(G, g, mx, my, ms, p) {
       else if (o.t === 'wreck' || o.t === 'greatbanyan') { st.miniCtx.fillStyle = o.t === 'greatbanyan' ? '#7fe08a' : '#e9c46a'; st.miniCtx.fillRect(x - sz / 2, y - sz / 2, sz, sz); }
       else if (o.t === 'cave') { st.miniCtx.fillStyle = 'rgba(216,199,160,.9)'; st.miniCtx.fillRect(x - sz / 2, y - sz / 2, Math.max(2.2, sz * 0.8), Math.max(2.2, sz * 0.8)); }
       else if (o.t === 'quarry') { st.miniCtx.fillStyle = 'rgba(230,226,216,.85)'; st.miniCtx.fillRect(x - 1, y - 1, 2.2, 2.2); }
+      else if (o.t === 'cache') { st.miniCtx.fillStyle = o.looted ? 'rgba(140,126,105,.7)' : '#f4b942'; st.miniCtx.fillRect(x - sz / 2, y - sz / 2, Math.max(2.6, sz * 0.9), Math.max(2.6, sz * 0.9)); }
     };
     if (G._tickObjs) for (const o of G._tickObjs) mark(o);
     if (G._shelterObjs) for (const o of G._shelterObjs) mark(o);
     if (G.greatBanyan) mark(G.greatBanyan);
-    if (G.objs) for (const o of G.objs) { if (o.t === 'wreck' || o.t === 'quarry' || o.t === 'cave') mark(o); }
+    if (G.objs) for (const o of G.objs) { if (o.t === 'wreck' || o.t === 'quarry' || o.t === 'cave' || o.t === 'cache') mark(o); }
     st.miniSeen = G.seenCount; st.miniAt = now;
   }
   g.imageSmoothingEnabled = false;

@@ -43,6 +43,10 @@ function objSubLabel(o) {
     if (o.avail !== false) return '';
     return o.regrow > G.gm ? `约 ${fmtDur(o.regrow - G.gm)}后刷新` : '';
   }
+  if (o.t === 'cache') {
+    if (o.looted) return '已经翻空的遇难者补给箱 · 只剩湿木板和碎布';
+    return '被海浪冲上岛的遇难者补给箱 · 撬开也许有能用物资和前人留下的线索';
+  }
   if (o.t === 'cave') {
     if (o.dug) return '已经塌实的石窟 · 不能再当庇护所';
     return has('pick') ? '山体上的石窟，带着石镐可以凿开寻宝（但洞会塌，不能住人）' : '山体上的石窟，需要石镐才能凿开';

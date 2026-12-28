@@ -139,7 +139,7 @@ function animalSubLabel(o) {
   ensureAnimalState(o);
   const wpn = currentWeapon();
   const dmg = Math.round(wpn.dmg * attrDamageMul());
-  return `${def.emoji} 生命 ${Math.ceil(o.hp)}/${o.maxHp} · 你的武器：${wpn.ic} ${wpn.n}（伤害约 ${dmg}，20% 效果拔群）`;
+  return `${def.emoji} 生命 ${Math.ceil(o.hp)}/${o.maxHp} · 你的武器：${wpn.ic} ${wpn.n}（伤害约 ${dmg}，20% 效果拔群；暴击会打得它踉跄、无法反击）`;
 }
 function drawAnimalHpBar(o, sx, sy) {
   const def = WILD_ANIMALS[o.t]; if (!def) return;
@@ -172,6 +172,13 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
   });
   if (typeof sfx === 'function') sfx(hit.crit ? 'crit' : 'hit');
   if (o.hp <= 0) { animalVictory(o, def, wpn); return; }
+  // v0.32：效果拔群的暴击把动物打得踉跄，打断它这一回合的反击
+  if (hit.crit) {
+    addFloat(fp.x, fp.y, '踉跄！', { h: fp.h + 22, color: '#ffe066', size: 22 });
+    G.flags = G.flags || {};
+    G.flags.critStaggers = (G.flags.critStaggers || 0) + 1;
+    return;
+  }
 
   const c = calcAnimalAttack(def.dmg, def.critMul, rolls && rolls.counter);
   if (c.dodged) {

@@ -1036,7 +1036,7 @@ const ENDINGS = {
 };
 const ENDING_ORDER = ['rescued', 'missed', 'islander', 'starve', 'thirst', 'cold', 'heat', 'sick', 'insane', 'poison', 'beast'];
 
-/* ===== js/10-data/objdef.js (90 行) ===== */
+/* ===== js/10-data/objdef.js (91 行) ===== */
 /* 场景物件：名称 / 交互动词 / 动画时长 / 是否挡路 */
 /* ---------- 场景物件名称与动作 ---------- */
 const OBJ_DEF = {
@@ -1062,6 +1062,7 @@ const OBJ_DEF = {
   fern:    { n: '蕨丛',   verb: '割取',    dur: 0.6, block: false },
   flower:  { n: '野花',   verb: '采摘',    dur: 0.4, block: false },
   cave:    { n: '山体石窟', verb: '凿开', dur: 2.6, block: true },
+  cache:   { n: '遇难者补给箱', verb: '撬开补给箱', dur: 1.2, block: true },
   bamboo:  { n: '竹丛',   verb: '砍伐',    dur: 1.0, block: true },
   potato:  { n: '野土豆', verb: '挖掘',    dur: 0.8, block: false },
   chili:   { n: '野辣椒', verb: '采摘',    dur: 0.5, block: false },
@@ -1339,7 +1340,7 @@ const ACTION_TRAIN_KIND = {
   tree: 'wood', bamboo: 'wood', palm: 'wood', banyan: 'wood', ironwood: 'wood', teak: 'wood',
   fir: 'wood', banana: 'wood', papaya: 'wood', betel: 'wood', fanpalm: 'wood', willow: 'wood',
   oak: 'wood', birch: 'wood', pandanus: 'wood', mangrove: 'wood',
-  rock: 'rock', cave: 'rock', wreck: 'rock',
+  rock: 'rock', cave: 'rock', wreck: 'rock', cache: 'rock',
   fish: 'fish',
   crab: 'tide', shrimp: 'tide', clam: 'tide', sdead: 'tide', shell: 'tide', hermit: 'tide', starfish: 'tide',
   urchin: 'tide', seaweed: 'tide', sargassum: 'tide', oyster: 'tide', barnacle: 'tide', turtlenest: 'tide',
@@ -1629,7 +1630,7 @@ function plantPopulations(map, N, S, rich, grid, addObj, groves, sx, sy) {
   }
 }
 
-/* ===== js/20-world/newgame.js (322 行) ===== */
+/* ===== js/20-world/newgame.js (364 行) ===== */
 /* 新开一局：初始化玩家、背包、世界物件、天气与潮汐 */
 function newGame(cfg) {
   const N = cfg.size, S = cfg.seedInt, rich = cfg.rich, diff = DIFFS[cfg.diffKey];
@@ -1759,6 +1760,45 @@ function newGame(cfg) {
       spot = cand;
     }
     if (spot) addObj('quarry', spot[0], spot[1], { infinite: true });
+  }
+
+  /* 0e) 遇难者补给箱（v0.32）：沿长岛纵深分散布置 5~10 只一次性物资箱，给探索实打实的回报与路线目标 */
+  const cacheCount = Math.max(5, Math.min(10, Math.round(N / 110)));
+  const CACHE_NOTES = [
+    '箱盖内侧用刀刻着一行字：「船散了，往岛心走，榕树下能歇脚。」',
+    '一张油纸包里裹着半张航海图，只画着这座长岛的轮廓和一句「别在沙滩上过夜」。',
+    '一本泡胀的日记里写着：「听见林子里的喘息就添柴，火比刀管用。」',
+    '箱底压着一枚刻了日期的木牌，背面潦草地写着：「撑到救援船来。」',
+  ];
+  const cacheCand = [];
+  for (let y = 5; y < N - 5; y += 3) for (let x = 5; x < N - 5; x += 3) {
+    const i = y * N + x, t0 = map[i];
+    if (grid[i] >= 0 || (t0 !== T.GRASS && t0 !== T.JUNGLE && t0 !== T.HIGHLAND)) continue;
+    if (Math.hypot(x + 0.5 - (sx + 0.5), y + 0.5 - (sy + 0.5)) < 28) continue;
+    if (Math.hypot(x - banyanX, y - banyanY) < 10) continue;
+    let inland = true;
+    for (let dy = -2; dy <= 2 && inland; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const tt = map[(y + dy) * N + x + dx];
+      if (tt === T.DEEP || tt === T.SHALLOW) { inland = false; break; }
+    }
+    if (inland) cacheCand.push([x, y]);
+  }
+  const cachePts = [];
+  const pickSeeds = [[sx + 0.5, sy + 0.5]];
+  for (let k = 0; k < cacheCount && cacheCand.length; k++) {
+    let bestC = -1, bestD = -1;
+    for (let i = 0; i < cacheCand.length; i++) {
+      const c0 = cacheCand[i]; let md = 1e9;
+      for (const p0 of pickSeeds) { const dd = Math.hypot(c0[0] - p0[0], c0[1] - p0[1]); if (dd < md) md = dd; }
+      if (md > bestD) { bestD = md; bestC = i; }
+    }
+    if (bestC < 0 || bestD < 12) break;
+    const pt = cacheCand.splice(bestC, 1)[0]; cachePts.push(pt); pickSeeds.push([pt[0] + 0.5, pt[1] + 0.5]);
+    const h = hash2(pt[0], pt[1], S + 777), h2v = hash2(pt[0], pt[1], S + 779);
+    const loot = { biscuit: 1 + (h < 0.42 ? 1 : 0), rope: 1, cloth: 1 };
+    const bonus = ['bandage', 'iron', 'lighter', 'flint'][Math.floor(h2v * 4) % 4];
+    loot[bonus] = 1;
+    addObj('cache', pt[0], pt[1], { loot, note: CACHE_NOTES[Math.floor(h * CACHE_NOTES.length) % CACHE_NOTES.length] });
   }
 
   /* 1) 按地形撒散生小物件（已占格 / 出生点跳过；竹林与大型树只保留少量林缘散生个体）
@@ -1922,6 +1962,7 @@ function newGame(cfg) {
     char: cfg.char, perk,
     map, seen: new Uint8Array(N * N), objs, grid, groves,
     greatBanyan: banyanObj,              // 岛中央唯一千年巨榕（挡雨 / 遮阴 / 歇脚，读档时会重新定位）
+    cacheTotal: cachePts.length,         // 本局遇难者补给箱总数（HUD 探索目标进度）
     tidal: computeTidal(map, N), tide: 0.6, tideExposed: false,
     inv, lighterFuel,
     player: {
@@ -2082,7 +2123,7 @@ function movePlayerSmooth(p, dx, dy) {
   return { dx: p.x - ox, dy: p.y - oy, hit };
 }
 
-/* ===== js/20-world/save.js (167 行) ===== */
+/* ===== js/20-world/save.js (168 行) ===== */
 /* 存档读写（localStorage）
  * v0.30 大岛存档压缩：
  *   - map：优先 RLE 游程编码 + base64（880 / 1400 的 % 深海连续区域压缩率极高；短数组回退原字节 base64）
@@ -2218,7 +2259,8 @@ function loadGame() {
       delete o._open;
     }
     if (s.weather && typeof s.weather === 'object') s.weather = s.weather; else s.weather = { type: 'clear', day: 1 };
-    if (!s.flags || typeof s.flags !== 'object') s.flags = {}
+    if (!s.flags || typeof s.flags !== 'object') s.flags = {};
+    if (s.cacheTotal === undefined) s.cacheTotal = s.objs.reduce((n, o) => n + (o.t === 'cache' ? 1 : 0), 0);
     if (s.wind === undefined || s.wind === null) s.wind = 1;
     s.wind = Math.max(0, Math.min(3, s.wind | 0));
     delete s.fogT;
@@ -2414,7 +2456,7 @@ function line(x1, y1, x2, y2, col, lw) {
 }
 function shadow(x, y, rx, ry) { ell(x, y, rx, ry, 'rgba(0,0,0,.26)'); }
 
-/* ===== js/30-render/terrain-bake.js (887 行) ===== */
+/* ===== js/30-render/terrain-bake.js (888 行) ===== */
 /* 地表预烘焙 v2（油画风大地图）：
  *   ① SDF（离岸距离场）像素底图：整片海水按深度平滑渐变的松石绿→湖蓝→深海蓝，海岸线是自然曲线（带噪声扭曲），
  *      近岸带浅滩融沙、湿沙带、两道白色浪花线、浅水焦散光纹；陆地按群系 RGB 双线性融合 + 大尺度云影/受光（fbm）；
@@ -2951,9 +2993,9 @@ function buildTerrainCanvas(G) {
 
   /* ===== ④ 物件根部接触影（柔和、偏暖绿，不再是黑椭圆） ===== */
   for (const o of G.objs) {
-    if (!['tree', 'palm', 'bamboo', 'bush', 'rock', 'cave', 'shelter', 'bamboohut', 'bamhouse', 'stonehouse', 'banana', 'papaya', 'hive', 'stove', 'rack', 'banyan', 'ironwood', 'teak', 'fir', 'oak', 'birch', 'betel', 'fanpalm', 'mangrove', 'pandanus'].includes(o.t)) continue;
+    if (!['tree', 'palm', 'bamboo', 'bush', 'rock', 'cave', 'cache', 'shelter', 'bamboohut', 'bamhouse', 'stonehouse', 'banana', 'papaya', 'hive', 'stove', 'rack', 'banyan', 'ironwood', 'teak', 'fir', 'oak', 'birch', 'betel', 'fanpalm', 'mangrove', 'pandanus'].includes(o.t)) continue;
     const cx = posx(o.x, o.y), cy = posy(o.x, o.y) + 2 - ELEV[map[o.y * N + o.x]];
-    const rr = o.t === 'stonehouse' ? 56 : (o.t === 'bamhouse' || o.t === 'bamboohut') ? 52 : o.t === 'shelter' ? 44 : o.t === 'cave' ? 40 : o.t === 'banyan' ? 52 : (o.t === 'teak' || o.t === 'ironwood') ? 40 : o.t === 'stove' ? 26 : o.t === 'rack' ? 28 : o.t === 'hive' ? 28 : (o.t === 'banana' || o.t === 'papaya') ? 24 : (o.t === 'tree' || o.t === 'fir' || o.t === 'oak') ? 34 : aa2(o.t);
+    const rr = o.t === 'stonehouse' ? 56 : (o.t === 'bamhouse' || o.t === 'bamboohut') ? 52 : o.t === 'shelter' ? 44 : o.t === 'cave' ? 40 : o.t === 'cache' ? 30 : o.t === 'banyan' ? 52 : (o.t === 'teak' || o.t === 'ironwood') ? 40 : o.t === 'stove' ? 26 : o.t === 'rack' ? 28 : o.t === 'hive' ? 28 : (o.t === 'banana' || o.t === 'papaya') ? 24 : (o.t === 'tree' || o.t === 'fir' || o.t === 'oak') ? 34 : aa2(o.t);
     const ry = rr * 0.42;
     // 略朝右下偏移（光从左上来）
     t.save(); t.globalAlpha = 0.56;
@@ -3287,11 +3329,12 @@ function drawBigMinimap(G, g, mx, my, ms, p) {
       else if (o.t === 'wreck' || o.t === 'greatbanyan') { st.miniCtx.fillStyle = o.t === 'greatbanyan' ? '#7fe08a' : '#e9c46a'; st.miniCtx.fillRect(x - sz / 2, y - sz / 2, sz, sz); }
       else if (o.t === 'cave') { st.miniCtx.fillStyle = 'rgba(216,199,160,.9)'; st.miniCtx.fillRect(x - sz / 2, y - sz / 2, Math.max(2.2, sz * 0.8), Math.max(2.2, sz * 0.8)); }
       else if (o.t === 'quarry') { st.miniCtx.fillStyle = 'rgba(230,226,216,.85)'; st.miniCtx.fillRect(x - 1, y - 1, 2.2, 2.2); }
+      else if (o.t === 'cache') { st.miniCtx.fillStyle = o.looted ? 'rgba(140,126,105,.7)' : '#f4b942'; st.miniCtx.fillRect(x - sz / 2, y - sz / 2, Math.max(2.6, sz * 0.9), Math.max(2.6, sz * 0.9)); }
     };
     if (G._tickObjs) for (const o of G._tickObjs) mark(o);
     if (G._shelterObjs) for (const o of G._shelterObjs) mark(o);
     if (G.greatBanyan) mark(G.greatBanyan);
-    if (G.objs) for (const o of G.objs) { if (o.t === 'wreck' || o.t === 'quarry' || o.t === 'cave') mark(o); }
+    if (G.objs) for (const o of G.objs) { if (o.t === 'wreck' || o.t === 'quarry' || o.t === 'cave' || o.t === 'cache') mark(o); }
     st.miniSeen = G.seenCount; st.miniAt = now;
   }
   g.imageSmoothingEnabled = false;
@@ -4355,7 +4398,7 @@ OBJ_PAINTERS['wreck'] = function (o, sx, sy, time, seed) {
   if (!o.looted) { circ(sx - 30, sy - 12, 4, '#e9c46a'); circ(sx - 31.2, sy - 13.2, 1.3, 'rgba(255,245,200,.85)'); }
 };
 
-/* ===== js/30-render/objects/structures.js (512 行) ===== */
+/* ===== js/30-render/objects/structures.js (547 行) ===== */
 /* 建筑与设施：营火 / 窝棚 / 洞穴与洞居 / 泥灶 / 竹屋 / 竹槽 / 晒盐池 / 风干架 / 鱼笼 / 套索 / 湿泥坑 */
 OBJ_PAINTERS['mudpit'] = function (o, sx, sy, time, seed) {
   ell(sx, sy + 1, 24, 11, '#4a3a28', OUT, 1.8);
@@ -4866,6 +4909,41 @@ OBJ_PAINTERS['chest'] = function (o, sx, sy, time, seed) {
   }
   // 腿脚
   for (const dx of [-20, 20]) { line(sx + dx, bot - 3, sx + dx, bot + 2, OUT, 5.2); line(sx + dx, bot - 3, sx + dx, bot + 2, '#6e4826', 2.8); }
+};
+
+/* 遇难者补给箱（v0.32）：被海浪冲上岸的木箱，半盖着防水油布、缠着旧绳；撬开后箱盖歪斜、只剩空壳 */
+OBJ_PAINTERS['cache'] = function (o, sx, sy, time, seed) {
+  const looted = !!o.looted;
+  blobShadow(sx, sy + 4, 32, 11);
+  // 箱体（略微倾斜的旧木箱）
+  ctx.save(); ctx.translate(sx, sy - 2); ctx.rotate(-0.05 + (seed % 7) * 0.006);
+  const bw = 46, bh = 24, bx = -bw / 2, by = -bh;
+  const wg = ctx.createLinearGradient(bx, by, bx + bw, 0);
+  wg.addColorStop(0, looted ? '#8a7458' : '#a98254'); wg.addColorStop(0.55, looted ? '#75614a' : '#8f6a42'); wg.addColorStop(1, '#5f4933');
+  ctx.beginPath(); ctx.moveTo(bx + 3, by); ctx.lineTo(bx + bw - 2, by); ctx.lineTo(bx + bw, 0); ctx.lineTo(bx, 0); ctx.closePath();
+  ctx.fillStyle = wg; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+  // 木板缝 + 铁包角
+  for (let i = 1; i < 4; i++) line(bx + bw * i / 4, by + 2, bx + bw * i / 4, -2, 'rgba(48,32,18,.48)', 1.5);
+  for (const cx of [bx + 2, bx + bw - 2]) { line(cx, by + 1, cx, -1, '#59606a', 3.6); line(cx, by + 1, cx, -1, '#9da6b2', 1.2); }
+  // 箱盖
+  if (looted) {
+    // 撬开的箱盖歪在一边，露出黑漆漆的空箱
+    poly([[-24, by - 1], [10, by - 18], [27, by - 13], [-7, by + 3]], '#6f5a42', OUT, 2.2);
+    ell(0, by + 1, 19, 5.4, '#1d1610', OUT, 1.8);
+    line(-10, by - 1, 9, by - 4, 'rgba(190,160,120,.35)', 1.4);
+  } else {
+    // 盖着帆布、压着麻绳，边角透出一点黄铜光
+    poly([[-25, by + 1], [-21, by - 15], [18, by - 17], [24, by - 1]], '#7d8b7a', OUT, 2.3);
+    poly([[-21, by - 15], [18, by - 17], [13, by - 11], [-17, by - 9]], '#93a28d');
+    line(-23, by - 9, 22, by - 12, '#c9b07a', 2.8); line(-20, by - 4, 21, by - 7, 'rgba(201,176,122,.55)', 1.6);
+    circ(19, by - 12, 3.2, '#d8b45a', OUT, 1.5); circ(18.2, by - 12.8, 1.1, '#fff1b8');
+    // 海水反光
+    ell(-14, -1.5, 14, 2.2, 'rgba(130,200,220,.25)');
+  }
+  // 散落的小木板 / 贝壳
+  line(-27, 2, -16, 4.4, OUT, 4.2); line(-27, 2, -16, 4.4, '#8d6e4a', 2);
+  circ(25, 2.4, 2.6, '#e6d8c2', OUT, 1.2);
+  ctx.restore();
 };
 
 /* ===== js/30-render/objects/coastal.js (333 行) ===== */
@@ -8166,11 +8244,11 @@ function drawFemaleSprite(sx, sy, p, time) {
   return drawPlayerSprite(sx, sy, Object.assign({}, p, { gender: 'f' }), time);
 }
 
-/* ===== js/30-render/scene.js (536 行) ===== */
+/* ===== js/30-render/scene.js (537 行) ===== */
 /* ---------- 主场景渲染 ---------- */
 let camSX = 0, camSY = 0, camSG = null, grainPat = null;
 /* 各物件从脚底锚点向上的绘制高度（同时用于：遮挡主角时半透明、F 标记位置、鼠标悬停命中框） */
-const OBJ_HOFF = { pond: 36, fish: 36, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, quarry: 60, greatbanyan: 265, campfire: 64, chest: 46, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
+const OBJ_HOFF = { pond: 36, fish: 36, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cache: 50, quarry: 60, greatbanyan: 265, campfire: 64, chest: 46, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
   pandanus: 84, seagrape: 26, saltgrass: 24, glasswort: 26, mangrove: 74, oyster: 26, barnacle: 26, turtlenest: 18, turtle: 40, birdcolony: 76,
   betel: 128, fanpalm: 86, banyan: 142, ironwood: 150, teak: 152, fir: 132, oak: 112, birch: 122, willow: 42, bilberry: 36, moss: 20, lichen: 20,
   snake: 34, boar: 54, lizard: 22, gecko: 30, butterfly: 42, beetle: 20, ant: 18, hermit: 20, starfish: 16, urchin: 16, seaweed: 14, sargassum: 18 };
@@ -8695,6 +8773,7 @@ function renderGame(G, time, dt) {
         if (!G.seen[o.y * N + o.x]) continue;
         if (((o.t === 'campfire' || o.t === 'stove') && o.lit) || o.t === 'greatbanyan' || o.t === 'cave') { ctx.fillStyle = o.t === 'greatbanyan' ? '#7fe08a' : o.t === 'cave' ? '#d8c7a0' : '#ff9d2e'; ctx.fillRect(mx + o.x * cell - 1, my + o.y * cell - 1, Math.max(3, cell), Math.max(3, cell)); }
         if (o.t === 'wreck') { ctx.fillStyle = '#e9c46a'; ctx.fillRect(mx + o.x * cell - 1, my + o.y * cell - 1, Math.max(3, cell), Math.max(3, cell)); }
+        if (o.t === 'cache') { ctx.fillStyle = o.looted ? 'rgba(150,135,112,.75)' : '#f4b942'; ctx.fillRect(mx + o.x * cell - 1, my + o.y * cell - 1, Math.max(3.4, cell * 1.2), Math.max(3.4, cell * 1.2)); }
       }
       ctx.fillStyle = '#fff'; ctx.fillRect(mx + p.x * cell - 2, my + p.y * cell - 2, 4, 4);
     }
@@ -10655,7 +10734,7 @@ function shelterDurText(o) {
 }
 function ruinLootText(o) { return '可回收：' + lootText(o.loot); }
 
-/* ===== js/40-logic/combat.js (277 行) ===== */
+/* ===== js/40-logic/combat.js (284 行) ===== */
 /* =========================================================
  * 战斗与属性成长逻辑（v0.21）
  *   - 属性：五维浮点存储，初始 10，上限 20（初始 2 倍）；trainAttr 统一封顶
@@ -10797,7 +10876,7 @@ function animalSubLabel(o) {
   ensureAnimalState(o);
   const wpn = currentWeapon();
   const dmg = Math.round(wpn.dmg * attrDamageMul());
-  return `${def.emoji} 生命 ${Math.ceil(o.hp)}/${o.maxHp} · 你的武器：${wpn.ic} ${wpn.n}（伤害约 ${dmg}，20% 效果拔群）`;
+  return `${def.emoji} 生命 ${Math.ceil(o.hp)}/${o.maxHp} · 你的武器：${wpn.ic} ${wpn.n}（伤害约 ${dmg}，20% 效果拔群；暴击会打得它踉跄、无法反击）`;
 }
 function drawAnimalHpBar(o, sx, sy) {
   const def = WILD_ANIMALS[o.t]; if (!def) return;
@@ -10830,6 +10909,13 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
   });
   if (typeof sfx === 'function') sfx(hit.crit ? 'crit' : 'hit');
   if (o.hp <= 0) { animalVictory(o, def, wpn); return; }
+  // v0.32：效果拔群的暴击把动物打得踉跄，打断它这一回合的反击
+  if (hit.crit) {
+    addFloat(fp.x, fp.y, '踉跄！', { h: fp.h + 22, color: '#ffe066', size: 22 });
+    G.flags = G.flags || {};
+    G.flags.critStaggers = (G.flags.critStaggers || 0) + 1;
+    return;
+  }
 
   const c = calcAnimalAttack(def.dmg, def.critMul, rolls && rolls.counter);
   if (c.dodged) {
@@ -10934,7 +11020,7 @@ function doExercise() {
   p.action = { o, label: '锻炼', start: G.gm, dur: dur * gameMinPerSec(G), end: G.gm + dur * gameMinPerSec(G) };
 }
 
-/* ===== js/40-logic/beasts.js (198 行) ===== */
+/* ===== js/40-logic/beasts.js (210 行) ===== */
 /* =========================================================
  * 夜间野兽袭击逻辑（v0.20）
  *   - 概率状态存在 G.beast：{ prob, timer, nightId, attacks, misses, last }
@@ -11010,6 +11096,18 @@ function beastBitePlayer(key, opts) {
   const lead = opts && opts.wake
     ? `你被撞门声惊醒——${beast.emoji} ${beast.n}${beast.verb}过来！`
     : `${beast.emoji} ${beast.n}从黑暗里扑出来，${beast.verb}你！`;
+  // v0.32：醒着时手里有火把，可以在野兽扑上来前抡火逼退它（约 42% 概率；熄灭的炭火 / 睡着时无效）
+  if (has('torch') && !(opts && opts.noTorch)) {
+    const tr = opts && typeof opts.torchRoll === 'number' ? opts.torchRoll : rnd();
+    if (tr < 0.42) {
+      p.san = clamp(p.san - 2, 0, 100);
+      addFloat(p.x, p.y, '逼退', { h: 114, color: '#ffd166', size: 25 });
+      if (typeof sfx === 'function') sfx('swing');
+      if (G.beast) G.beast.prob = BEAST_START_CHANCE;
+      toast(`${lead}你猛地抡起燃烧的火把，${beast.n}被火光逼得后退，低吼着退回黑暗。（精神 -2）`, 'good');
+      return { dead: false, dmg: 0, repelled: true };
+    }
+  }
   const c = calcAnimalAttack(beast.dmg, 1.6, opts && opts.attackRoll);
   if (c.dodged) {
     trainAttr('agi', 0.05);
@@ -11209,7 +11307,7 @@ function settleTraps() {
   if (got > 0) toast('潮水退下去，竹鱼笼里有动静了——去收笼！', 'good');
 }
 
-/* ===== js/40-logic/targeting.js (123 行) ===== */
+/* ===== js/40-logic/targeting.js (127 行) ===== */
 /* ---------- 距离 / 邻近判定（v0.30：空间桶近邻查询，大岛不再全量扫 G.objs） ---------- */
 function nearLitFire(x, y, r) {
   const rr = r || 3.4;
@@ -11256,7 +11354,7 @@ function findTarget() {
     if (o.t === 'fish') d -= 0.55;
     if (o.t === 'pond') d -= 0.25;
     if (o.t === 'wreck') d -= 0.25;
-    if (o.t === 'campfire' || o.t === 'chest' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'stove' || o.t === 'ruin' || o.t === 'greatbanyan') d -= 0.3;
+    if (o.t === 'campfire' || o.t === 'chest' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'cache' || o.t === 'stove' || o.t === 'ruin' || o.t === 'greatbanyan') d -= 0.3;
     if (d < bestScore) { bestScore = d; best = o; }
   }
   return best;
@@ -11277,6 +11375,10 @@ function actionInfo(o) {
   if (o.t === 'crop_potato' || o.t === 'crop_chili' || o.t === 'crop_garlic') {
     const ready = G.gm >= (o.growAt || 0);
     label = ready ? '收获' : '查看作物'; dur = ready ? 0.7 : 0.4;
+  }
+  if (o.t === 'cache') {
+    if (o.looted) { label = '看看空补给箱'; dur = 0.4; }
+    else { label = '撬开补给箱'; dur = 1.2; }
   }
   if (o.t === 'cave') {
     if (o.dug) { label = '看看塌实的石窟'; dur = 0.4; }
@@ -11333,7 +11435,7 @@ function tryInteract() {
   G.player.action.end = G.gm + G.player.action.dur;
 }
 
-/* ===== js/40-logic/actions.js (587 行) ===== */
+/* ===== js/40-logic/actions.js (601 行) ===== */
 /* ---------- 采集动作 → 音效（v0.29） ---------- */
 const ACTION_SFX = {
   palm: 'rustle', tree: 'chop', bamboo: 'chop', banyan: 'chop', ironwood: 'chop', teak: 'chop',
@@ -11348,7 +11450,7 @@ const ACTION_SFX = {
   sdead: 'pickup', oyster: 'pickup', barnacle: 'pickup', turtlenest: 'pickup', birdcolony: 'pickup',
   lizard: 'pickup', beetle: 'pickup', ant: 'pickup', hermit: 'pickup', starfish: 'pickup', urchin: 'pickup',
   trap: 'pickup', snare: 'pickup', rack: 'pickup', saltpan: 'pickup',
-  fish: 'splash', pond: 'drink', spout: 'drink', wreck: 'rustle', exercise: 'swing',
+  fish: 'splash', pond: 'drink', spout: 'drink', wreck: 'rustle', cache: 'chestOpen', exercise: 'swing',
 };
 
 /* ---------- 动作可能产出的物品（用于背包 20 格容量闸门） ---------- */
@@ -11383,6 +11485,7 @@ function actionBagGate(o) {
   if (t === 'snare' && !o.catch) return true;
   if (t === 'rack' && (!o.slot || G.gm < o.readyAt)) return true;
   if (t === 'wreck' && o.looted) return true;
+  if (t === 'cache' && o.looted) return true;
   if (String(t).startsWith('crop_') && G.gm < (o.growAt || 0)) return true;
   if (t === 'pond' || t === 'spout') {
     if (!has('cup')) return true;                       // 没竹杯：只喝水不给东西
@@ -11413,6 +11516,7 @@ function actionBagGate(o) {
   else if (t === 'crop_chili') { ids = ['chili']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
   else if (t === 'crop_garlic') { ids = ['garlic']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
   else if (t === 'ruin') { ids = Object.keys(o.loot || {}); }
+  else if (t === 'cache') { ids = Object.keys(o.loot || {}); }
   else if (t === 'birdcolony') { ids = ['guano', 'feather']; }
   else ids = ACTION_LOOT[t] || null;
   if (!ids || !ids.length) return true;
@@ -11581,6 +11685,18 @@ function finishAction(a) {
       p.san = clamp(p.san + 4, 0, 100);
       toast('你摘下一朵野花，闻了闻，心里的烦躁散了些。过阵子这里还会再开。', 'good');
       scheduleRespawn(o);
+      break;
+    }
+    case 'cache': {
+      if (o.looted) { toast('补给箱已经翻空了，只剩湿透的木板和碎布。'); break; }
+      const loot = o.loot || { biscuit: 1, rope: 1, cloth: 1 };
+      const got = [];
+      for (const id in loot) { const n = loot[id] | 0; if (n > 0 && ITEMS[id]) { give(id, n); got.push(`${ITEMS[id].n}×${n}`); } }
+      o.looted = true; o.avail = false;
+      G.flags = G.flags || {};
+      G.flags.cachesFound = (G.flags.cachesFound || 0) + 1;
+      const note = o.note || '箱子里还塞着一张被海水泡皱的纸条，字迹已经模糊了。';
+      toast(`你撬开遇难者的补给箱，油布里裹着：${got.join('、')}。${note}`, 'good');
       break;
     }
     case 'cave': {
@@ -13506,7 +13622,7 @@ function showEnding(info) {
   refreshMenu();
 }
 
-/* ===== js/50-ui/hud.js (204 行) ===== */
+/* ===== js/50-ui/hud.js (219 行) ===== */
 /* 游戏内 HUD：状态条 / 环境信息 / 物品栏 / 提示 / 刻日 */
 /* =========================================================
  * HUD
@@ -13596,6 +13712,19 @@ function periodOf(hour) {
   return '深夜';
 }
 
+function currentExploreGoal() {
+  if (!G) return '';
+  G.flags = G.flags || {};
+  const f = G.flags;
+  if (!f.firstFire) return '生起第一堆火';
+  if (!f.firstShelter) return '搭庇护所过夜';
+  if (!f.foundBanyan) return '去岛心看巨榕';
+  if (!f.foundMountain) return '去岩山探石窟';
+  const total = G.cacheTotal || 0, got = f.cachesFound || 0;
+  if (total && got < total) return `找补给箱 ${got}/${total}`;
+  return G.rescueDay > 0 ? '撑到救援日' : '活下去';
+}
+
 function updateHUD(force) {
   if (!G) return;
   const p = G.player;
@@ -13613,6 +13742,8 @@ function updateHUD(force) {
 
   // 状态标签
   const tags = [];
+  const goal = currentExploreGoal();
+  if (goal) tags.push(`<span class="tag info">目标：${goal}</span>`);
   if (p.runMode) tags.push('<span class="tag info">跑步模式</span>');
   if (p.sick) tags.push('<span class="tag">生病</span>');
   if (p.poison) tags.push('<span class="tag">蛇毒</span>');
@@ -13711,7 +13842,7 @@ function doTally() {
   toast(`你在木签上郑重划下一道刻痕：已刻 ${G.tally} 天。`, 'good');
 }
 
-/* ===== js/50-ui/hover.js (136 行) ===== */
+/* ===== js/50-ui/hover.js (140 行) ===== */
 /* =========================================================
  * 悬停提示：鼠标指向场景物件 / 物品栏格子时，即时浮出名称
  *   - 场景物件：按绘制高度做椭圆命中，优先小物件（燧石 / 贝壳不会被身后的大树抢走）
@@ -13756,6 +13887,10 @@ function objSubLabel(o) {
   if (o.t === 'turtlenest' || o.t === 'turtle' || o.t === 'birdcolony') {
     if (o.avail !== false) return '';
     return o.regrow > G.gm ? `约 ${fmtDur(o.regrow - G.gm)}后刷新` : '';
+  }
+  if (o.t === 'cache') {
+    if (o.looted) return '已经翻空的遇难者补给箱 · 只剩湿木板和碎布';
+    return '被海浪冲上岛的遇难者补给箱 · 撬开也许有能用物资和前人留下的线索';
   }
   if (o.t === 'cave') {
     if (o.dug) return '已经塌实的石窟 · 不能再当庇护所';
@@ -14188,7 +14323,7 @@ function startGame(cfg) {
   buildHotbar();
   updateHUD(true);
   updateRunModeUI();
-  const tips = ['你在沙滩上醒来，头还有点晕……', 'WASD 移动，按 Shift 切换走路 / 跑步模式（跑步更耗体力，不用长按），靠近物体按 F 互动。', '摘椰子、找水塘、捡浮木——天黑前生一堆火。', '口袋里的镁棒配干草/棕榈叶就能生火：点营火时自动用。', '岛中央的岩山上有被碎石堵住的石窟：带上石镐凿开能翻出石料和旧物，但洞会塌，不能当庇护所——想安稳过夜还得自己盖。', '岛中央还有一棵千年巨榕：雨天挡雨、白天遮阴，按 F 可在树下歇脚恢复精神。丛林里有竹林、野香蕉丛、野木瓜树和蜂巢；按 C 看看能造什么。'];
+  const tips = ['你在沙滩上醒来，头还有点晕……', 'WASD 移动，按 Shift 切换走路 / 跑步模式（跑步更耗体力，不用长按），靠近物体按 F 互动。', '摘椰子、找水塘、捡浮木——天黑前生一堆火。', '口袋里的镁棒配干草/棕榈叶就能生火：点营火时自动用。', '岛中央的岩山上有被碎石堵住的石窟：带上石镐凿开能翻出石料和旧物，但洞会塌，不能当庇护所——想安稳过夜还得自己盖。', '岛中央还有一棵千年巨榕：雨天挡雨、白天遮阴，按 F 可在树下歇脚恢复精神。丛林里有竹林、野香蕉丛、野木瓜树和蜂巢；按 C 看看能造什么。', '岛上散落着遇难者留下的补给箱（小地图金色标记），撬开能拿到物资和前人线索；夜里手里有火把，还有机会把扑来的野兽逼退。'];
   let i = 0;
   const t = setInterval(() => { if (!G || curScreen !== 'game') { clearInterval(t); return; } toast(tips[i++], 'good'); if (i >= tips.length) clearInterval(t); }, 900);
   saveGame();

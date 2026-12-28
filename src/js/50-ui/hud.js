@@ -87,6 +87,19 @@ function periodOf(hour) {
   return '深夜';
 }
 
+function currentExploreGoal() {
+  if (!G) return '';
+  G.flags = G.flags || {};
+  const f = G.flags;
+  if (!f.firstFire) return '生起第一堆火';
+  if (!f.firstShelter) return '搭庇护所过夜';
+  if (!f.foundBanyan) return '去岛心看巨榕';
+  if (!f.foundMountain) return '去岩山探石窟';
+  const total = G.cacheTotal || 0, got = f.cachesFound || 0;
+  if (total && got < total) return `找补给箱 ${got}/${total}`;
+  return G.rescueDay > 0 ? '撑到救援日' : '活下去';
+}
+
 function updateHUD(force) {
   if (!G) return;
   const p = G.player;
@@ -104,6 +117,8 @@ function updateHUD(force) {
 
   // 状态标签
   const tags = [];
+  const goal = currentExploreGoal();
+  if (goal) tags.push(`<span class="tag info">目标：${goal}</span>`);
   if (p.runMode) tags.push('<span class="tag info">跑步模式</span>');
   if (p.sick) tags.push('<span class="tag">生病</span>');
   if (p.poison) tags.push('<span class="tag">蛇毒</span>');

@@ -133,7 +133,8 @@ function loadGame() {
       delete o._open;
     }
     if (s.weather && typeof s.weather === 'object') s.weather = s.weather; else s.weather = { type: 'clear', day: 1 };
-    if (!s.flags || typeof s.flags !== 'object') s.flags = {}
+    if (!s.flags || typeof s.flags !== 'object') s.flags = {};
+    if (s.cacheTotal === undefined) s.cacheTotal = s.objs.reduce((n, o) => n + (o.t === 'cache' ? 1 : 0), 0);
     if (s.wind === undefined || s.wind === null) s.wind = 1;
     s.wind = Math.max(0, Math.min(3, s.wind | 0));
     delete s.fogT;

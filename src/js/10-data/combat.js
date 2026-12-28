@@ -58,7 +58,7 @@ const ACTION_TRAIN_KIND = {
   tree: 'wood', bamboo: 'wood', palm: 'wood', banyan: 'wood', ironwood: 'wood', teak: 'wood',
   fir: 'wood', banana: 'wood', papaya: 'wood', betel: 'wood', fanpalm: 'wood', willow: 'wood',
   oak: 'wood', birch: 'wood', pandanus: 'wood', mangrove: 'wood',
-  rock: 'rock', cave: 'rock', wreck: 'rock',
+  rock: 'rock', cave: 'rock', wreck: 'rock', cache: 'rock',
   fish: 'fish',
   crab: 'tide', shrimp: 'tide', clam: 'tide', sdead: 'tide', shell: 'tide', hermit: 'tide', starfish: 'tide',
   urchin: 'tide', seaweed: 'tide', sargassum: 'tide', oyster: 'tide', barnacle: 'tide', turtlenest: 'tide',

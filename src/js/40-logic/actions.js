@@ -12,7 +12,7 @@ const ACTION_SFX = {
   sdead: 'pickup', oyster: 'pickup', barnacle: 'pickup', turtlenest: 'pickup', birdcolony: 'pickup',
   lizard: 'pickup', beetle: 'pickup', ant: 'pickup', hermit: 'pickup', starfish: 'pickup', urchin: 'pickup',
   trap: 'pickup', snare: 'pickup', rack: 'pickup', saltpan: 'pickup',
-  fish: 'splash', pond: 'drink', spout: 'drink', wreck: 'rustle', exercise: 'swing',
+  fish: 'splash', pond: 'drink', spout: 'drink', wreck: 'rustle', cache: 'chestOpen', exercise: 'swing',
 };
 
 /* ---------- 动作可能产出的物品（用于背包 20 格容量闸门） ---------- */
@@ -47,6 +47,7 @@ function actionBagGate(o) {
   if (t === 'snare' && !o.catch) return true;
   if (t === 'rack' && (!o.slot || G.gm < o.readyAt)) return true;
   if (t === 'wreck' && o.looted) return true;
+  if (t === 'cache' && o.looted) return true;
   if (String(t).startsWith('crop_') && G.gm < (o.growAt || 0)) return true;
   if (t === 'pond' || t === 'spout') {
     if (!has('cup')) return true;                       // 没竹杯：只喝水不给东西
@@ -77,6 +78,7 @@ function actionBagGate(o) {
   else if (t === 'crop_chili') { ids = ['chili']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
   else if (t === 'crop_garlic') { ids = ['garlic']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
   else if (t === 'ruin') { ids = Object.keys(o.loot || {}); }
+  else if (t === 'cache') { ids = Object.keys(o.loot || {}); }
   else if (t === 'birdcolony') { ids = ['guano', 'feather']; }
   else ids = ACTION_LOOT[t] || null;
   if (!ids || !ids.length) return true;
@@ -245,6 +247,18 @@ function finishAction(a) {
       p.san = clamp(p.san + 4, 0, 100);
       toast('你摘下一朵野花，闻了闻，心里的烦躁散了些。过阵子这里还会再开。', 'good');
       scheduleRespawn(o);
+      break;
+    }
+    case 'cache': {
+      if (o.looted) { toast('补给箱已经翻空了，只剩湿透的木板和碎布。'); break; }
+      const loot = o.loot || { biscuit: 1, rope: 1, cloth: 1 };
+      const got = [];
+      for (const id in loot) { const n = loot[id] | 0; if (n > 0 && ITEMS[id]) { give(id, n); got.push(`${ITEMS[id].n}×${n}`); } }
+      o.looted = true; o.avail = false;
+      G.flags = G.flags || {};
+      G.flags.cachesFound = (G.flags.cachesFound || 0) + 1;
+      const note = o.note || '箱子里还塞着一张被海水泡皱的纸条，字迹已经模糊了。';
+      toast(`你撬开遇难者的补给箱，油布里裹着：${got.join('、')}。${note}`, 'good');
       break;
     }
     case 'cave': {

@@ -44,7 +44,7 @@ function findTarget() {
     if (o.t === 'fish') d -= 0.55;
     if (o.t === 'pond') d -= 0.25;
     if (o.t === 'wreck') d -= 0.25;
-    if (o.t === 'campfire' || o.t === 'chest' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'stove' || o.t === 'ruin' || o.t === 'greatbanyan') d -= 0.3;
+    if (o.t === 'campfire' || o.t === 'chest' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'cache' || o.t === 'stove' || o.t === 'ruin' || o.t === 'greatbanyan') d -= 0.3;
     if (d < bestScore) { bestScore = d; best = o; }
   }
   return best;
@@ -65,6 +65,10 @@ function actionInfo(o) {
   if (o.t === 'crop_potato' || o.t === 'crop_chili' || o.t === 'crop_garlic') {
     const ready = G.gm >= (o.growAt || 0);
     label = ready ? '收获' : '查看作物'; dur = ready ? 0.7 : 0.4;
+  }
+  if (o.t === 'cache') {
+    if (o.looted) { label = '看看空补给箱'; dur = 0.4; }
+    else { label = '撬开补给箱'; dur = 1.2; }
   }
   if (o.t === 'cave') {
     if (o.dug) { label = '看看塌实的石窟'; dur = 0.4; }

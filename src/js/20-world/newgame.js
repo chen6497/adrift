@@ -129,6 +129,45 @@ function newGame(cfg) {
     if (spot) addObj('quarry', spot[0], spot[1], { infinite: true });
   }
 
+  /* 0e) 遇难者补给箱（v0.32）：沿长岛纵深分散布置 5~10 只一次性物资箱，给探索实打实的回报与路线目标 */
+  const cacheCount = Math.max(5, Math.min(10, Math.round(N / 110)));
+  const CACHE_NOTES = [
+    '箱盖内侧用刀刻着一行字：「船散了，往岛心走，榕树下能歇脚。」',
+    '一张油纸包里裹着半张航海图，只画着这座长岛的轮廓和一句「别在沙滩上过夜」。',
+    '一本泡胀的日记里写着：「听见林子里的喘息就添柴，火比刀管用。」',
+    '箱底压着一枚刻了日期的木牌，背面潦草地写着：「撑到救援船来。」',
+  ];
+  const cacheCand = [];
+  for (let y = 5; y < N - 5; y += 3) for (let x = 5; x < N - 5; x += 3) {
+    const i = y * N + x, t0 = map[i];
+    if (grid[i] >= 0 || (t0 !== T.GRASS && t0 !== T.JUNGLE && t0 !== T.HIGHLAND)) continue;
+    if (Math.hypot(x + 0.5 - (sx + 0.5), y + 0.5 - (sy + 0.5)) < 28) continue;
+    if (Math.hypot(x - banyanX, y - banyanY) < 10) continue;
+    let inland = true;
+    for (let dy = -2; dy <= 2 && inland; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const tt = map[(y + dy) * N + x + dx];
+      if (tt === T.DEEP || tt === T.SHALLOW) { inland = false; break; }
+    }
+    if (inland) cacheCand.push([x, y]);
+  }
+  const cachePts = [];
+  const pickSeeds = [[sx + 0.5, sy + 0.5]];
+  for (let k = 0; k < cacheCount && cacheCand.length; k++) {
+    let bestC = -1, bestD = -1;
+    for (let i = 0; i < cacheCand.length; i++) {
+      const c0 = cacheCand[i]; let md = 1e9;
+      for (const p0 of pickSeeds) { const dd = Math.hypot(c0[0] - p0[0], c0[1] - p0[1]); if (dd < md) md = dd; }
+      if (md > bestD) { bestD = md; bestC = i; }
+    }
+    if (bestC < 0 || bestD < 12) break;
+    const pt = cacheCand.splice(bestC, 1)[0]; cachePts.push(pt); pickSeeds.push([pt[0] + 0.5, pt[1] + 0.5]);
+    const h = hash2(pt[0], pt[1], S + 777), h2v = hash2(pt[0], pt[1], S + 779);
+    const loot = { biscuit: 1 + (h < 0.42 ? 1 : 0), rope: 1, cloth: 1 };
+    const bonus = ['bandage', 'iron', 'lighter', 'flint'][Math.floor(h2v * 4) % 4];
+    loot[bonus] = 1;
+    addObj('cache', pt[0], pt[1], { loot, note: CACHE_NOTES[Math.floor(h * CACHE_NOTES.length) % CACHE_NOTES.length] });
+  }
+
   /* 1) 按地形撒散生小物件（已占格 / 出生点跳过；竹林与大型树只保留少量林缘散生个体）
    *    v0.30：巨榕树冠下留出干净林荫空地，中心草丛不遮住巨榕树根。 */
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -290,6 +329,7 @@ function newGame(cfg) {
     char: cfg.char, perk,
     map, seen: new Uint8Array(N * N), objs, grid, groves,
     greatBanyan: banyanObj,              // 岛中央唯一千年巨榕（挡雨 / 遮阴 / 歇脚，读档时会重新定位）
+    cacheTotal: cachePts.length,         // 本局遇难者补给箱总数（HUD 探索目标进度）
     tidal: computeTidal(map, N), tide: 0.6, tideExposed: false,
     inv, lighterFuel,
     player: {
@@ -319,3 +359,5 @@ function newGame(cfg) {
   rebuildWorldIndex(G);
   return G;
 }
+
+
