@@ -41,9 +41,52 @@ function meteorNearCamp(tx, ty, rad) {
   return false;
 }
 
-/* 在整座岛的可行走陆地里随机抽一个落点：前 60 次尽量避开营地 4 格，之后放宽（营地仍可能被砸） */
+/* 营地目标列表：庇护所 / 设施 / 老秦营地（未翻空的补给箱也算） */
+function meteorCampTargets() {
+  if (!G || !Array.isArray(G.objs)) return [];
+  return G.objs.filter(o => o && o.id >= 0 && (SHELTERS[o.t] || METEOR_STRUCTURES[o.t] || o.t === 'npc_camp' || o.t === 'raft')
+    && !(o.t === 'cache' && o.looted));
+}
+
+/* v0.40：直冲营地分支——挑一栋营地建筑，落点在它 0~2 格内，保证真能砸中 / 重创 */
+function findCampMeteorTarget() {
+  const N = G.size;
+  const list = meteorCampTargets();
+  if (!list.length) return null;
+  const skip = { greatbanyan: 1, pond: 1, cave: 1, wreck: 1, meteorite: 1, quarry: 1 };
+  const base = list[Math.floor(rnd() * list.length)];
+  const bx = Math.floor(base.x), by = Math.floor(base.y);
+  for (let r = 0; r <= 2; r++) {
+    const cells = [];
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const x = bx + dx, y = by + dy;
+      if (x < 2 || y < 2 || x >= N - 2 || y >= N - 2) continue;
+      const i = y * N + x;
+      if (!TERRAIN[G.map[i]] || !TERRAIN[G.map[i]].walk) continue;
+      const id = G.grid[i];
+      if (id >= 0) {
+        const ot = G.objs[id] && G.objs[id].t;
+        if (skip[ot]) continue;
+        // 偏移格不再叠到另一座营地上（目标本身的那格 r===0 除外）
+        if (r > 0 && (SHELTERS[ot] || METEOR_STRUCTURES[ot] || ot === 'npc_camp' || ot === 'raft')) continue;
+      }
+      cells.push({ x, y });
+    }
+    if (cells.length) { const c = cells[Math.floor(rnd() * cells.length)]; return { x: c.x, y: c.y, camp: true }; }
+  }
+  return null;
+}
+
+/* 在整座岛的可行走陆地里随机抽一个落点：
+ * 25% 直接瞄准营地（落在目标 0~2 格内，真会砸家）；
+ * 其余 75% 轻度避开营地 4 格（8 次尝试，兜底不再死磕营地，允许命中 4 格外/边缘） */
 function findMeteorTarget() {
   const N = G.size;
+  if (typeof METEOR_CAMP_HIT_CHANCE === 'number' && rnd() < METEOR_CAMP_HIT_CHANCE) {
+    const ct = findCampMeteorTarget();
+    if (ct) return ct;
+  }
   const skip = { greatbanyan: 1, pond: 1, cave: 1, wreck: 1, meteorite: 1, quarry: 1 };
   for (let tries = 0; tries < 300; tries++) {
     const x = 2 + Math.floor(rnd() * Math.max(1, N - 4));
@@ -53,24 +96,21 @@ function findMeteorTarget() {
     if (!TERRAIN[t] || !TERRAIN[t].walk) continue;
     const id = G.grid[i];
     if (id >= 0 && skip[G.objs[id].t]) continue;
-    if (tries < 60 && meteorNearCamp(x, y, METEOR_CAMP_R)) continue;
+    if (tries < 8 && meteorNearCamp(x, y, METEOR_CAMP_R)) continue;
     return { x: x, y: y };
   }
-  // 兜底：从玩家附近一格一格往外扫一块远离营地的陆地
+  // 兜底：从玩家附近一格一格往外扫一块可行走陆地（不再强制避开营地）
   const p = G.player, px = Math.floor(p.x), py = Math.floor(p.y);
-  for (let safe = 0; safe < 2; safe++) {
-    for (let r = 2; r < 40; r++) {
-      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-        const x = px + dx, y = py + dy;
-        if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1) continue;
-        const i = y * N + x;
-        if (!TERRAIN[G.map[i]] || !TERRAIN[G.map[i]].walk) continue;
-        const id = G.grid[i];
-        if (id >= 0 && skip[G.objs[id].t]) continue;
-        if (safe === 0 && meteorNearCamp(x, y, METEOR_CAMP_R)) continue;
-        return { x: x, y: y };
-      }
+  for (let r = 2; r < 40; r++) {
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const x = px + dx, y = py + dy;
+      if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1) continue;
+      const i = y * N + x;
+      if (!TERRAIN[G.map[i]] || !TERRAIN[G.map[i]].walk) continue;
+      const id = G.grid[i];
+      if (id >= 0 && skip[G.objs[id].t]) continue;
+      return { x: x, y: y };
     }
   }
   return { x: Math.max(1, Math.min(N - 2, px)), y: Math.max(1, Math.min(N - 2, py)) };
@@ -101,10 +141,10 @@ function meteorTick(gdt) {
     }
     return; // 同一时间只落一颗
   }
-  /* 到点触发：先拉响 2.6 秒预警，再落地 */
+  /* 到点触发：先拉响 7 秒预警，再落地 */
   if (st.nextAt > 0 && G.gm >= st.nextAt) {
     const tgt = findMeteorTarget();
-    G.meteors.push({ x: tgt.x + 0.5, y: tgt.y + 0.5, tx: tgt.x, ty: tgt.y, t: METEOR_WARN_SEC, dur: METEOR_WARN_SEC });
+    G.meteors.push({ x: tgt.x + 0.5, y: tgt.y + 0.5, tx: tgt.x, ty: tgt.y, t: METEOR_WARN_SEC, dur: METEOR_WARN_SEC, camp: !!tgt.camp });
     st.nextAt = 0; // 落地后再排下一颗
     const pp = G.player; let dirTip = '';
     if (pp) {
@@ -113,7 +153,8 @@ function meteorTick(gdt) {
       const ew = ddx > Math.abs(ddy) * 0.5 ? '东' : ddx < -Math.abs(ddy) * 0.5 ? '西' : '';
       dirTip = `（落点在你${(ew + ns) || '近旁'}方向，约 ${Math.round(Math.hypot(ddx, ddy))} 格）`;
     }
-    toast(`☄️ 天空骤暗，一道赤红尾迹正朝岛上砸来${dirTip}——7 秒后落地！跟着落点红圈躲开：跑出 5 格外、按 E 翻滚，或躲到巨榕 / 石窟旁。`, 'warn');
+    const campTip = tgt.camp ? '⚠️ 它正直冲你的营地，快去救火或撤离！' : '';
+    toast(`☄️ 天空骤暗，一道赤红尾迹正朝岛上砸来${dirTip}——7 秒后落地！${campTip}跑出 5 格外、按 E 翻滚、按 Z 迎击招架，或躲到巨榕 / 石窟旁。`, 'warn');
     if (typeof sfx === 'function') { sfx('thunder'); sfx('warn'); }
   }
 }
@@ -219,8 +260,8 @@ function meteorImpact(m) {
     rockObj = addObj('meteorite', mx, my, { hits: METEOR_ROCK_HITS, maxHits: METEOR_ROCK_HITS });
   }
 
-  // 冲击玩家（越靠近越疼，最多 36）；翻滚无敌 / 巨榕石窟旁可挡气浪
-  let hurtPlayer = 0, hidBy = '';
+  // 冲击玩家（越靠近越疼，最多 36）；翻滚无敌 / 完美招架 0 伤 / 普通格挡吃 35% / 巨榕石窟旁可挡气浪
+  let hurtPlayer = 0, hidBy = '', parriedBlast = false, guardedBlast = false, guardBrokenBlast = false;
   if (p) {
     const pd = Math.hypot(p.x - cx, p.y - cy);
     if (pd < METEOR_HURT_R) {
@@ -240,11 +281,32 @@ function meteorImpact(m) {
             }
           }
         }
-        hurtPlayer = Math.max(1, Math.round(base * (1 - pd / METEOR_HURT_R)));
-        p.hp = clamp(p.hp - hurtPlayer, 0, 100);
-        p.hurtBy = 'meteor';
-        if (typeof addFloat === 'function') addFloat(p.x, p.y, hidBy ? `-${hurtPlayer} 掩体` : `-${hurtPlayer}`, { color: hidBy ? '#ffe066' : '#ff7a52', h: 118, size: 24 });
-        addWild(hidBy ? 1 : 4, '陨石冲击', { float: true, silent: true });
+        let raw = Math.max(1, Math.round(base * (1 - pd / METEOR_HURT_R)));
+        // v0.40：Z 格挡 / 完美招架接入陨石气浪（此前只认翻滚）
+        if (typeof isGuarding === 'function' && isGuarding() && typeof applyGuard === 'function') {
+          const g = applyGuard(raw);
+          if (g.parried) {
+            parriedBlast = true; hurtPlayer = 0;
+            addFloat(p.x, p.y, '完美招架气浪！', { h: 118, color: '#ffe066', size: 24 });
+            if (typeof sfx === 'function') sfx('parry');
+          } else if (g.guarded) {
+            guardedBlast = true; hurtPlayer = g.dmg;
+            p.hp = clamp(p.hp - hurtPlayer, 0, 100); p.hurtBy = 'meteor';
+            addFloat(p.x, p.y, `格挡 -${hurtPlayer}`, { h: 118, color: '#ffd166', size: 23 });
+            if (typeof sfx === 'function') sfx('guard');
+          } else {
+            guardBrokenBlast = true; hurtPlayer = g.dmg;
+            p.hp = clamp(p.hp - hurtPlayer, 0, 100); p.hurtBy = 'meteor';
+            addFloat(p.x, p.y, `破防 -${hurtPlayer}`, { h: 118, color: '#ff7a52', size: 24 });
+          }
+        } else {
+          hurtPlayer = raw;
+          p.hp = clamp(p.hp - hurtPlayer, 0, 100);
+          p.hurtBy = 'meteor';
+          if (typeof addFloat === 'function') addFloat(p.x, p.y, hidBy ? `-${hurtPlayer} 掩体` : `-${hurtPlayer}`, { color: hidBy ? '#ffe066' : '#ff7a52', h: 118, size: 24 });
+        }
+        if (hurtPlayer && p.hp <= 0) { /* 生命归零由末尾统一判定结局 */ }
+        addWild(parriedBlast ? 0 : (hidBy || guardedBlast ? 1 : 4), '陨石冲击', { float: true, silent: true });
       }
     }
   }
@@ -267,9 +329,14 @@ function meteorImpact(m) {
   if (near) {
     let msg = '陨石轰然落地！' + (parts.length ? parts.join('，') + '。' : '地面被砸出一个焦黑的坑。');
     if (hurtNames.length) msg += '冲击波重创了：' + hurtNames.join('、') + '。';
-    if (hidBy) msg += hidBy + '，你只受了点擦伤。';
-    if (hurtPlayer) msg += `你被气浪掀翻，受了 ${hurtPlayer} 点伤！`;
-    if (!hurtPlayer && !hidBy && p && Math.hypot(p.x - cx, p.y - cy) < METEOR_HURT_R) msg += '你及时滚出了气浪！';
+    if (parriedBlast) msg += '你举臂完美招架了气浪，毫发无伤！';
+    else if (hidBy) msg += hidBy + '，你只受了点擦伤。';
+    if (hurtPlayer) {
+      if (guardedBlast) msg += `你横臂格挡，只被气浪震伤 ${hurtPlayer} 点。`;
+      else if (guardBrokenBlast) msg += `格挡被气浪破防，你被掀翻受了 ${hurtPlayer} 点伤！`;
+      else msg += `你被气浪掀翻，受了 ${hurtPlayer} 点伤！`;
+    }
+    if (!hurtPlayer && !hidBy && !guardedBlast && !parriedBlast && p && Math.hypot(p.x - cx, p.y - cy) < METEOR_HURT_R) msg += '你及时滚出了气浪！';
     msg += '陨石岩里嵌着金子，带镐去挖。';
     toast(msg, hurtPlayer ? 'warn' : 'good');
   } else if (sheltersLost || sheltersHurt || structures) {

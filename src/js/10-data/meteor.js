@@ -8,8 +8,8 @@
  *   - 落地瞬间：半径内植被与岩石直接摧毁；普通设施/窝棚 82% 重创；竹棚 62%、
  *     竹屋 45%、石木屋 25%（正中命中石木屋只掉 65%）；落点生成可开采 3 层的陨石岩
  * ========================================================= */
-const METEOR_MIN_GAP = 480;            // 两次陨石最少间隔（游戏分钟，8h）
-const METEOR_MAX_GAP = 1320;           // 最多间隔（22h）；每次在区间内重新随机
+const METEOR_MIN_GAP = 2160;           // v0.40：两次陨石最少间隔 1.5 个游戏日（2160 游戏分钟），不再平均 2.5 分钟一颗
+const METEOR_MAX_GAP = 5760;           // 最多间隔 4 个游戏日（5760 游戏分钟）；每次在区间内重新随机
 const METEOR_FIRST_MIN = 300;          // 开局第一颗最早 5h
 const METEOR_FIRST_MAX = 960;          // 最晚 16h
 const METEOR_WARN_SEC = 7.0;           // v0.38：落地前的呼啸预警（7 秒实时秒，够跑出危险圈）
@@ -17,7 +17,8 @@ const METEOR_BLAST_R = 4.6;            // 冲击波摧毁植被 / 岩石的半�
 const METEOR_STRUCT_R = 2.4;           // 非庇护所建筑直接摧毁半径
 const METEOR_SHELTER_R = 3.8;          // 庇护所受创半径
 const METEOR_SHELTER_DMG = 0.82;       // 窝棚被命中一次打掉最大耐久的 82%
-const METEOR_CAMP_R = 4;               // v0.39：落点只轻度避开营地（4 格），不再永远绕开 8 格
+const METEOR_CAMP_R = 4;               // 普通落点轻度避开营地 4 格（直冲营地分支不受此限）
+const METEOR_CAMP_HIT_CHANCE = 0.25;   // v0.40：25% 的陨石直接瞄准营地（真的会砸庇护所 / 设施 / 农田）
 const METEOR_HIDE_R = 3.0;             // v0.38：巨榕 / 石窟旁躲气浪的有效半径
 const METEOR_ROCK_HITS = 3;            // 陨石岩可开采次数
 const METEOR_HURT_R = 3.2;             // 冲击波里玩家最多掉血 36（随距离衰减）

@@ -15,6 +15,8 @@
 ├── 荒岛求生·游戏百科.md         # 游戏百科（同步到飞书云盘）
 ├── tools/
 │   └── publish.sh             # 一键构建 + 发布到豆包网页（lark-cli）
+├── tests/
+│   └── test_v040.mjs          # 零依赖回归测试（node 直接跑，覆盖数值 / 行为 / 文案口径）
 ├── dist/
 │   └── 荒岛求生.html           # 构建产物（自包含单文件，勿手改；入库方便任意版本直接打开）
 └── src/
@@ -112,6 +114,7 @@
 ```bash
 node build.mjs            # 构建 → dist/荒岛求生.html（自动 node --check 语法校验）
 node build.mjs --watch    # 可选：监听 src/ 改动自动重建
+node tests/test_v040.mjs  # 回归测试（72 条断言，日志写到系统临时目录 adrift_test_v040.log）
 ```
 
 - 所有 JS 模块共享同一个全局作用域，由 `build.mjs` 里的 `SCRIPTS` 清单**按顺序拼接**进同一个 `<script>`，模块间直接调用函数/常量，不需要 import。

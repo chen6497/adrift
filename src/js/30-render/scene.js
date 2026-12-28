@@ -604,7 +604,7 @@ function renderGame(G, time, dt) {
     const mx = W - ms - 20;
     // 时钟随窗口缩放后高度会变，小地图跟着让开，避免叠在状态栏下面
     let my = Math.max(108, Math.round(14 + 136 * (typeof HUD_SCALE === 'number' ? HUD_SCALE : 1)));
-    if (W < 600) my = Math.max(my, 150); // v0.39：窄屏时钟紧凑换行后仍更高，小地图再让开一点
+    if (W < 640) my = Math.max(my, 150); // v0.39/v0.40：≤620px 时钟换行变高，小地图让开；621~639 也给足余量
     ctx.fillStyle = 'rgba(10,16,28,.86)'; ctx.fillRect(mx - 8, my - 8, ms + 16, ms + 16);
     ctx.strokeStyle = 'rgba(233,196,106,.5)'; ctx.lineWidth = 1; ctx.strokeRect(mx - 8, my - 8, ms + 16, ms + 16);
     if (terrainChunkState && terrainChunkState.G === G) {

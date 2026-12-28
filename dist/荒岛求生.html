@@ -182,8 +182,8 @@ select:focus,.txt:focus{border-color:var(--gold);}
   #guideCard{width:196px;font-size:10.5px;padding:6px 8px;line-height:1.42;opacity:.94;}
   #guideCard .gTitle{font-size:11.5px;}
 }
-/* v0.39：超窄屏（<560）压缩左上状态、时钟与快捷栏，避免时钟压住小地图、10 格快捷栏出屏 */
-@media (max-width: 560px){
+/* v0.39：超窄屏压缩左上状态、时钟与快捷栏；v0.40 断点提到 620px，覆盖 561~613px 快捷栏 614px 溢出区间 */
+@media (max-width: 620px){
   #stats{width:186px;left:6px;top:6px;padding:6px 8px;gap:3px;}
   .stat{font-size:11px;gap:5px;}
   .stat .lb{width:28px;}
@@ -1455,7 +1455,7 @@ const OBJ_DEF = {
   sargassum:{ n: '马尾藻',     verb: '采马尾藻', dur: 0.5, block: false },
 };
 
-/* ===== js/10-data/meteor.js (34 行) ===== */
+/* ===== js/10-data/meteor.js (35 行) ===== */
 /* =========================================================
  * 陨石事件 / 陨石岩 / 金子（v0.35，v0.38 反制改版）
  *   - 不定期、无规律随机触发（间隔在 MIN_GAP ~ MAX_GAP 之间重新随机）
@@ -1466,8 +1466,8 @@ const OBJ_DEF = {
  *   - 落地瞬间：半径内植被与岩石直接摧毁；普通设施/窝棚 82% 重创；竹棚 62%、
  *     竹屋 45%、石木屋 25%（正中命中石木屋只掉 65%）；落点生成可开采 3 层的陨石岩
  * ========================================================= */
-const METEOR_MIN_GAP = 480;            // 两次陨石最少间隔（游戏分钟，8h）
-const METEOR_MAX_GAP = 1320;           // 最多间隔（22h）；每次在区间内重新随机
+const METEOR_MIN_GAP = 2160;           // v0.40：两次陨石最少间隔 1.5 个游戏日（2160 游戏分钟），不再平均 2.5 分钟一颗
+const METEOR_MAX_GAP = 5760;           // 最多间隔 4 个游戏日（5760 游戏分钟）；每次在区间内重新随机
 const METEOR_FIRST_MIN = 300;          // 开局第一颗最早 5h
 const METEOR_FIRST_MAX = 960;          // 最晚 16h
 const METEOR_WARN_SEC = 7.0;           // v0.38：落地前的呼啸预警（7 秒实时秒，够跑出危险圈）
@@ -1475,7 +1475,8 @@ const METEOR_BLAST_R = 4.6;            // 冲击波摧毁植被 / 岩石的半�
 const METEOR_STRUCT_R = 2.4;           // 非庇护所建筑直接摧毁半径
 const METEOR_SHELTER_R = 3.8;          // 庇护所受创半径
 const METEOR_SHELTER_DMG = 0.82;       // 窝棚被命中一次打掉最大耐久的 82%
-const METEOR_CAMP_R = 4;               // v0.39：落点只轻度避开营地（4 格），不再永远绕开 8 格
+const METEOR_CAMP_R = 4;               // 普通落点轻度避开营地 4 格（直冲营地分支不受此限）
+const METEOR_CAMP_HIT_CHANCE = 0.25;   // v0.40：25% 的陨石直接瞄准营地（真的会砸庇护所 / 设施 / 农田）
 const METEOR_HIDE_R = 3.0;             // v0.38：巨榕 / 石窟旁躲气浪的有效半径
 const METEOR_ROCK_HITS = 3;            // 陨石岩可开采次数
 const METEOR_HURT_R = 3.2;             // 冲击波里玩家最多掉血 36（随距离衰减）
@@ -9820,7 +9821,7 @@ function renderGame(G, time, dt) {
     const mx = W - ms - 20;
     // 时钟随窗口缩放后高度会变，小地图跟着让开，避免叠在状态栏下面
     let my = Math.max(108, Math.round(14 + 136 * (typeof HUD_SCALE === 'number' ? HUD_SCALE : 1)));
-    if (W < 600) my = Math.max(my, 150); // v0.39：窄屏时钟紧凑换行后仍更高，小地图再让开一点
+    if (W < 640) my = Math.max(my, 150); // v0.39/v0.40：≤620px 时钟换行变高，小地图让开；621~639 也给足余量
     ctx.fillStyle = 'rgba(10,16,28,.86)'; ctx.fillRect(mx - 8, my - 8, ms + 16, ms + 16);
     ctx.strokeStyle = 'rgba(233,196,106,.5)'; ctx.lineWidth = 1; ctx.strokeRect(mx - 8, my - 8, ms + 16, ms + 16);
     if (terrainChunkState && terrainChunkState.G === G) {
@@ -11642,7 +11643,7 @@ function addObj(t, x, y, extra) {
   return registerObj(o);
 }
 
-/* ===== js/40-logic/guide.js (160 行) ===== */
+/* ===== js/40-logic/guide.js (171 行) ===== */
 /* =========================================================
  * v0.38 生存指引任务链（HUD 左侧引导卡 + 方向箭头）
  *   不强制、不锁进度，只告诉新手「下一步最值得做什么」。
@@ -11790,6 +11791,17 @@ function guideFindRaftSpot() {
 function updateGuideCard() {
   if (!G) return;
   const card = $('guideCard'); if (!card) return;
+  // v0.40：窄屏下提示条会盖住指引卡——按提示条实际底边动态下移，文案不变也每帧重排
+  card.style.top = '';
+  const toasts = $('toasts');
+  if (toasts) {
+    const tb = toasts.getBoundingClientRect(), cb = card.getBoundingClientRect();
+    if (tb.height > 0 && tb.bottom + 6 > cb.top && tb.left < cb.right + 8) {
+      const host = card.offsetParent || card.parentElement;
+      const hb = host ? host.getBoundingClientRect() : { top: 0 };
+      card.style.top = Math.round(tb.bottom + 8 - hb.top) + 'px';
+    }
+  }
   const step = findGuideStep();
   let arrowHtml = '';
   if (step.target) {
@@ -11906,7 +11918,7 @@ function respawnTick() {
   }
 }
 
-/* ===== js/40-logic/meteor.js (292 行) ===== */
+/* ===== js/40-logic/meteor.js (359 行) ===== */
 /* =========================================================
  * 陨石事件逻辑（v0.35）
  *   - 间隔随机：G.meteor.nextAt 到点后开始 2.6 秒预警，落点在全岛陆地随机抽取
@@ -11950,9 +11962,52 @@ function meteorNearCamp(tx, ty, rad) {
   return false;
 }
 
-/* 在整座岛的可行走陆地里随机抽一个落点：前 60 次尽量避开营地 4 格，之后放宽（营地仍可能被砸） */
+/* 营地目标列表：庇护所 / 设施 / 老秦营地（未翻空的补给箱也算） */
+function meteorCampTargets() {
+  if (!G || !Array.isArray(G.objs)) return [];
+  return G.objs.filter(o => o && o.id >= 0 && (SHELTERS[o.t] || METEOR_STRUCTURES[o.t] || o.t === 'npc_camp' || o.t === 'raft')
+    && !(o.t === 'cache' && o.looted));
+}
+
+/* v0.40：直冲营地分支——挑一栋营地建筑，落点在它 0~2 格内，保证真能砸中 / 重创 */
+function findCampMeteorTarget() {
+  const N = G.size;
+  const list = meteorCampTargets();
+  if (!list.length) return null;
+  const skip = { greatbanyan: 1, pond: 1, cave: 1, wreck: 1, meteorite: 1, quarry: 1 };
+  const base = list[Math.floor(rnd() * list.length)];
+  const bx = Math.floor(base.x), by = Math.floor(base.y);
+  for (let r = 0; r <= 2; r++) {
+    const cells = [];
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const x = bx + dx, y = by + dy;
+      if (x < 2 || y < 2 || x >= N - 2 || y >= N - 2) continue;
+      const i = y * N + x;
+      if (!TERRAIN[G.map[i]] || !TERRAIN[G.map[i]].walk) continue;
+      const id = G.grid[i];
+      if (id >= 0) {
+        const ot = G.objs[id] && G.objs[id].t;
+        if (skip[ot]) continue;
+        // 偏移格不再叠到另一座营地上（目标本身的那格 r===0 除外）
+        if (r > 0 && (SHELTERS[ot] || METEOR_STRUCTURES[ot] || ot === 'npc_camp' || ot === 'raft')) continue;
+      }
+      cells.push({ x, y });
+    }
+    if (cells.length) { const c = cells[Math.floor(rnd() * cells.length)]; return { x: c.x, y: c.y, camp: true }; }
+  }
+  return null;
+}
+
+/* 在整座岛的可行走陆地里随机抽一个落点：
+ * 25% 直接瞄准营地（落在目标 0~2 格内，真会砸家）；
+ * 其余 75% 轻度避开营地 4 格（8 次尝试，兜底不再死磕营地，允许命中 4 格外/边缘） */
 function findMeteorTarget() {
   const N = G.size;
+  if (typeof METEOR_CAMP_HIT_CHANCE === 'number' && rnd() < METEOR_CAMP_HIT_CHANCE) {
+    const ct = findCampMeteorTarget();
+    if (ct) return ct;
+  }
   const skip = { greatbanyan: 1, pond: 1, cave: 1, wreck: 1, meteorite: 1, quarry: 1 };
   for (let tries = 0; tries < 300; tries++) {
     const x = 2 + Math.floor(rnd() * Math.max(1, N - 4));
@@ -11962,24 +12017,21 @@ function findMeteorTarget() {
     if (!TERRAIN[t] || !TERRAIN[t].walk) continue;
     const id = G.grid[i];
     if (id >= 0 && skip[G.objs[id].t]) continue;
-    if (tries < 60 && meteorNearCamp(x, y, METEOR_CAMP_R)) continue;
+    if (tries < 8 && meteorNearCamp(x, y, METEOR_CAMP_R)) continue;
     return { x: x, y: y };
   }
-  // 兜底：从玩家附近一格一格往外扫一块远离营地的陆地
+  // 兜底：从玩家附近一格一格往外扫一块可行走陆地（不再强制避开营地）
   const p = G.player, px = Math.floor(p.x), py = Math.floor(p.y);
-  for (let safe = 0; safe < 2; safe++) {
-    for (let r = 2; r < 40; r++) {
-      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-        const x = px + dx, y = py + dy;
-        if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1) continue;
-        const i = y * N + x;
-        if (!TERRAIN[G.map[i]] || !TERRAIN[G.map[i]].walk) continue;
-        const id = G.grid[i];
-        if (id >= 0 && skip[G.objs[id].t]) continue;
-        if (safe === 0 && meteorNearCamp(x, y, METEOR_CAMP_R)) continue;
-        return { x: x, y: y };
-      }
+  for (let r = 2; r < 40; r++) {
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const x = px + dx, y = py + dy;
+      if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1) continue;
+      const i = y * N + x;
+      if (!TERRAIN[G.map[i]] || !TERRAIN[G.map[i]].walk) continue;
+      const id = G.grid[i];
+      if (id >= 0 && skip[G.objs[id].t]) continue;
+      return { x: x, y: y };
     }
   }
   return { x: Math.max(1, Math.min(N - 2, px)), y: Math.max(1, Math.min(N - 2, py)) };
@@ -12010,10 +12062,10 @@ function meteorTick(gdt) {
     }
     return; // 同一时间只落一颗
   }
-  /* 到点触发：先拉响 2.6 秒预警，再落地 */
+  /* 到点触发：先拉响 7 秒预警，再落地 */
   if (st.nextAt > 0 && G.gm >= st.nextAt) {
     const tgt = findMeteorTarget();
-    G.meteors.push({ x: tgt.x + 0.5, y: tgt.y + 0.5, tx: tgt.x, ty: tgt.y, t: METEOR_WARN_SEC, dur: METEOR_WARN_SEC });
+    G.meteors.push({ x: tgt.x + 0.5, y: tgt.y + 0.5, tx: tgt.x, ty: tgt.y, t: METEOR_WARN_SEC, dur: METEOR_WARN_SEC, camp: !!tgt.camp });
     st.nextAt = 0; // 落地后再排下一颗
     const pp = G.player; let dirTip = '';
     if (pp) {
@@ -12022,7 +12074,8 @@ function meteorTick(gdt) {
       const ew = ddx > Math.abs(ddy) * 0.5 ? '东' : ddx < -Math.abs(ddy) * 0.5 ? '西' : '';
       dirTip = `（落点在你${(ew + ns) || '近旁'}方向，约 ${Math.round(Math.hypot(ddx, ddy))} 格）`;
     }
-    toast(`☄️ 天空骤暗，一道赤红尾迹正朝岛上砸来${dirTip}——7 秒后落地！跟着落点红圈躲开：跑出 5 格外、按 E 翻滚，或躲到巨榕 / 石窟旁。`, 'warn');
+    const campTip = tgt.camp ? '⚠️ 它正直冲你的营地，快去救火或撤离！' : '';
+    toast(`☄️ 天空骤暗，一道赤红尾迹正朝岛上砸来${dirTip}——7 秒后落地！${campTip}跑出 5 格外、按 E 翻滚、按 Z 迎击招架，或躲到巨榕 / 石窟旁。`, 'warn');
     if (typeof sfx === 'function') { sfx('thunder'); sfx('warn'); }
   }
 }
@@ -12128,8 +12181,8 @@ function meteorImpact(m) {
     rockObj = addObj('meteorite', mx, my, { hits: METEOR_ROCK_HITS, maxHits: METEOR_ROCK_HITS });
   }
 
-  // 冲击玩家（越靠近越疼，最多 36）；翻滚无敌 / 巨榕石窟旁可挡气浪
-  let hurtPlayer = 0, hidBy = '';
+  // 冲击玩家（越靠近越疼，最多 36）；翻滚无敌 / 完美招架 0 伤 / 普通格挡吃 35% / 巨榕石窟旁可挡气浪
+  let hurtPlayer = 0, hidBy = '', parriedBlast = false, guardedBlast = false, guardBrokenBlast = false;
   if (p) {
     const pd = Math.hypot(p.x - cx, p.y - cy);
     if (pd < METEOR_HURT_R) {
@@ -12149,11 +12202,32 @@ function meteorImpact(m) {
             }
           }
         }
-        hurtPlayer = Math.max(1, Math.round(base * (1 - pd / METEOR_HURT_R)));
-        p.hp = clamp(p.hp - hurtPlayer, 0, 100);
-        p.hurtBy = 'meteor';
-        if (typeof addFloat === 'function') addFloat(p.x, p.y, hidBy ? `-${hurtPlayer} 掩体` : `-${hurtPlayer}`, { color: hidBy ? '#ffe066' : '#ff7a52', h: 118, size: 24 });
-        addWild(hidBy ? 1 : 4, '陨石冲击', { float: true, silent: true });
+        let raw = Math.max(1, Math.round(base * (1 - pd / METEOR_HURT_R)));
+        // v0.40：Z 格挡 / 完美招架接入陨石气浪（此前只认翻滚）
+        if (typeof isGuarding === 'function' && isGuarding() && typeof applyGuard === 'function') {
+          const g = applyGuard(raw);
+          if (g.parried) {
+            parriedBlast = true; hurtPlayer = 0;
+            addFloat(p.x, p.y, '完美招架气浪！', { h: 118, color: '#ffe066', size: 24 });
+            if (typeof sfx === 'function') sfx('parry');
+          } else if (g.guarded) {
+            guardedBlast = true; hurtPlayer = g.dmg;
+            p.hp = clamp(p.hp - hurtPlayer, 0, 100); p.hurtBy = 'meteor';
+            addFloat(p.x, p.y, `格挡 -${hurtPlayer}`, { h: 118, color: '#ffd166', size: 23 });
+            if (typeof sfx === 'function') sfx('guard');
+          } else {
+            guardBrokenBlast = true; hurtPlayer = g.dmg;
+            p.hp = clamp(p.hp - hurtPlayer, 0, 100); p.hurtBy = 'meteor';
+            addFloat(p.x, p.y, `破防 -${hurtPlayer}`, { h: 118, color: '#ff7a52', size: 24 });
+          }
+        } else {
+          hurtPlayer = raw;
+          p.hp = clamp(p.hp - hurtPlayer, 0, 100);
+          p.hurtBy = 'meteor';
+          if (typeof addFloat === 'function') addFloat(p.x, p.y, hidBy ? `-${hurtPlayer} 掩体` : `-${hurtPlayer}`, { color: hidBy ? '#ffe066' : '#ff7a52', h: 118, size: 24 });
+        }
+        if (hurtPlayer && p.hp <= 0) { /* 生命归零由末尾统一判定结局 */ }
+        addWild(parriedBlast ? 0 : (hidBy || guardedBlast ? 1 : 4), '陨石冲击', { float: true, silent: true });
       }
     }
   }
@@ -12176,9 +12250,14 @@ function meteorImpact(m) {
   if (near) {
     let msg = '陨石轰然落地！' + (parts.length ? parts.join('，') + '。' : '地面被砸出一个焦黑的坑。');
     if (hurtNames.length) msg += '冲击波重创了：' + hurtNames.join('、') + '。';
-    if (hidBy) msg += hidBy + '，你只受了点擦伤。';
-    if (hurtPlayer) msg += `你被气浪掀翻，受了 ${hurtPlayer} 点伤！`;
-    if (!hurtPlayer && !hidBy && p && Math.hypot(p.x - cx, p.y - cy) < METEOR_HURT_R) msg += '你及时滚出了气浪！';
+    if (parriedBlast) msg += '你举臂完美招架了气浪，毫发无伤！';
+    else if (hidBy) msg += hidBy + '，你只受了点擦伤。';
+    if (hurtPlayer) {
+      if (guardedBlast) msg += `你横臂格挡，只被气浪震伤 ${hurtPlayer} 点。`;
+      else if (guardBrokenBlast) msg += `格挡被气浪破防，你被掀翻受了 ${hurtPlayer} 点伤！`;
+      else msg += `你被气浪掀翻，受了 ${hurtPlayer} 点伤！`;
+    }
+    if (!hurtPlayer && !hidBy && !guardedBlast && !parriedBlast && p && Math.hypot(p.x - cx, p.y - cy) < METEOR_HURT_R) msg += '你及时滚出了气浪！';
     msg += '陨石岩里嵌着金子，带镐去挖。';
     toast(msg, hurtPlayer ? 'warn' : 'good');
   } else if (sheltersLost || sheltersHurt || structures) {
@@ -15043,7 +15122,7 @@ function updateGame(dt) {
   if (typeof p.staminaDelay !== 'number') p.staminaDelay = 0;
   if (p.staminaDelay > 0) p.staminaDelay = Math.max(0, p.staminaDelay - gdt);
   let mx = 0, my = 0;
-  if (!p.action && !p.dodge && !p.guard) {
+  if (!p.action && !p.dodge) {
     if (KEYS.w || KEYS.arrowup) { mx -= 1; my -= 1; }
     if (KEYS.s || KEYS.arrowdown) { mx += 1; my += 1; }
     if (KEYS.a || KEYS.arrowleft) { mx -= 1; my += 1; }
@@ -17415,14 +17494,14 @@ const HELP_HTML = `
   <b>武器特色</b>：斧类重击延长野人踉跄与破防；镐类（石镐 / 铁镐 / 金镐）破甲，对动物与野人 +20%；矛类（竹矛 / 铁矛 / 金矛）对大型动物 +25%，对正在蓄力的野人穿刺 +25%，被夜兽扑咬时横矛减伤更高；小刀出手快、耗精力更少；金器暴击倍率更高。<br>
   野人分<b>斥候</b>（快而脆、打完绕圈）、<b>壮汉</b>（慢而重、暴击也难打退）、<b>精英</b>（每波最多 1 个）。看清前摇：能滚就滚，能招架就招架；尖刺拒马能替你挡刀但会掉耐久。</div>
   <h4>人性 / 野性</h4>
-  <div class="helpNote">吃生食、喝生水、受伤、精神低于 30 都会推高野性；野性 ≥50 起增加近战伤害但压低精神上限，满 100 会沦为野人失败。烤熟的食物、急救包、庇护所安睡、刻日、巨榕静心（精神 +14、野性 -2）、与老秦相处都能拉回人性。<b>金护符</b>只让野性增长 -10%，是护身符不是免罪符。野性在 <b>35~89</b> 时会触发<b>人性试炼</b>（约每天一次）：有熟食时吃掉可换野性 -10、精神 +5；没有熟食硬扛只回野性 -2，却要付出精神 -14、生命 -4 的代价；也可以顺从野性换饱腹 +20、野性 +10 与 12 小时内近战 +10%（同时获得 12 小时狂暴增幅）。</div>
+  <div class="helpNote">吃生食、喝生水、受伤、精神低于 30 都会推高野性；野性 ≥25 起就增加近战伤害（25 / 50 / 75 三档分别 +6% / +14% / +24%），但 50 起精神上限被压低到 80、75 只剩 60，满 100 会沦为野人失败。烤熟的食物、急救包、庇护所安睡、刻日、巨榕静心（精神 +14、野性 -2）、与老秦相处都能拉回人性。<b>金护符</b>只让野性增长 -10%，是护身符不是免罪符。野性在 <b>35~89</b> 时会触发<b>人性试炼</b>（约每天一次）：有熟食时吃掉可换野性 -10、精神 +5；没有熟食硬扛只回野性 -2，却要付出精神 -14、生命 -4 的代价；也可以顺从野性换饱腹 +20、野性 +10 与 12 小时内近战 +10%（同时获得 12 小时狂暴增幅）。</div>
   <h4>背包与负重</h4>
   <div class="helpNote">20 格背包按种类叠放，但每件物品都有重量；总重超过负重上限（初始 30 kg，体魄越高越高）25% 开始减速，满重一步也走不动、也捡不了新东西。按 <kbd>B</kbd> 可按分类 / 名称过滤、搜索与排序；<b>「丢最重」需要再点一次确认，且不会选你当前装备的武器</b>。木箱支持「全部存入」「只存材料食物」「尽量取出」。</div>
   <h4>营地设施与老秦</h4>
   <div class="helpNote">在出生点到岛心的半路上能找到<b>漂流者老秦</b>：每天可交谈一次（精神 +4，不再白送野性回落）；每天可交换一次补给（3 石块 → 1 急救包；或 1 生鱼 → 1 烤鱼 + 1 破布）；每 <b>3 天</b>可打听一次最近的未开补给箱；分一份熟食给他（精神 +8、野性 -5）。他还有<b>两段托付</b>：①帮老秦修灶棚（木材×3 + 石块×3 → 燧石×2 + 绳索×1，并标出最近补给箱）；②给老秦带一份熟食（→ 铁片×1、精神 +10、野性 -3）。<br>
   <b>雨水收集器</b>（竹竿×3、藤蔓×1、大叶×2）只在<b>下雨 / 暴雨</b>时自动接水，晴天一滴也接不到；最多存 <b>4 杯</b>，按 F 收成竹杯水，每杯只让野性 -0.15，不能再靠它把野性线做穿。</div>
   <h4>随机事件与应对</h4>
-  <div class="helpNote"><b>陨石</b>：不定期无规律坠落，落地前有 7 秒警报、HUD 倒计时与落点危险圈；翻滚或跑出危险圈，也可躲在巨榕 / 石窟旁挡掉 70% 气浪。落点只轻度避开营地（少量尝试避开 4 格），<b>营地、设施和庇护所确实会被砸中</b>：石木屋 -25%（正中 -65%）、竹屋 -45%、竹棚 -62%、窝棚 -82%，普通设施直接摧毁，半径内植被与岩石直接抹平。陨石岩可挖 3 层，产出石料 / 燧石 / <b>金子</b>；金子也能从约 <b>1/4</b> 的补给箱（保底 1 箱）与 <b>35%</b> 的精英野人身上获得，用于制作金镐、金斧、金矛、金护符。<br>
+  <div class="helpNote"><b>陨石</b>：每 <b>1.5~4 个游戏日</b>随机坠落一颗（开局首颗 5~16 小时），落地前有 7 秒警报、HUD 倒计时与落点危险圈；跑出危险圈、按 <kbd>E</kbd> 翻滚无敌，或按住 <kbd>Z</kbd> 在 0.16 秒内迎击<b>完美招架气浪</b>（0 伤害；普通格挡只吃 35%），也可躲在巨榕 / 石窟旁挡掉 70% 气浪。每颗陨石有 <b>25%</b> 概率直冲你的营地（落在目标 0~2 格内），其余只轻度避开营地 4 格：<b>庇护所、设施、农田和植被都会被砸</b>——石木屋 -25%（正中 -65%）、竹屋 -45%、竹棚 -62%、窝棚 -82%，普通设施直接摧毁，半径内植被与岩石直接抹平。陨石岩可挖 3 层，产出石料 / 燧石 / <b>金子</b>（一颗共 6 石 + 3 金）；金子也能从约 <b>1/4</b> 的补给箱（保底 1 箱）与 <b>35%</b> 的精英野人身上获得，用于制作金镐、金斧、金矛、金护符。<br>
   <b>野人</b>：每 6 天黄昏一波，16:00 预警；第 N 波 N 人、单波最多 6 人、最多 1 个精英。<br>
   <b>夜间野兽</b>：每 <b>18 秒</b>判定一次，初始 <b>10%</b>，未中则翻倍；屋里有火最安全，火把有概率逼退，拒马有 55% 概率挡退；第 1 夜概率封顶 <b>50%</b>、整夜最多来 1 只；每次袭击后有 <b>3 小时（180 分钟）</b>冷静期，别以为能高枕无忧。</div>
   <h4>制作、科技分层与结局</h4>
@@ -17764,7 +17843,7 @@ function startGame(cfg) {
     '天黑前生一堆火：出生点附近有干草，营火要木材×2 + 干草×3，镁棒会自动引火。第一夜最多只来 1 只野兽，有火它就不敢靠近。',
     '岛心岩山有石窟（带镐凿开，会塌、不能当庇护所）和千年巨榕（按 F 歇脚回精神，还能挡陨石气浪）。',
     '幸存者老秦能交谈、交换、打听补给箱；补给箱与陨石岩藏着金子，可打金镐 / 金斧 / 金矛 / 金护符。野性 35~89 会触发「人性试炼」二选一。',
-    '战斗别只会连点：出手、翻滚（E）都耗精力；按住 Z 格挡、看准前摇瞬间挡下可完美招架并反击。陨石落地前 7 秒警报，跑出 5 格外或翻滚躲避。',
+    '战斗别只会连点：出手、翻滚（E）都耗精力；按住 Z 可缓慢横移举盾，看准前摇瞬间挡下能完美招架并反击。陨石每 1.5~4 天随机落一颗，7 秒警报：跑出 5 格外、翻滚，或按 Z 迎击招架气浪；每 4 颗里约有 1 颗会直冲你的营地。',
     '背包既看格也看负重：超过负重上限 25% 就变慢，满重定身且拿不了新东西；按 B 分类 / 搜索 / 丢最重，多余的存木箱。',
     '不想干等救援：凑齐材料在靠海沙滩扎木筏（按 F 推筏出海）主动离岛；每 6 天 17:00 野人来袭，提前立尖刺拒马。',
   ];

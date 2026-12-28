@@ -145,6 +145,17 @@ function guideFindRaftSpot() {
 function updateGuideCard() {
   if (!G) return;
   const card = $('guideCard'); if (!card) return;
+  // v0.40：窄屏下提示条会盖住指引卡——按提示条实际底边动态下移，文案不变也每帧重排
+  card.style.top = '';
+  const toasts = $('toasts');
+  if (toasts) {
+    const tb = toasts.getBoundingClientRect(), cb = card.getBoundingClientRect();
+    if (tb.height > 0 && tb.bottom + 6 > cb.top && tb.left < cb.right + 8) {
+      const host = card.offsetParent || card.parentElement;
+      const hb = host ? host.getBoundingClientRect() : { top: 0 };
+      card.style.top = Math.round(tb.bottom + 8 - hb.top) + 'px';
+    }
+  }
   const step = findGuideStep();
   let arrowHtml = '';
   if (step.target) {

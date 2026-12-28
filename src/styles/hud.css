@@ -66,8 +66,8 @@
   #guideCard{width:196px;font-size:10.5px;padding:6px 8px;line-height:1.42;opacity:.94;}
   #guideCard .gTitle{font-size:11.5px;}
 }
-/* v0.39：超窄屏（<560）压缩左上状态、时钟与快捷栏，避免时钟压住小地图、10 格快捷栏出屏 */
-@media (max-width: 560px){
+/* v0.39：超窄屏压缩左上状态、时钟与快捷栏；v0.40 断点提到 620px，覆盖 561~613px 快捷栏 614px 溢出区间 */
+@media (max-width: 620px){
   #stats{width:186px;left:6px;top:6px;padding:6px 8px;gap:3px;}
   .stat{font-size:11px;gap:5px;}
   .stat .lb{width:28px;}

@@ -39,7 +39,7 @@ function updateGame(dt) {
   if (typeof p.staminaDelay !== 'number') p.staminaDelay = 0;
   if (p.staminaDelay > 0) p.staminaDelay = Math.max(0, p.staminaDelay - gdt);
   let mx = 0, my = 0;
-  if (!p.action && !p.dodge && !p.guard) {
+  if (!p.action && !p.dodge) {
     if (KEYS.w || KEYS.arrowup) { mx -= 1; my -= 1; }
     if (KEYS.s || KEYS.arrowdown) { mx += 1; my += 1; }
     if (KEYS.a || KEYS.arrowleft) { mx -= 1; my += 1; }
