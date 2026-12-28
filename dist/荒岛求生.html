@@ -254,7 +254,8 @@ select:focus,.txt:focus{border-color:var(--gold);}
 .bslot .bsIdx{position:absolute;left:4px;top:2px;font-size:9px;color:#56657f;}
 .bslot .bsIc{font-size:20px;line-height:1;}
 .bslot .bsNm{font-size:10.5px;color:#d5deeb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin-top:1px;}
-.bslot .bsCt{position:absolute;right:5px;top:3px;font-size:11px;color:var(--gold);font-weight:700;}
+.bslot .bsCt{position:absolute;right:5px;top:3px;font-size:11px;color:var(--gold);font-weight:700;text-align:right;line-height:1.05;}
+.bslot .bsCt .bsWt{display:block;font-size:8px;font-weight:400;color:#8ea3bf;letter-spacing:0;}
 .bslot .bsEq{position:absolute;left:4px;bottom:2px;font-size:9px;color:#7fb069;}
 .bslot .bsDropWrap{position:absolute;right:3px;bottom:3px;display:flex;gap:3px;}
 .bslot .bsDrop{font-size:9.5px;padding:1px 4px;border-radius:4px;line-height:1.35;
@@ -772,7 +773,7 @@ select:focus,.txt:focus{border-color:var(--gold);}
     <div id="bagPanel" class="hidden">
       <h3>背 包 <span class="panelCap" id="bagCap"></span><button id="btnCloseBag">关闭 B</button></h3>
       <div id="bagGrid" class="bagGrid"></div>
-      <div class="bagTip">点物品使用 / 吃 · 每格右下角常驻「丢1 / 丢全」可主动丢弃 · 最多携带 <b>20 格</b>（同种物品叠一格，满了采不了新种类）· 木材 ×5 可做木箱存放</div>
+      <div class="bagTip">点物品使用 / 吃 · 每格右下角常驻「丢1 / 丢全」可主动丢弃 · 最多携带 <b>20 格</b>；每件物品都有重量，总重超过负重上限（初始 <b>30 kg</b>，体魄越高上限越高）会越走越慢，<b>满重直接动不了、也拿不了新东西</b>——该丢就丢，或存进木箱。· 木材 ×5 可做木箱存放</div>
     </div>
     <div id="chestPanel" class="hidden">
       <h3>木 箱 <button id="btnCloseChest">关闭 Esc</button></h3>
@@ -786,7 +787,7 @@ select:focus,.txt:focus{border-color:var(--gold);}
           <div id="chestBoxGrid" class="bagGrid"></div>
         </div>
       </div>
-      <div class="bagTip">点「存1 / 存全」把背包里的物品放进木箱；点「取1 / 取全」拿回背包（背包满了取不走）</div>
+      <div class="bagTip">点「存1 / 存全」把背包里的物品放进木箱；点「取1 / 取全」拿回背包（背包满了或超重取不走，取全时只拿得走装得下的部分）</div>
     </div>
   </div>
 
@@ -855,7 +856,7 @@ const TERRAIN = [
 /* 图块抬升高度（px）：高地 / 岩石 / 岩山主峰形成连续山体（山根与地面相连，主峰更高） */
 const ELEV = [0, 0, 0, 0, 0, 32, 80, 120];
 
-/* ===== js/10-data/items.js (101 行) ===== */
+/* ===== js/10-data/items.js (134 行) ===== */
 /* 物品表（id 即键名，底部自动回填 .id） */
 /* ---------- 物品 ---------- */
 const ITEMS = {
@@ -956,6 +957,39 @@ const ITEMS = {
   hardwood:  { n: '硬木', ic: '🪵', k: 'mat', d: '铁木 / 柚木的心材，坚硬耐腐、沉甸甸。' },
 };
 for (const id in ITEMS) ITEMS[id].id = id;
+
+/* ---------- 物品重量（v0.36，单位 kg / 件） ----------
+ * 同种物品仍可叠格，但每多拿一件都会实打实压在身上：总重超过负重上限就一步也挪不动。
+ * 数值按“一次采集 / 一顿吃 / 一根木头”的直觉标定，木头、石头、硬木、猎物最压秤，金器与铁器次之。 */
+const ITEM_WT = {
+  coconut: 1.2, coconut_c: 1.0, berry: 0.3, berry_c: 0.3,
+  shell: 0.4, shell_c: 0.3, mushroom: 0.2, mushroom_c: 0.2,
+  fish_raw: 1.0, fish_c: 0.8, wood: 2.0, twig: 0.15,
+  grass: 0.35, stone: 2.8, flint: 0.4, vine: 0.35,
+  leaf: 0.35, rope: 0.45, cloth: 0.2, iron: 1.0,
+  gold: 0.9, lighter: 0.1, watch: 0.1, knife: 0.2,
+  bandage: 0.25, purify: 0.05, biscuit: 0.35, water_bottle: 0.7,
+  raincoat: 1.1, tarp: 0.6, binoc: 0.8, battery: 0.25,
+  coin: 0.02, axe: 2.2, pick: 2.6, torch: 0.9,
+  bamboo: 1.5, potato: 0.4, potato_c: 0.35, chili: 0.08,
+  chili_c: 0.06, garlic: 0.1, crab: 0.6, crab_c: 0.5,
+  shrimp: 0.25, shrimp_c: 0.2, firestarter: 0.12, banana: 0.4,
+  banana_c: 0.35, papaya: 0.9, herb: 0.15, honey: 0.8,
+  mud: 2.4, salt: 0.4, fish_dry: 0.45, rabbit: 0.9,
+  rabbit_c: 0.75, cup: 0.3, cup_w: 0.7, spear: 1.9,
+  iron_pick: 3.0, iron_axe: 2.8, iron_spear: 2.6, gold_pick: 3.2,
+  gold_axe: 3.0, gold_spear: 2.8, gold_charm: 0.25, pandan: 1.0,
+  pandan_c: 0.85, glasswort: 0.15, glasswort_c: 0.12, bilberry: 0.2,
+  acorn: 0.12, acorn_c: 0.1, betel: 0.08, turtle_egg: 0.3,
+  turtle_egg_c: 0.25, boar_raw: 2.4, boar_c: 2.0, snake_raw: 1.1,
+  snake_c: 0.9, barnacle: 0.3, barnacle_c: 0.25, urchin: 0.3,
+  seaweed: 0.2, seaweed_c: 0.15, guano: 0.6, feather: 0.03,
+  moss: 0.2, birchbark: 0.2, pine: 0.2, bait: 0.2, hardwood: 4.0,
+};
+for (const id in ITEMS) {
+  const w = ITEM_WT[id];
+  ITEMS[id].wt = (typeof w === 'number' && w > 0) ? w : (ITEMS[id].k === 'tool' ? 1.2 : 0.3);
+}
 
 /* ===== js/10-data/recipes.js (34 行) ===== */
 /* 配方表：out 以 __ 开头表示可放置的物件，其余为产物物品 id */
@@ -1387,7 +1421,7 @@ const WILD_ANIMALS = {
 const ATTR_ORDER = ['str', 'vit', 'agi', 'sta', 'dex'];
 const ATTR_DEFS = {
   str: { n: '力量', ic: '💪', base: 10, cap: 20, color: '#e07a5f', per: '每点 +3% 武器伤害' },
-  vit: { n: '体魄', ic: '🛡️', base: 10, cap: 20, color: '#6fb1e0', per: '每点 -2% 野兽/动物伤害' },
+  vit: { n: '体魄', ic: '🛡️', base: 10, cap: 20, color: '#6fb1e0', per: '每点 -2% 野兽/动物伤害、+1.2 kg 负重上限' },
   agi: { n: '敏捷', ic: '⚡', base: 10, cap: 20, color: '#e9c46a', per: '每点 +2% 出手速度、+1% 闪避' },
   sta: { n: '耐力', ic: '🏃', base: 10, cap: 20, color: '#7fb069', per: '每点 -1% 饱食 / 水分消耗' },
   dex: { n: '巧手', ic: '🖐️', base: 10, cap: 20, color: '#c792ea', per: '每点 +2% 采集 / 制作 / 行动速度' },
@@ -10736,7 +10770,7 @@ function renderCG(cg, time) {
   ctx.restore();
 }
 
-/* ===== js/40-logic/state.js (197 行) ===== */
+/* ===== js/40-logic/state.js (270 行) ===== */
 /* =========================================================
  * 游戏逻辑：时间 / 状态 / 交互 / 制作 / 天气 / 结局 / 结算
  * ========================================================= */
@@ -10760,36 +10794,108 @@ function hasSpear() { return has('gold_spear') || has('iron_spear') || has('spea
 function take(id, n) { const c = n || 1; G.inv[id] = (G.inv[id] || 0) - c; if (G.inv[id] <= 0) delete G.inv[id]; }
 function invCount(id) { return G.inv[id] || 0; }
 
-/* ---------- 背包容量（v0.29）：最多 20 格，每种物品占 1 格、同种叠加 ---------- */
+/* ---------- 背包容量（v0.29）：最多 20 格，每种物品占 1 格、同种叠加 ----------
+ * v0.36：同格叠加不再等于无限制——每件物品都有重量，人物有负重上限，装得越重走得越慢，满重直接动不了。 */
 const BAG_CAP = 20;
 const CHEST_CAP = 30;
+const BASE_CARRY_KG = 30;        // 初始负重上限（kg）
+const CARRY_VIT_KG = 1.2;        // 体魄每高于 10 点 1 级，上限 +1.2kg
+const CARRY_SLOW_FROM = 0.25;    // 负重超过 25% 后开始减速
+const CARRY_SLOW_RATE = 1.05;    // 每超 100% 负重，移速 -105%（最高约 0.25 倍速，满重归零）
+const CARRY_MIN_MUL = 0.18;
+function itemWt(id) {
+  const it = ITEMS[id];
+  return (it && typeof it.wt === 'number' && it.wt > 0) ? it.wt : 0;
+}
+function invWeight(inv) {
+  let w = 0;
+  if (inv) for (const id in inv) { const n = inv[id] | 0; if (n > 0) w += itemWt(id) * n; }
+  return Math.round(w * 1000) / 1000;
+}
+function bagWeight() { return G && G.inv ? invWeight(G.inv) : 0; }
+function carryCap() {
+  let vit = 10;
+  try { if (typeof attrVal === 'function') vit = attrVal('vit'); } catch (e) { }
+  return Math.round((BASE_CARRY_KG + Math.max(0, vit - 10) * CARRY_VIT_KG) * 10) / 10;
+}
+function carryRatio() { const cap = carryCap(); return cap > 0 ? bagWeight() / cap : 1; }
+/* 负重移速倍率：25% 以内不减速；越接近满重越慢；达到 / 超过上限返回 0（一步也走不动） */
+function carrySpeedMul() {
+  const r = carryRatio();
+  if (r >= 1 - 1e-6) return 0;
+  if (r <= CARRY_SLOW_FROM) return 1;
+  return Math.max(CARRY_MIN_MUL, 1 - (r - CARRY_SLOW_FROM) * CARRY_SLOW_RATE);
+}
 function bagUsed() { let n = 0; for (const k in G.inv) if (G.inv[k] > 0) n++; return n; }
-function bagHasRoomFor(id) { return !!(G && ITEMS[id]) && ((G.inv[id] || 0) > 0 || bagUsed() < BAG_CAP); }
+/* 在「先扣掉 need、再放进 gain」之后，背包格数与负重是否都装得下 */
+function bagFitAfter(need, gain) {
+  if (!G || !G.inv) return { ok: false, slotOk: false, weightOk: false };
+  const inv = {};
+  for (const k in G.inv) { const n = G.inv[k] | 0; if (n > 0) inv[k] = n; }
+  if (need) for (const k in need) {
+    const n = need[k] | 0; if (n <= 0) continue;
+    inv[k] = (inv[k] || 0) - n; if (inv[k] <= 0) delete inv[k];
+  }
+  if (gain) for (const k in gain) {
+    const n = gain[k] | 0; if (n <= 0) continue;
+    if (!ITEMS[k]) continue;
+    inv[k] = (inv[k] || 0) + n;
+  }
+  let slots = 0, wt = 0;
+  for (const k in inv) { if (inv[k] > 0) { slots++; wt += itemWt(k) * inv[k]; } }
+  wt = Math.round(wt * 1000) / 1000;
+  const slotOk = slots <= BAG_CAP, weightOk = wt <= carryCap() + 1e-6;
+  return { ok: slotOk && weightOk, slotOk, weightOk, slots, weight: wt };
+}
+function bagCanFitGain(gain) { return bagFitAfter(null, gain).ok; }
+function bagHasRoomFor(id) { return bagMaxCanTake(id, 1) >= 1; }
+function bagMaxCanTake(id, n) {
+  if (!G || !G.inv || !ITEMS[id]) return 0;
+  n = Math.max(0, n || 1);
+  if (!n) return 0;
+  if (!((G.inv[id] || 0) > 0) && bagUsed() >= BAG_CAP) return 0;
+  const wt = itemWt(id);
+  if (wt <= 0) return n;
+  const room = carryCap() - bagWeight();
+  if (room < -1e-6) return 0;
+  return Math.max(0, Math.min(n, Math.floor((room + 1e-6) / wt)));
+}
 /* 一批物品（可能同时掉落多种）能否全部放进背包：已持有的种类不占新格 */
 function bagCanFit(ids) {
   if (!G) return false;
-  const seen = {}; let need = 0;
-  for (const id of (ids || [])) {
-    if (!id || !ITEMS[id] || seen[id]) continue; seen[id] = 1;
-    if (!((G.inv[id] || 0) > 0)) need++;
-  }
-  return bagUsed() + need <= BAG_CAP;
+  const gain = {};
+  for (const id of (ids || [])) { if (id && ITEMS[id]) gain[id] = (gain[id] || 0) + 1; }
+  return bagCanFitGain(gain);
 }
 let bagWarnAt = 0;
-function bagFullNotify() {
+function bagFullNotify(reason) {
   const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
   if (now - bagWarnAt < 1800) return;
   bagWarnAt = now;
   if (typeof sfx === 'function') sfx('deny');
-  toast(`背包满了（${bagUsed()}/${BAG_CAP} 格）——用 5 份木材做个木箱存东西，或者吃掉 / 用掉一些。`, 'warn');
+  const w = bagWeight(), cap = carryCap();
+  const byWeight = reason === 'weight' || ((!reason || reason === 'auto') && w >= cap - 0.01);
+  if (byWeight) toast(`背不动了——负重 ${w.toFixed(1)}/${cap.toFixed(1)} kg 已到上限，丢掉一些或先存进木箱（满了会一步也走不动）。`, 'warn');
+  else toast(`背包满了（${bagUsed()}/${BAG_CAP} 格）——用 5 份木材做个木箱存东西，或者吃掉 / 用掉一些。`, 'warn');
 }
-/* 给物品：背包没有这一格且已满 20 格时不入包，返回实际放入数量（0 = 没放进去） */
+/* 给物品：超重或格满时只收下装得下的数量，返回实际放入数量（0 = 没放进去）。
+ * 若只收下一部分，把差额记进 G._giveNote，由紧接着的 toast 合并提示（不额外刷屏）。 */
 function give(id, n) {
-  if (!ITEMS[id]) return 0;
-  n = n || 1;
-  if (!((G.inv[id] || 0) > 0) && bagUsed() >= BAG_CAP) { bagFullNotify(); return 0; }
-  G.inv[id] = (G.inv[id] || 0) + n;
-  return n;
+  if (!G || G.over || !ITEMS[id]) return 0;
+  n = Math.max(0, n || 1);
+  if (!n) return 0;
+  const maxN = bagMaxCanTake(id, n);
+  if (maxN <= 0) {
+    const hasIt = (G.inv[id] || 0) > 0;
+    const room = carryCap() - bagWeight();
+    const byWeight = (hasIt || bagUsed() < BAG_CAP) && itemWt(id) > 0 && room + 1e-6 < itemWt(id);
+    bagFullNotify(byWeight ? 'weight' : 'slot');
+    G._giveNote = (G._giveNote || '') + `（${ITEMS[id].n}背不动，没拿到）`;
+    return 0;
+  }
+  G.inv[id] = (G.inv[id] || 0) + maxN;
+  if (maxN < n) G._giveNote = (G._giveNote || '') + `（背不动了：${ITEMS[id].n}只装下 ${maxN}/${n} 个）`;
+  return maxN;
 }
 
 /* ---------- 世界坐标浮动文字（v0.29：伤害数字 / 暴击 / 闪避 / 回复） ---------- */
@@ -10811,6 +10917,7 @@ function updateFloats(dt) {
 }
 
 function toast(msg, cls) {
+  if (G && G._giveNote) { msg = String(msg) + G._giveNote; G._giveNote = ''; }
   const box = $('toasts');
   const d = document.createElement('div');
   d.className = 'toast' + (cls ? ' ' + cls : '');
@@ -10934,7 +11041,7 @@ function addObj(t, x, y, extra) {
   return registerObj(o);
 }
 
-/* ===== js/40-logic/chest.js (44 行) ===== */
+/* ===== js/40-logic/chest.js (57 行) ===== */
 /* =========================================================
  * 木箱储物逻辑（v0.29）
  *   - 木箱（chest）是放在地上的场景物件：o.store = { 物品id: 数量 }，上限 CHEST_CAP = 30 格
@@ -10966,17 +11073,30 @@ function chestDeposit(chest, id, all) {
   return true;
 }
 
-/* 木箱 → 背包：背包没有这一格且已满 20 格时拒绝（提示背包已满） */
+/* 木箱 → 背包：格满或会超重时拒绝；“取全”在负重不够时只拿得走的那部分 */
 function chestWithdraw(chest, id, all) {
   if (!G || !chest || chest.t !== 'chest') return false;
   const st = chest.store || {};
   const have = st[id] || 0;
   if (have <= 0) return false;
-  if (!bagHasRoomFor(id)) { bagFullNotify(); return false; }
-  const n = all ? have : 1;
+  const canN = bagMaxCanTake(id, have);
+  if (canN <= 0) {
+    const hasIt = (G.inv[id] || 0) > 0 || bagUsed() < BAG_CAP;
+    const byWeight = hasIt && itemWt(id) > carryCap() - bagWeight() + 1e-6;
+    bagFullNotify(byWeight ? 'weight' : 'slot');
+    return false;
+  }
+  const n = all ? canN : 1;
   st[id] = have - n; if (st[id] <= 0) delete st[id];
   give(id, n);
   if (typeof sfx === 'function') sfx('pickup');
+  if (all && canN < have) {
+    G._giveNote = '';
+    toast(`负重有限，只拿出了 ${canN}/${have} 个${ITEMS[id].n}（${bagWeight().toFixed(1)}/${carryCap().toFixed(1)} kg）。`, 'warn');
+  } else if (bagWeight() >= carryCap() - 0.01) {
+    G._giveNote = '';
+    toast(`已经到负重上限（${bagWeight().toFixed(1)}/${carryCap().toFixed(1)} kg），现在一步也走不动——先放下或用掉一些。`, 'warn');
+  }
   return true;
 }
 
@@ -11271,7 +11391,7 @@ function meteorImpact(m) {
   if (p && p.hp <= 0) { if (typeof ending === 'function') ending('meteor'); }
 }
 
-/* ===== js/40-logic/shelter.js (155 行) ===== */
+/* ===== js/40-logic/shelter.js (156 行) ===== */
 /* =========================================================
  * 庇护所与风灾系统（v0.19）
  *   - 风灾：G.wind = 0/1/2/3（无风 / 小风 / 中风 / 大风），每天 0 点按天气重掷；
@@ -11394,6 +11514,7 @@ function tryDemolish() {
   const o = G.target;
   if (o && o.t === 'chest') {
     if (chestUsed(o.store || {}) > 0) { toast('木箱里还有东西，先把它们取出来再拆。', 'warn'); return; }
+    if (bagMaxCanTake('wood', 3) < 3) { bagFullNotify(itemWt('wood') > carryCap() - bagWeight() + 1e-6 && ((G.inv.wood || 0) > 0 || bagUsed() < BAG_CAP) ? 'weight' : 'slot'); return; }
     removeObj(o); give('wood', 3);
     if (typeof sfx === 'function') sfx('build');
     toast('拆掉了木箱，回收 3 份木材。', 'good');
@@ -11407,7 +11528,7 @@ function salvageRuin(o) {
   const loot = o.loot || {};
   const ids = [];
   for (const k in loot) if ((loot[k] | 0) > 0 && ITEMS[k]) ids.push(k);
-  if (ids.length && !bagCanFit(ids)) { bagFullNotify(); return; }
+  if (ids.length && !bagFitAfter(null, loot).ok) { bagFullNotify(); return; }
   const arr = [];
   for (const k in loot) {
     const n = loot[k] | 0;
@@ -11428,7 +11549,7 @@ function shelterDurText(o) {
 }
 function ruinLootText(o) { return '可回收：' + lootText(o.loot); }
 
-/* ===== js/40-logic/combat.js (306 行) ===== */
+/* ===== js/40-logic/combat.js (311 行) ===== */
 /* =========================================================
  * 战斗与属性成长逻辑（v0.21）
  *   - 属性：五维浮点存储，初始 10，上限 20（初始 2 倍）；trainAttr 统一封顶
@@ -11640,16 +11761,21 @@ function animalVictory(o, def, wpn) {
   const isBoar = o.t === 'boar';
   const lootId = isBoar ? 'boar_raw' : 'snake_raw';
   const n = isBoar ? (2 + (rnd() < 0.35 ? 1 : 0)) : (rnd() < (hasSpear() ? 0.9 : 0.85) ? 2 : 1);
-  // 背包满 20 格且没有该战利品格：击杀仍然成功，但肉拿不走
+  // 格满或背不动：击杀仍然成功，但肉只能带走装得下的部分
   const room = bagHasRoomFor(lootId);
-  if (room) give(lootId, n);
+  const gotN = room ? give(lootId, n) : 0;
   if (typeof sfx === 'function') sfx('victory');
   const fp = { x: o.x + 0.5, y: o.y + 0.5, h: (OBJ_HOFF[o.t] || 42) + 52 };
   addFloat(fp.x, fp.y, '击倒！', { h: fp.h, color: '#ffe066', size: 26, dur: 1.25 });
-  if (room) {
-    toast(isBoar ? `你用${wpn.n}击倒了野猪！得到 ${n} 份野猪肉，力量和体魄都长进了一截。` : `你打死了花斑蛇，剥下 ${n} 份蛇肉；身手又灵活了一点。`, 'good');
+  if (gotN > 0) {
+    G._giveNote = '';
+    const short = gotN < n ? `（背不动，剩下 ${n - gotN} 份留在原地）` : '';
+    toast((isBoar ? `你用${wpn.n}击倒了野猪！得到 ${gotN} 份野猪肉，力量和体魄都长进了一截。` : `你打死了花斑蛇，剥下 ${gotN} 份蛇肉；身手又灵活了一点。`) + short, short ? 'warn' : 'good');
   } else {
-    toast(isBoar ? `你用${wpn.n}击倒了野猪！但背包满了（${BAG_CAP}/${BAG_CAP} 格），${n} 份野猪肉只好留在原地。` : `你打死了花斑蛇！但背包满了（${BAG_CAP}/${BAG_CAP} 格），${n} 份蛇肉带不走。`, 'warn');
+    bagFullNotify('auto');
+    const meat = isBoar ? '野猪肉' : '蛇肉';
+    toast(isBoar ? `你用${wpn.n}击倒了野猪！但背包满了或背不动（${bagWeight().toFixed(1)}/${carryCap().toFixed(1)} kg），${n} 份${meat}只好留在原地。` : `你打死了花斑蛇！但背包满了或背不动（${bagWeight().toFixed(1)}/${carryCap().toFixed(1)} kg），${n} 份${meat}带不走。`, 'warn');
+    G._giveNote = '';
   }
   const x = o.x, y = o.y, t = o.t;
   scheduleRespawn(o);
@@ -12076,7 +12202,7 @@ function isCookedMeal(id, it) {
   return /_c$/.test(id) || id === 'fish_dry';
 }
 
-/* ===== js/40-logic/raiders.js (395 行) ===== */
+/* ===== js/40-logic/raiders.js (399 行) ===== */
 /* =========================================================
  * 野人袭击事件逻辑（v0.33 / v0.34 平衡）
  *   - 每 6 天一波：第 6、12、18… 天 16:00 预警、17:00 来袭；第 N 波 min(N, 6) 人
@@ -12461,12 +12587,16 @@ function raiderDefeated(r, wpn) {
   }
   const got = [], missed = [];
   for (const id in loot) {
-    if (bagHasRoomFor(id)) { give(id, loot[id]); got.push(`${ITEMS[id].n}×${loot[id]}`); }
-    else missed.push(`${ITEMS[id].n}×${loot[id]}`);
+    const want = loot[id] | 0;
+    if (want <= 0) continue;
+    const gotN = bagHasRoomFor(id) ? give(id, want) : 0;
+    if (gotN > 0) got.push(`${ITEMS[id].n}×${gotN}`);
+    if (gotN < want) missed.push(`${ITEMS[id].n}×${want - gotN}`);
   }
+  G._giveNote = '';
   let msg = `你用${wpn.n}击倒了${r.name}！`;
   if (got.length) msg += `从他身上找到 ${got.join('、')}。`;
-  if (missed.length) msg += `（背包满了，${missed.join('、')}带不走）`;
+  if (missed.length) msg += `（背包满了或背不动——${bagWeight().toFixed(1)}/${carryCap().toFixed(1)} kg，${missed.join('、')}带不走）`;
   if (r.elite) { G.flags.elitesKilled = (G.flags.elitesKilled || 0) + 1; msg += ' 精英野人的涂面纹身让你心里发寒——他们曾经也是落难的人。'; }
   toast(msg, 'good');
   // 如果这是最后一个活着的野人，当场结算这一波（也让 HUD 的袭击标签立即消失）
@@ -12700,7 +12830,7 @@ function tryInteract() {
   G.player.action.end = G.gm + G.player.action.dur;
 }
 
-/* ===== js/40-logic/actions.js (624 行) ===== */
+/* ===== js/40-logic/actions.js (647 行) ===== */
 /* ---------- 采集动作 → 音效（v0.29） ---------- */
 const ACTION_SFX = {
   palm: 'rustle', tree: 'chop', bamboo: 'chop', banyan: 'chop', ironwood: 'chop', teak: 'chop',
@@ -12736,12 +12866,20 @@ const ACTION_LOOT = {
   wreck: ['rope', 'cloth', 'iron', 'biscuit', 'lighter'],
 };
 
-/* 背包容量闸门：这次动作要给的物品放不下 20 格背包时返回 false（先不动物件，免得白采）
- * 会先消耗随身材料再产出的动作（接水 / 钓鱼 / 收菜 / 烤东西）把“消耗完会腾出的格子”算进去 */
+/* 背包 / 负重闸门（v0.36）：这次动作要给的物品放不下 20 格或会压过负重上限时返回 false（先不动物件，免得白采）
+ * 会先消耗随身材料再产出的动作（接水 / 钓鱼 / 收菜 / 烤东西）把“消耗完会腾出的格子和重量”算进去 */
 function actionBagGate(o) {
   if (!G || !G.inv || !o) return true;
+  G._bagGateWhy = '';
   const t = o.t, used = bagUsed();
   const owned = id => (G.inv[id] || 0) > 0;
+  const deny = why => { G._bagGateWhy = why || 'slot'; return false; };
+  const fitGain = (gain, need) => {
+    const f = bagFitAfter(need || null, gain);
+    if (!f.slotOk) return deny('slot');
+    if (!f.weightOk) return deny('weight');
+    return true;
+  };
   // 这些状态下动作不会产出任何新物品，直接放行
   if ('avail' in o && !o.avail && t !== 'rack') return true;
   if (t === 'saltpan' && !o.ready) return true;
@@ -12755,47 +12893,62 @@ function actionBagGate(o) {
   if (String(t).startsWith('crop_') && G.gm < (o.growAt || 0)) return true;
   if (t === 'pond' || t === 'spout') {
     if (!has('cup')) return true;                       // 没竹杯：只喝水不给东西
-    if (owned('cup_w')) return true;
-    return used - ((G.inv.cup || 0) <= 1 ? 1 : 0) < BAG_CAP;
+    return fitGain({ cup_w: 1 }, { cup: 1 });
   }
   if (t === 'fish') {
-    if (owned('fish_raw')) return true;
-    return used - (has('bait') && (G.inv.bait || 0) <= 1 ? 1 : 0) < BAG_CAP;
+    return fitGain({ fish_raw: 1 }, has('bait') ? { bait: 1 } : null);
   }
   if (t === 'campfire' || t === 'stove') {
     if (!o.lit || typeof findCookable !== 'function') return true;
     const raw = findCookable(); if (!raw) return true;
     const out = ITEMS[raw] && ITEMS[raw].cook;
-    if (!out || owned(out)) return true;
-    let fr = ((G.inv[raw] || 0) <= 1) ? 1 : 0;
+    if (!out) return true;
+    const need = {}; need[raw] = 1;
     if (raw !== 'chili' && raw !== 'garlic') {
-      if (has('chili') && (G.inv.chili || 0) <= 1) fr++;
-      else if (has('garlic') && (G.inv.garlic || 0) <= 1) fr++;
-      else if (has('salt') && (G.inv.salt || 0) <= 1) fr++;
+      if (has('chili')) need.chili = 1; else if (has('garlic')) need.garlic = 1; else if (has('salt')) need.salt = 1;
     }
-    return used - fr < BAG_CAP;
+    return fitGain({ [out]: 1 }, need);
   }
+  // 整批掉落 / 一次回收：必须能整份带走才动手，免得物件给了物品却没装下
+  if (t === 'ruin') return fitGain(o.loot || {});
+  if (t === 'cache') return fitGain(o.loot || { biscuit: 1, rope: 1, cloth: 1 });
+  if (t === 'wreck') {
+    const gain = { rope: 1, cloth: 1, iron: 1, biscuit: 1 };
+    if (!has('lighter')) gain.lighter = 1;
+    return fitGain(gain);
+  }
+  if (t === 'cave') return fitGain({ stone: 2, flint: 1, rope: 1 });
+  if (t === 'meteorite') return fitGain(has('gold_pick') ? { stone: 3, gold: 2 } : { stone: 2, gold: 1 });
+  if (t === 'rock') return fitGain({ stone: has('gold_pick') ? 3 : hasPick() ? 2 : 1 });
+  if (t === 'tree') return fitGain({ wood: has('gold_axe') ? 3 : 2 });
   let ids = null, freed = 0;
   if (t === 'rack') { ids = ['fish_dry']; }
   else if (t === 'trap') { ids = [o.catch]; }
   else if (t === 'crop_potato') { ids = ['potato']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
   else if (t === 'crop_chili') { ids = ['chili']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
   else if (t === 'crop_garlic') { ids = ['garlic']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
-  else if (t === 'ruin') { ids = Object.keys(o.loot || {}); }
-  else if (t === 'cache') { ids = Object.keys(o.loot || {}); }
   else if (t === 'birdcolony') { ids = ['guano', 'feather']; }
   else ids = ACTION_LOOT[t] || null;
   if (!ids || !ids.length) return true;
   const need = [];
   for (const id of ids) if (id && ITEMS[id] && !owned(id) && need.indexOf(id) < 0) need.push(id);
-  return used - freed + need.length <= BAG_CAP;
+  if (used - freed + need.length > BAG_CAP) return deny('slot');
+  // 负重：至少装得下主产物 1 份（部分动作一次给多份，不足部分由 give 截断并在提示里说明）
+  const prim = ids[0];
+  if (prim && ITEMS[prim]) {
+    const gain = { [prim]: 1 };
+    if (t === 'ironwood' || t === 'teak') { gain.hardwood = 1; gain.wood = 1; }
+    const f = bagFitAfter(null, gain);
+    if (!f.weightOk) return deny('weight');
+  }
+  return true;
 }
 
 function finishAction(a) {
   const o = a.o, p = G.player;
   const S = G.seedInt;
-  // 背包 20 格容量检查
-  if (!actionBagGate(o)) { bagFullNotify(); G.player.action = null; return; }
+  // 背包 20 格 / 负重上限检查
+  if (!actionBagGate(o)) { bagFullNotify(G._bagGateWhy || 'slot'); G.player.action = null; return; }
   const sf = ACTION_SFX[o.t];
   if (sf && typeof sfx === 'function') sfx(sf);
   switch (o.t) {
@@ -13325,7 +13478,7 @@ function finishAction(a) {
   G.player.action = null;
 }
 
-/* ===== js/40-logic/fire.js (67 行) ===== */
+/* ===== js/40-logic/fire.js (66 行) ===== */
 function findCookable() {
   for (const id in G.inv) { if (G.inv[id] > 0 && ITEMS[id] && ITEMS[id].cook) return id; }
   return null;
@@ -13333,10 +13486,9 @@ function findCookable() {
 function cookOne() {
   const raw = findCookable(); if (!raw) { toast('身上没有可以烤的东西。'); return false; }
   const out = ITEMS[raw].cook;
-  // 背包 20 格：烤熟的成品是新种类且拷完生食那一格还腾不出来 → 先不烤，避免成品凭空消失
-  if (!((G.inv[out] || 0) > 0) && (G.inv[raw] || 0) > 1 && bagUsed() >= BAG_CAP) {
-    bagFullNotify(); return false;
-  }
+  // 背包 20 格 + 负重上限：烤熟的成品放不下 / 背不动时先不烤，避免成品凭空消失
+  const fit = bagFitAfter({ [raw]: 1 }, { [out]: 1 });
+  if (!fit.ok) { bagFullNotify(fit.slotOk ? 'weight' : 'slot'); return false; }
   take(raw, 1); give(out, 1);
   if (typeof sfx === 'function') sfx('cook');
   const p = G.player; p.san = clamp(p.san + 2, 0, 100);
@@ -13557,11 +13709,11 @@ function craft(r) {
   const need = recipeNeed(r);
   const p = G.player;
   const isPlace = String(r.out).startsWith('__');
-  // 产物是物品时先检查背包格子（材料正好用完腾出的格子算在内）；可放置设施不占背包
-  if (!isPlace && !((G.inv[r.out] || 0) > 0)) {
-    let freed = 0;
-    for (const k in need) if (k !== r.out && (G.inv[k] || 0) > 0 && (G.inv[k] || 0) <= need[k]) freed++;
-    if (bagUsed() - freed >= BAG_CAP) { bagFullNotify(); return; }
+  // 产物是物品时先检查背包格数和负重（材料正好用完腾出的格子和重量都算在内）；可放置设施不占背包
+  if (!isPlace) {
+    const fit = bagFitAfter(need, { [r.out]: 1 });
+    if (!fit.slotOk) { bagFullNotify('slot'); return; }
+    if (!fit.weightOk) { bagFullNotify('weight'); toast('负重不够：做好这件东西也背不动，先丢掉或存起一些东西。', 'warn'); return; }
   }
   if (String(r.out).startsWith('__')) {
     // 在面前找一块能放的格子
@@ -13693,7 +13845,7 @@ function onNewDay() {
   }
 }
 
-/* ===== js/40-logic/update.js (297 行) ===== */
+/* ===== js/40-logic/update.js (302 行) ===== */
 /* ---------- 主更新 ---------- */
 let targetTimer = 0;
 let stepAcc = 0, stepAlt = 0;
@@ -13733,14 +13885,19 @@ function updateGame(dt) {
   }
   const len = Math.hypot(mx, my);
   const RUN = !!p.runMode && len > 0;              // v0.24：Shift 切换的跑步模式（松手保持）
-  const SPD = RUN ? 4.30 : 2.55;
+  const CARRY_MUL = (typeof carrySpeedMul === 'function') ? carrySpeedMul() : 1; // v0.36：负重减速 / 满重定身
+  const IMMOBILE = CARRY_MUL <= 0;
+  const SPD = IMMOBILE ? 0 : (RUN ? 4.30 : 2.55) * CARRY_MUL;
   if (p.vx === undefined) { p.vx = 0; p.vy = 0; p.ampS = 0; }
   // 速度平滑：起步轻快、刹车柔和；碰撞后由实际位移反推速度，切向保留、法向不反弹
-  const tvx = len > 0 ? mx / len * SPD : 0, tvy = len > 0 ? my / len * SPD : 0;
-  const ka = 1 - Math.exp(-gdt * (len > 0 ? 12 : 9.5));
-  p.vx += (tvx - p.vx) * ka; p.vy += (tvy - p.vy) * ka;
+  const tvx = (len > 0 && !IMMOBILE) ? mx / len * SPD : 0, tvy = (len > 0 && !IMMOBILE) ? my / len * SPD : 0;
+  if (IMMOBILE) { p.vx = 0; p.vy = 0; }
+  else {
+    const ka = 1 - Math.exp(-gdt * (len > 0 ? 12 : 9.5));
+    p.vx += (tvx - p.vx) * ka; p.vy += (tvy - p.vy) * ka;
+  }
   let spd = 0;
-  if (Math.hypot(p.vx, p.vy) > 0.02 && gdt > 1e-6) {
+  if (!IMMOBILE && Math.hypot(p.vx, p.vy) > 0.02 && gdt > 1e-6) {
     const mv = movePlayerSmooth(p, p.vx * gdt, p.vy * gdt);
     p.vx = mv.dx / gdt; p.vy = mv.dy / gdt;
     spd = Math.hypot(p.vx, p.vy);
@@ -13749,7 +13906,7 @@ function updateGame(dt) {
       p.anim += gdt * (spd / 2.55) * 1.12;           // 步频跟着实际速度走（顶墙原地停步、不空蹬）
     } else p.running = false;
   } else { p.vx = 0; p.vy = 0; p.running = false; }
-  if (len > 0) {
+  if (len > 0 && !IMMOBILE) {
     // 朝向跟输入走：贴着障碍转身也立刻回头，不用等位移恢复
     // 屏幕方向：dxs 向右为正，dys 向下为正 → 上=背面 / 下=正面 / 左右=侧面侧影
     const ux = mx / len, uy = my / len, dxs = ux - uy, dys = ux + uy;
@@ -13757,10 +13914,10 @@ function updateGame(dt) {
     else { p.dirv = 0; p.face = dxs > 0 ? 1 : -1; }
   }
   // 步幅平滑：起跑时迈开、停步时双腿自然收拢（不会从半步硬切回站姿）
-  const ampT = spd > 0.04 ? (p.running ? 1.56 : 1) : 0;
+  const ampT = (spd > 0.04 && !IMMOBILE) ? (p.running ? 1.56 : 1) : 0;
   p.ampS += (ampT - p.ampS) * (1 - Math.exp(-gdt * 9));
   p.moving = spd > 0.04 || p.ampS > 0.04;
-  if (!p.moving) { p.running = false; p.ampS = 0; stepAcc = 0; }
+  if (!p.moving || IMMOBILE) { p.running = false; if (IMMOBILE) { p.ampS = 0; p.moving = false; } stepAcc = 0; }
   // 脚步声（v0.29）：按实际位移速度累积步点，沙滩 / 泥地更闷一点
   if (p.moving && spd > 0.04 && typeof sfx === 'function') {
     stepAcc += gdt * (p.running ? 3.0 : 2.1);
@@ -14939,7 +15096,7 @@ function showEnding(info) {
   refreshMenu();
 }
 
-/* ===== js/50-ui/hud.js (247 行) ===== */
+/* ===== js/50-ui/hud.js (258 行) ===== */
 /* 游戏内 HUD：状态条 / 环境信息 / 物品栏 / 提示 / 刻日 */
 /* =========================================================
  * HUD
@@ -14973,7 +15130,8 @@ function toggleStatusBars() {
 const STAT_DEFS = [
   ['hp', '生命', '#e05a4f'], ['hunger', '饱食', '#e0a04f'], ['thirst', '水分', '#4fa3e0'],
   ['san', '精神', '#b07fe0'], ['temp', '体温', '#ffd27f'], ['wet', '潮湿', '#7fbfd9'],
-  ['humanity', '人性', '#d8b45a'], ['wild', '野性', '#c0453a']
+  ['humanity', '人性', '#d8b45a'], ['wild', '野性', '#c0453a'],
+  ['weight', '负重', '#d9a84f']
 ];
 function buildStatsDom() {
   const box = $('stats'); box.innerHTML = '';
@@ -14997,20 +15155,21 @@ function buildHotbar() {
     if (id) {
       const it = ITEMS[id];
       d.innerHTML = `<span class="key">${key}</span><span class="ic">${it.ic}</span><span class="nm">${it.n}</span><span class="ct">${G.inv[id]}</span>${PASSIVE[id] ? '<span class="eq">装备</span>' : ''}`;
-      d.dataset.tipN = it.n; d.dataset.tipD = (it.d || '') + (PASSIVE[id] ? '（装备后生效）' : ''); d.dataset.tipIc = it.ic;
+      d.dataset.tipN = it.n; d.dataset.tipD = (it.d || '') + `（单重 ${(it.wt || 0).toFixed(2)} kg，这格共 ${((it.wt || 0) * G.inv[id]).toFixed(1)} kg）` + (PASSIVE[id] ? '（装备后生效）' : ''); d.dataset.tipIc = it.ic;
       d.onclick = () => useItem(id);
     } else {
       d.innerHTML = `<span class="key">${key}</span>`;
     }
     hb.appendChild(d);
   }
-  hotSig = JSON.stringify(G.inv) + '|' + ids.length;
-  // v0.29：背包 20 格角标（超过 10 种的物品在背包面板 B 里查看 / 使用）
+  hotSig = JSON.stringify(G.inv) + '|' + ids.length + '|' + bagWeight().toFixed(2) + '|' + carryCap().toFixed(1);
+  // v0.29：背包 20 格角标（超过 10 种的物品在背包面板 B 里查看 / 使用）；v0.36 附带负重
   const bm = $('bagMeter');
   if (bm) {
-    const used = bagUsed();
-    bm.textContent = `🎒 背包 ${used}/${BAG_CAP} · B`;
-    bm.classList.toggle('full', used >= BAG_CAP);
+    const used = bagUsed(), w = bagWeight(), cap = carryCap();
+    bm.textContent = `🎒 ${used}/${BAG_CAP} 格 · ${w.toFixed(1)}/${cap.toFixed(1)} kg · B`;
+    bm.classList.toggle('full', used >= BAG_CAP || w >= cap - 0.01);
+    bm.title = w >= cap - 0.01 ? '负重已满：一步也走不动！打开背包丢掉或存起一些东西' : '打开背包（B）';
   }
 }
 
@@ -15061,9 +15220,16 @@ function updateHUD(force) {
   const wildNow = typeof ensureWild === 'function' ? ensureWild() : 0;
   setBar('humanity', 100 - wildNow, Math.round(100 - wildNow));
   setBar('wild', wildNow, Math.round(wildNow));
+  const wNow = bagWeight(), wCap = carryCap(), wRatio = wCap > 0 ? wNow / wCap : 1;
+  setBar('weight', wRatio * 100, `${wNow.toFixed(1)}/${wCap.toFixed(0)}`);
+  const wbEl = $('st_weight');
+  if (wbEl) wbEl.style.background = wRatio >= 1 - 1e-6 ? '#d04a3f' : wRatio >= 0.75 ? '#e08a4f' : '#d9a84f';
 
   // 状态标签
   const tags = [];
+  if (wRatio >= 1 - 1e-6) tags.push('<span class="tag" style="border-color:#c94a4a;color:#ff9e94">⚖ 负重已满 · 动不了！丢掉或存起物品</span>');
+  else if (wRatio >= 0.75) tags.push(`<span class="tag">⚖ 负重 ${Math.round(wRatio * 100)}%（移速 ${Math.round(carrySpeedMul() * 100)}%）</span>`);
+  else if (wRatio > 0.25) tags.push(`<span class="tag info">负重 ${Math.round(wRatio * 100)}%（移速 ${Math.round(carrySpeedMul() * 100)}%）</span>`);
   const goal = currentExploreGoal();
   if (goal) tags.push(`<span class="tag info">目标：${goal}</span>`);
   if (p.runMode) tags.push('<span class="tag info">跑步模式</span>');
@@ -15162,12 +15328,14 @@ function updateHUD(force) {
     hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}${nightBeast}${atkTip}`;
   } else if (p.action) {
     hint.innerHTML = `正在 ${p.action.label}……`;
+  } else if (wRatio >= 1 - 1e-6) {
+    hint.innerHTML = `<b>⚖ 负重已满（${wNow.toFixed(1)}/${wCap.toFixed(1)} kg）——一步也走不动！</b> 按 <b>B</b> 打开背包丢弃物品，或把东西存进木箱${G.target ? ' · <b>F</b> 互动' : ''}`;
   } else {
     hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动 · <b>J</b> 手击 · <b>K</b> 脚踢 · <b>B</b> 背包 · <b>C</b> 制作 · <b>V</b> 属性 · <b>T</b> 锻炼 · <b>Q</b> 换武器${G.cognition === 'exact' ? '' : ' · <b>R</b> 刻日'} · <b>H</b> 状态栏`;
   }
 
   // 快捷栏
-  const sig = JSON.stringify(G.inv) + '|' + Object.keys(G.inv).length;
+  const sig = JSON.stringify(G.inv) + '|' + Object.keys(G.inv).length + '|' + bagWeight().toFixed(2) + '|' + carryCap().toFixed(1);
   if (force || sig !== hotSig) buildHotbar();
 
   // 制作面板实时刷新
@@ -15427,7 +15595,7 @@ function renderAttr() {
   });
 }
 
-/* ===== js/50-ui/bag-panel.js (176 行) ===== */
+/* ===== js/50-ui/bag-panel.js (184 行) ===== */
 /* =========================================================
  * 背包面板（B）与木箱存取面板（F 打开木箱）（v0.29）
  *   - 背包固定 20 格（BAG_CAP）：每种物品占 1 格、同种叠加；满了就采不了新种类
@@ -15485,9 +15653,13 @@ function sortedStoreIds(store) {
 function renderBag() {
   if (!G) return;
   const grid = $('bagGrid'); if (!grid) return;
-  const ids = sortedInvIds(), used = bagUsed();
+  const ids = sortedInvIds(), used = bagUsed(), w = bagWeight(), wCap = carryCap();
   const cap = $('bagCap');
-  if (cap) cap.innerHTML = `已携带 <b class="${used >= BAG_CAP ? 'capFull' : ''}">${used}</b> / ${BAG_CAP} 格`;
+  if (cap) {
+    const fullCls = used >= BAG_CAP ? 'capFull' : '';
+    const wCls = w >= wCap - 0.01 ? 'capFull' : '';
+    cap.innerHTML = `已携带 <b class="${fullCls}">${used}</b> / ${BAG_CAP} 格 · 负重 <b class="${wCls}">${w.toFixed(1)}</b> / ${wCap.toFixed(1)} kg`;
+  }
   grid.innerHTML = '';
   for (let i = 0; i < BAG_CAP; i++) {
     const id = ids[i];
@@ -15495,9 +15667,12 @@ function renderBag() {
     d.className = 'bslot' + (id ? '' : ' empty');
     if (id) {
       const it = ITEMS[id];
-      d.dataset.tipN = it.n; d.dataset.tipD = (it.d || '') + (PASSIVE[id] ? '（装备后生效）' : ''); d.dataset.tipIc = it.ic;
+      const wt = itemWt(id), sub = wt * G.inv[id];
+      d.dataset.tipN = it.n;
+      d.dataset.tipD = (it.d || '') + `（单重 ${wt.toFixed(2)} kg，这格共 ${sub.toFixed(1)} kg）` + (PASSIVE[id] ? '（装备后生效）' : '');
+      d.dataset.tipIc = it.ic;
       d.innerHTML = `<span class="bsIdx">${i + 1}</span><span class="bsIc">${it.ic}</span><span class="bsNm">${it.n}</span>` +
-        `<span class="bsCt">×${G.inv[id]}</span>${PASSIVE[id] ? '<span class="bsEq">装备</span>' : ''}` +
+        `<span class="bsCt">×${G.inv[id]}<span class="bsWt">${sub.toFixed(1)}kg</span></span>${PASSIVE[id] ? '<span class="bsEq">装备</span>' : ''}` +
         `<span class="bsDropWrap"><button class="bsDrop" data-d="1" title="丢弃 1 个">丢1</button><button class="bsDrop" data-d="all" title="丢弃整组">丢全</button></span>`;
       d.onclick = () => { useItem(id); renderBag(); afterBagChange(); };
       const drops = d.querySelectorAll('.bsDrop');
@@ -15563,7 +15738,8 @@ function renderChest() {
   const store = chest.store;
   const bagIds = sortedInvIds(), boxIds = sortedStoreIds(store);
   const bc = $('chestBagCap'), xc = $('chestBoxCap');
-  if (bc) bc.innerHTML = `已携带 <b class="${bagUsed() >= BAG_CAP ? 'capFull' : ''}">${bagUsed()}</b> / ${BAG_CAP} 格`;
+  const wNow = bagWeight(), wCap = carryCap();
+  if (bc) bc.innerHTML = `已携带 <b class="${bagUsed() >= BAG_CAP ? 'capFull' : ''}">${bagUsed()}</b> / ${BAG_CAP} 格 · 负重 <b class="${wNow >= wCap - 0.01 ? 'capFull' : ''}">${wNow.toFixed(1)}</b> / ${wCap.toFixed(1)} kg`;
   if (xc) xc.innerHTML = `已存放 <b>${chestUsed(store)}</b> / ${CHEST_CAP} 格`;
 
   const bg = $('chestBagGrid');
@@ -15574,9 +15750,9 @@ function renderChest() {
       const d = document.createElement('div');
       d.className = 'bslot' + (id ? '' : ' empty');
       if (id) {
-        const it = ITEMS[id];
-        d.dataset.tipN = it.n; d.dataset.tipD = it.d || ''; d.dataset.tipIc = it.ic;
-        d.innerHTML = `<span class="bsIc">${it.ic}</span><span class="bsNm">${it.n}</span><span class="bsCt">×${G.inv[id]}</span>` +
+        const it = ITEMS[id], wt = itemWt(id);
+        d.dataset.tipN = it.n; d.dataset.tipD = (it.d || '') + `（单重 ${wt.toFixed(2)} kg，这格共 ${(wt * G.inv[id]).toFixed(1)} kg）`; d.dataset.tipIc = it.ic;
+        d.innerHTML = `<span class="bsIc">${it.ic}</span><span class="bsNm">${it.n}</span><span class="bsCt">×${G.inv[id]}<span class="bsWt">${(wt * G.inv[id]).toFixed(1)}kg</span></span>` +
           `<span class="bsBtns"><button class="bsAct" data-a="1">存1</button><button class="bsAct" data-a="all">存全</button></span>`;
         d.querySelector('[data-a="1"]').onclick = (ev) => { ev.stopPropagation(); if (chestDeposit(chest, id, false)) afterChestChange(); };
         d.querySelector('[data-a="all"]').onclick = (ev) => { ev.stopPropagation(); if (chestDeposit(chest, id, true)) afterChestChange(); };
@@ -15593,9 +15769,9 @@ function renderChest() {
       const d = document.createElement('div');
       d.className = 'bslot' + (id ? '' : ' empty');
       if (id) {
-        const it = ITEMS[id];
-        d.dataset.tipN = it.n; d.dataset.tipD = it.d || ''; d.dataset.tipIc = it.ic;
-        d.innerHTML = `<span class="bsIc">${it.ic}</span><span class="bsNm">${it.n}</span><span class="bsCt">×${store[id]}</span>` +
+        const it = ITEMS[id], wt = itemWt(id);
+        d.dataset.tipN = it.n; d.dataset.tipD = (it.d || '') + `（单重 ${wt.toFixed(2)} kg，这格共 ${(wt * store[id]).toFixed(1)} kg）`; d.dataset.tipIc = it.ic;
+        d.innerHTML = `<span class="bsIc">${it.ic}</span><span class="bsNm">${it.n}</span><span class="bsCt">×${store[id]}<span class="bsWt">${(wt * store[id]).toFixed(1)}kg</span></span>` +
           `<span class="bsBtns"><button class="bsAct" data-a="1">取1</button><button class="bsAct" data-a="all">取全</button></span>`;
         d.querySelector('[data-a="1"]').onclick = (ev) => { ev.stopPropagation(); if (chestWithdraw(chest, id, false)) afterChestChange(); };
         d.querySelector('[data-a="all"]').onclick = (ev) => { ev.stopPropagation(); if (chestWithdraw(chest, id, true)) afterChestChange(); };
@@ -15672,7 +15848,7 @@ function startGame(cfg) {
   buildHotbar();
   updateHUD(true);
   updateRunModeUI();
-  const tips = ['你在沙滩上醒来，头还有点晕……', 'WASD 移动，按 Shift 切换走路 / 跑步模式（跑步更耗体力，不用长按），靠近物体按 F 互动。', '摘椰子、找水塘、捡浮木——天黑前生一堆火。', '口袋里的镁棒配干草/棕榈叶就能生火：点营火时自动用。', '岛中央的岩山上有被碎石堵住的石窟：带上石镐（或铁镐）凿开能翻出石料和旧物，但洞会塌，不能当庇护所——想安稳过夜还得自己盖。', '岛中央还有一棵千年巨榕：雨天挡雨、白天遮阴，按 F 可在树下歇脚恢复精神。丛林里有竹林、野香蕉丛、野木瓜树和蜂巢；按 C 看看能造什么。', '岛上散落着遇难者留下的补给箱（小地图金色标记），撬开能拿到物资和前人线索；夜里手里有火把，还有机会把扑来的野兽逼退。', '⚠️ 每 6 天黄昏 17:00 会有一波野人来袭，第 N 波 N 个人（单波最多 6 人），每波最多只有 1 个精英野人（主角男→精英女野人 / 主角女→精英男野人）。16:00 会有预警；就算跑远甩开他们，野人也会砸你的庇护所抢东西，跑不是免费解药。', '左上角多了一条「人性 / 野性」：吃生食、喝生水、受伤、精神低于 30 都会推高野性；野性到 25/50/75 近战更狠（+6%/+14%/+24%），但 50 起精神上限降到 80、75 降到 60，满 100 会沦为野人而失败！烤熟的热食、急救包、在庇护所安睡、每天按 R 刻痕、去巨榕下静心都能把人性拉回来。', '野人掉落的铁片和破布别当垃圾：铁片+木头+绳子可打铁镐、铁斧、铁矛，破布+清热草能做急救包。'];
+  const tips = ['你在沙滩上醒来，头还有点晕……', 'WASD 移动，按 Shift 切换走路 / 跑步模式（跑步更耗体力，不用长按），靠近物体按 F 互动。', '摘椰子、找水塘、捡浮木——天黑前生一堆火。', '口袋里的镁棒配干草/棕榈叶就能生火：点营火时自动用。', '岛中央的岩山上有被碎石堵住的石窟：带上石镐（或铁镐）凿开能翻出石料和旧物，但洞会塌，不能当庇护所——想安稳过夜还得自己盖。', '岛中央还有一棵千年巨榕：雨天挡雨、白天遮阴，按 F 可在树下歇脚恢复精神。丛林里有竹林、野香蕉丛、野木瓜树和蜂巢；按 C 看看能造什么。', '岛上散落着遇难者留下的补给箱（小地图金色标记），撬开能拿到物资和前人线索；夜里手里有火把，还有机会把扑来的野兽逼退。', '⚠️ 每 6 天黄昏 17:00 会有一波野人来袭，第 N 波 N 个人（单波最多 6 人），每波最多只有 1 个精英野人（主角男→精英女野人 / 主角女→精英男野人）。16:00 会有预警；就算跑远甩开他们，野人也会砸你的庇护所抢东西，跑不是免费解药。', '左上角多了一条「人性 / 野性」：吃生食、喝生水、受伤、精神低于 30 都会推高野性；野性到 25/50/75 近战更狠（+6%/+14%/+24%），但 50 起精神上限降到 80、75 降到 60，满 100 会沦为野人而失败！烤熟的热食、急救包、在庇护所安睡、每天按 R 刻痕、去巨榕下静心都能把人性拉回来。', '野人掉落的铁片和破布别当垃圾：铁片+木头+绳子可打铁镐、铁斧、铁矛，破布+清热草能做急救包。', '⚖ 背包不只看格数还看负重：每件物品都有重量（木头 2kg、石头 2.8kg、硬木 4kg……），初始负重上限 30kg（体魄每高 1 点 +1.2kg）。超过 25% 开始拖慢脚步，越重越慢；装满到上限就一步也走不动、也捡不了新东西——砍多少背多少，学会取舍，多余的存进木箱或果断丢掉。'];
   let i = 0;
   const t = setInterval(() => { if (!G || curScreen !== 'game') { clearInterval(t); return; } toast(tips[i++], 'good'); if (i >= tips.length) clearInterval(t); }, 900);
   saveGame();

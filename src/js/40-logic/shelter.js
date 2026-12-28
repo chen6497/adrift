@@ -120,6 +120,7 @@ function tryDemolish() {
   const o = G.target;
   if (o && o.t === 'chest') {
     if (chestUsed(o.store || {}) > 0) { toast('木箱里还有东西，先把它们取出来再拆。', 'warn'); return; }
+    if (bagMaxCanTake('wood', 3) < 3) { bagFullNotify(itemWt('wood') > carryCap() - bagWeight() + 1e-6 && ((G.inv.wood || 0) > 0 || bagUsed() < BAG_CAP) ? 'weight' : 'slot'); return; }
     removeObj(o); give('wood', 3);
     if (typeof sfx === 'function') sfx('build');
     toast('拆掉了木箱，回收 3 份木材。', 'good');
@@ -133,7 +134,7 @@ function salvageRuin(o) {
   const loot = o.loot || {};
   const ids = [];
   for (const k in loot) if ((loot[k] | 0) > 0 && ITEMS[k]) ids.push(k);
-  if (ids.length && !bagCanFit(ids)) { bagFullNotify(); return; }
+  if (ids.length && !bagFitAfter(null, loot).ok) { bagFullNotify(); return; }
   const arr = [];
   for (const k in loot) {
     const n = loot[k] | 0;

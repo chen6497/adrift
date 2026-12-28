@@ -55,9 +55,13 @@ function sortedStoreIds(store) {
 function renderBag() {
   if (!G) return;
   const grid = $('bagGrid'); if (!grid) return;
-  const ids = sortedInvIds(), used = bagUsed();
+  const ids = sortedInvIds(), used = bagUsed(), w = bagWeight(), wCap = carryCap();
   const cap = $('bagCap');
-  if (cap) cap.innerHTML = `已携带 <b class="${used >= BAG_CAP ? 'capFull' : ''}">${used}</b> / ${BAG_CAP} 格`;
+  if (cap) {
+    const fullCls = used >= BAG_CAP ? 'capFull' : '';
+    const wCls = w >= wCap - 0.01 ? 'capFull' : '';
+    cap.innerHTML = `已携带 <b class="${fullCls}">${used}</b> / ${BAG_CAP} 格 · 负重 <b class="${wCls}">${w.toFixed(1)}</b> / ${wCap.toFixed(1)} kg`;
+  }
   grid.innerHTML = '';
   for (let i = 0; i < BAG_CAP; i++) {
     const id = ids[i];
@@ -65,9 +69,12 @@ function renderBag() {
     d.className = 'bslot' + (id ? '' : ' empty');
     if (id) {
       const it = ITEMS[id];
-      d.dataset.tipN = it.n; d.dataset.tipD = (it.d || '') + (PASSIVE[id] ? '（装备后生效）' : ''); d.dataset.tipIc = it.ic;
+      const wt = itemWt(id), sub = wt * G.inv[id];
+      d.dataset.tipN = it.n;
+      d.dataset.tipD = (it.d || '') + `（单重 ${wt.toFixed(2)} kg，这格共 ${sub.toFixed(1)} kg）` + (PASSIVE[id] ? '（装备后生效）' : '');
+      d.dataset.tipIc = it.ic;
       d.innerHTML = `<span class="bsIdx">${i + 1}</span><span class="bsIc">${it.ic}</span><span class="bsNm">${it.n}</span>` +
-        `<span class="bsCt">×${G.inv[id]}</span>${PASSIVE[id] ? '<span class="bsEq">装备</span>' : ''}` +
+        `<span class="bsCt">×${G.inv[id]}<span class="bsWt">${sub.toFixed(1)}kg</span></span>${PASSIVE[id] ? '<span class="bsEq">装备</span>' : ''}` +
         `<span class="bsDropWrap"><button class="bsDrop" data-d="1" title="丢弃 1 个">丢1</button><button class="bsDrop" data-d="all" title="丢弃整组">丢全</button></span>`;
       d.onclick = () => { useItem(id); renderBag(); afterBagChange(); };
       const drops = d.querySelectorAll('.bsDrop');
@@ -133,7 +140,8 @@ function renderChest() {
   const store = chest.store;
   const bagIds = sortedInvIds(), boxIds = sortedStoreIds(store);
   const bc = $('chestBagCap'), xc = $('chestBoxCap');
-  if (bc) bc.innerHTML = `已携带 <b class="${bagUsed() >= BAG_CAP ? 'capFull' : ''}">${bagUsed()}</b> / ${BAG_CAP} 格`;
+  const wNow = bagWeight(), wCap = carryCap();
+  if (bc) bc.innerHTML = `已携带 <b class="${bagUsed() >= BAG_CAP ? 'capFull' : ''}">${bagUsed()}</b> / ${BAG_CAP} 格 · 负重 <b class="${wNow >= wCap - 0.01 ? 'capFull' : ''}">${wNow.toFixed(1)}</b> / ${wCap.toFixed(1)} kg`;
   if (xc) xc.innerHTML = `已存放 <b>${chestUsed(store)}</b> / ${CHEST_CAP} 格`;
 
   const bg = $('chestBagGrid');
@@ -144,9 +152,9 @@ function renderChest() {
       const d = document.createElement('div');
       d.className = 'bslot' + (id ? '' : ' empty');
       if (id) {
-        const it = ITEMS[id];
-        d.dataset.tipN = it.n; d.dataset.tipD = it.d || ''; d.dataset.tipIc = it.ic;
-        d.innerHTML = `<span class="bsIc">${it.ic}</span><span class="bsNm">${it.n}</span><span class="bsCt">×${G.inv[id]}</span>` +
+        const it = ITEMS[id], wt = itemWt(id);
+        d.dataset.tipN = it.n; d.dataset.tipD = (it.d || '') + `（单重 ${wt.toFixed(2)} kg，这格共 ${(wt * G.inv[id]).toFixed(1)} kg）`; d.dataset.tipIc = it.ic;
+        d.innerHTML = `<span class="bsIc">${it.ic}</span><span class="bsNm">${it.n}</span><span class="bsCt">×${G.inv[id]}<span class="bsWt">${(wt * G.inv[id]).toFixed(1)}kg</span></span>` +
           `<span class="bsBtns"><button class="bsAct" data-a="1">存1</button><button class="bsAct" data-a="all">存全</button></span>`;
         d.querySelector('[data-a="1"]').onclick = (ev) => { ev.stopPropagation(); if (chestDeposit(chest, id, false)) afterChestChange(); };
         d.querySelector('[data-a="all"]').onclick = (ev) => { ev.stopPropagation(); if (chestDeposit(chest, id, true)) afterChestChange(); };
@@ -163,9 +171,9 @@ function renderChest() {
       const d = document.createElement('div');
       d.className = 'bslot' + (id ? '' : ' empty');
       if (id) {
-        const it = ITEMS[id];
-        d.dataset.tipN = it.n; d.dataset.tipD = it.d || ''; d.dataset.tipIc = it.ic;
-        d.innerHTML = `<span class="bsIc">${it.ic}</span><span class="bsNm">${it.n}</span><span class="bsCt">×${store[id]}</span>` +
+        const it = ITEMS[id], wt = itemWt(id);
+        d.dataset.tipN = it.n; d.dataset.tipD = (it.d || '') + `（单重 ${wt.toFixed(2)} kg，这格共 ${(wt * store[id]).toFixed(1)} kg）`; d.dataset.tipIc = it.ic;
+        d.innerHTML = `<span class="bsIc">${it.ic}</span><span class="bsNm">${it.n}</span><span class="bsCt">×${store[id]}<span class="bsWt">${(wt * store[id]).toFixed(1)}kg</span></span>` +
           `<span class="bsBtns"><button class="bsAct" data-a="1">取1</button><button class="bsAct" data-a="all">取全</button></span>`;
         d.querySelector('[data-a="1"]').onclick = (ev) => { ev.stopPropagation(); if (chestWithdraw(chest, id, false)) afterChestChange(); };
         d.querySelector('[data-a="all"]').onclick = (ev) => { ev.stopPropagation(); if (chestWithdraw(chest, id, true)) afterChestChange(); };

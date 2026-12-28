@@ -5,10 +5,9 @@ function findCookable() {
 function cookOne() {
   const raw = findCookable(); if (!raw) { toast('身上没有可以烤的东西。'); return false; }
   const out = ITEMS[raw].cook;
-  // 背包 20 格：烤熟的成品是新种类且拷完生食那一格还腾不出来 → 先不烤，避免成品凭空消失
-  if (!((G.inv[out] || 0) > 0) && (G.inv[raw] || 0) > 1 && bagUsed() >= BAG_CAP) {
-    bagFullNotify(); return false;
-  }
+  // 背包 20 格 + 负重上限：烤熟的成品放不下 / 背不动时先不烤，避免成品凭空消失
+  const fit = bagFitAfter({ [raw]: 1 }, { [out]: 1 });
+  if (!fit.ok) { bagFullNotify(fit.slotOk ? 'weight' : 'slot'); return false; }
   take(raw, 1); give(out, 1);
   if (typeof sfx === 'function') sfx('cook');
   const p = G.player; p.san = clamp(p.san + 2, 0, 100);

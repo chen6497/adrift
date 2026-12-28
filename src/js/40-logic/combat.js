@@ -209,16 +209,21 @@ function animalVictory(o, def, wpn) {
   const isBoar = o.t === 'boar';
   const lootId = isBoar ? 'boar_raw' : 'snake_raw';
   const n = isBoar ? (2 + (rnd() < 0.35 ? 1 : 0)) : (rnd() < (hasSpear() ? 0.9 : 0.85) ? 2 : 1);
-  // 背包满 20 格且没有该战利品格：击杀仍然成功，但肉拿不走
+  // 格满或背不动：击杀仍然成功，但肉只能带走装得下的部分
   const room = bagHasRoomFor(lootId);
-  if (room) give(lootId, n);
+  const gotN = room ? give(lootId, n) : 0;
   if (typeof sfx === 'function') sfx('victory');
   const fp = { x: o.x + 0.5, y: o.y + 0.5, h: (OBJ_HOFF[o.t] || 42) + 52 };
   addFloat(fp.x, fp.y, '击倒！', { h: fp.h, color: '#ffe066', size: 26, dur: 1.25 });
-  if (room) {
-    toast(isBoar ? `你用${wpn.n}击倒了野猪！得到 ${n} 份野猪肉，力量和体魄都长进了一截。` : `你打死了花斑蛇，剥下 ${n} 份蛇肉；身手又灵活了一点。`, 'good');
+  if (gotN > 0) {
+    G._giveNote = '';
+    const short = gotN < n ? `（背不动，剩下 ${n - gotN} 份留在原地）` : '';
+    toast((isBoar ? `你用${wpn.n}击倒了野猪！得到 ${gotN} 份野猪肉，力量和体魄都长进了一截。` : `你打死了花斑蛇，剥下 ${gotN} 份蛇肉；身手又灵活了一点。`) + short, short ? 'warn' : 'good');
   } else {
-    toast(isBoar ? `你用${wpn.n}击倒了野猪！但背包满了（${BAG_CAP}/${BAG_CAP} 格），${n} 份野猪肉只好留在原地。` : `你打死了花斑蛇！但背包满了（${BAG_CAP}/${BAG_CAP} 格），${n} 份蛇肉带不走。`, 'warn');
+    bagFullNotify('auto');
+    const meat = isBoar ? '野猪肉' : '蛇肉';
+    toast(isBoar ? `你用${wpn.n}击倒了野猪！但背包满了或背不动（${bagWeight().toFixed(1)}/${carryCap().toFixed(1)} kg），${n} 份${meat}只好留在原地。` : `你打死了花斑蛇！但背包满了或背不动（${bagWeight().toFixed(1)}/${carryCap().toFixed(1)} kg），${n} 份${meat}带不走。`, 'warn');
+    G._giveNote = '';
   }
   const x = o.x, y = o.y, t = o.t;
   scheduleRespawn(o);

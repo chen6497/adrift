@@ -21,36 +21,108 @@ function hasSpear() { return has('gold_spear') || has('iron_spear') || has('spea
 function take(id, n) { const c = n || 1; G.inv[id] = (G.inv[id] || 0) - c; if (G.inv[id] <= 0) delete G.inv[id]; }
 function invCount(id) { return G.inv[id] || 0; }
 
-/* ---------- 背包容量（v0.29）：最多 20 格，每种物品占 1 格、同种叠加 ---------- */
+/* ---------- 背包容量（v0.29）：最多 20 格，每种物品占 1 格、同种叠加 ----------
+ * v0.36：同格叠加不再等于无限制——每件物品都有重量，人物有负重上限，装得越重走得越慢，满重直接动不了。 */
 const BAG_CAP = 20;
 const CHEST_CAP = 30;
+const BASE_CARRY_KG = 30;        // 初始负重上限（kg）
+const CARRY_VIT_KG = 1.2;        // 体魄每高于 10 点 1 级，上限 +1.2kg
+const CARRY_SLOW_FROM = 0.25;    // 负重超过 25% 后开始减速
+const CARRY_SLOW_RATE = 1.05;    // 每超 100% 负重，移速 -105%（最高约 0.25 倍速，满重归零）
+const CARRY_MIN_MUL = 0.18;
+function itemWt(id) {
+  const it = ITEMS[id];
+  return (it && typeof it.wt === 'number' && it.wt > 0) ? it.wt : 0;
+}
+function invWeight(inv) {
+  let w = 0;
+  if (inv) for (const id in inv) { const n = inv[id] | 0; if (n > 0) w += itemWt(id) * n; }
+  return Math.round(w * 1000) / 1000;
+}
+function bagWeight() { return G && G.inv ? invWeight(G.inv) : 0; }
+function carryCap() {
+  let vit = 10;
+  try { if (typeof attrVal === 'function') vit = attrVal('vit'); } catch (e) { }
+  return Math.round((BASE_CARRY_KG + Math.max(0, vit - 10) * CARRY_VIT_KG) * 10) / 10;
+}
+function carryRatio() { const cap = carryCap(); return cap > 0 ? bagWeight() / cap : 1; }
+/* 负重移速倍率：25% 以内不减速；越接近满重越慢；达到 / 超过上限返回 0（一步也走不动） */
+function carrySpeedMul() {
+  const r = carryRatio();
+  if (r >= 1 - 1e-6) return 0;
+  if (r <= CARRY_SLOW_FROM) return 1;
+  return Math.max(CARRY_MIN_MUL, 1 - (r - CARRY_SLOW_FROM) * CARRY_SLOW_RATE);
+}
 function bagUsed() { let n = 0; for (const k in G.inv) if (G.inv[k] > 0) n++; return n; }
-function bagHasRoomFor(id) { return !!(G && ITEMS[id]) && ((G.inv[id] || 0) > 0 || bagUsed() < BAG_CAP); }
+/* 在「先扣掉 need、再放进 gain」之后，背包格数与负重是否都装得下 */
+function bagFitAfter(need, gain) {
+  if (!G || !G.inv) return { ok: false, slotOk: false, weightOk: false };
+  const inv = {};
+  for (const k in G.inv) { const n = G.inv[k] | 0; if (n > 0) inv[k] = n; }
+  if (need) for (const k in need) {
+    const n = need[k] | 0; if (n <= 0) continue;
+    inv[k] = (inv[k] || 0) - n; if (inv[k] <= 0) delete inv[k];
+  }
+  if (gain) for (const k in gain) {
+    const n = gain[k] | 0; if (n <= 0) continue;
+    if (!ITEMS[k]) continue;
+    inv[k] = (inv[k] || 0) + n;
+  }
+  let slots = 0, wt = 0;
+  for (const k in inv) { if (inv[k] > 0) { slots++; wt += itemWt(k) * inv[k]; } }
+  wt = Math.round(wt * 1000) / 1000;
+  const slotOk = slots <= BAG_CAP, weightOk = wt <= carryCap() + 1e-6;
+  return { ok: slotOk && weightOk, slotOk, weightOk, slots, weight: wt };
+}
+function bagCanFitGain(gain) { return bagFitAfter(null, gain).ok; }
+function bagHasRoomFor(id) { return bagMaxCanTake(id, 1) >= 1; }
+function bagMaxCanTake(id, n) {
+  if (!G || !G.inv || !ITEMS[id]) return 0;
+  n = Math.max(0, n || 1);
+  if (!n) return 0;
+  if (!((G.inv[id] || 0) > 0) && bagUsed() >= BAG_CAP) return 0;
+  const wt = itemWt(id);
+  if (wt <= 0) return n;
+  const room = carryCap() - bagWeight();
+  if (room < -1e-6) return 0;
+  return Math.max(0, Math.min(n, Math.floor((room + 1e-6) / wt)));
+}
 /* 一批物品（可能同时掉落多种）能否全部放进背包：已持有的种类不占新格 */
 function bagCanFit(ids) {
   if (!G) return false;
-  const seen = {}; let need = 0;
-  for (const id of (ids || [])) {
-    if (!id || !ITEMS[id] || seen[id]) continue; seen[id] = 1;
-    if (!((G.inv[id] || 0) > 0)) need++;
-  }
-  return bagUsed() + need <= BAG_CAP;
+  const gain = {};
+  for (const id of (ids || [])) { if (id && ITEMS[id]) gain[id] = (gain[id] || 0) + 1; }
+  return bagCanFitGain(gain);
 }
 let bagWarnAt = 0;
-function bagFullNotify() {
+function bagFullNotify(reason) {
   const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
   if (now - bagWarnAt < 1800) return;
   bagWarnAt = now;
   if (typeof sfx === 'function') sfx('deny');
-  toast(`背包满了（${bagUsed()}/${BAG_CAP} 格）——用 5 份木材做个木箱存东西，或者吃掉 / 用掉一些。`, 'warn');
+  const w = bagWeight(), cap = carryCap();
+  const byWeight = reason === 'weight' || ((!reason || reason === 'auto') && w >= cap - 0.01);
+  if (byWeight) toast(`背不动了——负重 ${w.toFixed(1)}/${cap.toFixed(1)} kg 已到上限，丢掉一些或先存进木箱（满了会一步也走不动）。`, 'warn');
+  else toast(`背包满了（${bagUsed()}/${BAG_CAP} 格）——用 5 份木材做个木箱存东西，或者吃掉 / 用掉一些。`, 'warn');
 }
-/* 给物品：背包没有这一格且已满 20 格时不入包，返回实际放入数量（0 = 没放进去） */
+/* 给物品：超重或格满时只收下装得下的数量，返回实际放入数量（0 = 没放进去）。
+ * 若只收下一部分，把差额记进 G._giveNote，由紧接着的 toast 合并提示（不额外刷屏）。 */
 function give(id, n) {
-  if (!ITEMS[id]) return 0;
-  n = n || 1;
-  if (!((G.inv[id] || 0) > 0) && bagUsed() >= BAG_CAP) { bagFullNotify(); return 0; }
-  G.inv[id] = (G.inv[id] || 0) + n;
-  return n;
+  if (!G || G.over || !ITEMS[id]) return 0;
+  n = Math.max(0, n || 1);
+  if (!n) return 0;
+  const maxN = bagMaxCanTake(id, n);
+  if (maxN <= 0) {
+    const hasIt = (G.inv[id] || 0) > 0;
+    const room = carryCap() - bagWeight();
+    const byWeight = (hasIt || bagUsed() < BAG_CAP) && itemWt(id) > 0 && room + 1e-6 < itemWt(id);
+    bagFullNotify(byWeight ? 'weight' : 'slot');
+    G._giveNote = (G._giveNote || '') + `（${ITEMS[id].n}背不动，没拿到）`;
+    return 0;
+  }
+  G.inv[id] = (G.inv[id] || 0) + maxN;
+  if (maxN < n) G._giveNote = (G._giveNote || '') + `（背不动了：${ITEMS[id].n}只装下 ${maxN}/${n} 个）`;
+  return maxN;
 }
 
 /* ---------- 世界坐标浮动文字（v0.29：伤害数字 / 暴击 / 闪避 / 回复） ---------- */
@@ -72,6 +144,7 @@ function updateFloats(dt) {
 }
 
 function toast(msg, cls) {
+  if (G && G._giveNote) { msg = String(msg) + G._giveNote; G._giveNote = ''; }
   const box = $('toasts');
   const d = document.createElement('div');
   d.className = 'toast' + (cls ? ' ' + cls : '');

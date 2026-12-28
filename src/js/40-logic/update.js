@@ -37,14 +37,19 @@ function updateGame(dt) {
   }
   const len = Math.hypot(mx, my);
   const RUN = !!p.runMode && len > 0;              // v0.24：Shift 切换的跑步模式（松手保持）
-  const SPD = RUN ? 4.30 : 2.55;
+  const CARRY_MUL = (typeof carrySpeedMul === 'function') ? carrySpeedMul() : 1; // v0.36：负重减速 / 满重定身
+  const IMMOBILE = CARRY_MUL <= 0;
+  const SPD = IMMOBILE ? 0 : (RUN ? 4.30 : 2.55) * CARRY_MUL;
   if (p.vx === undefined) { p.vx = 0; p.vy = 0; p.ampS = 0; }
   // 速度平滑：起步轻快、刹车柔和；碰撞后由实际位移反推速度，切向保留、法向不反弹
-  const tvx = len > 0 ? mx / len * SPD : 0, tvy = len > 0 ? my / len * SPD : 0;
-  const ka = 1 - Math.exp(-gdt * (len > 0 ? 12 : 9.5));
-  p.vx += (tvx - p.vx) * ka; p.vy += (tvy - p.vy) * ka;
+  const tvx = (len > 0 && !IMMOBILE) ? mx / len * SPD : 0, tvy = (len > 0 && !IMMOBILE) ? my / len * SPD : 0;
+  if (IMMOBILE) { p.vx = 0; p.vy = 0; }
+  else {
+    const ka = 1 - Math.exp(-gdt * (len > 0 ? 12 : 9.5));
+    p.vx += (tvx - p.vx) * ka; p.vy += (tvy - p.vy) * ka;
+  }
   let spd = 0;
-  if (Math.hypot(p.vx, p.vy) > 0.02 && gdt > 1e-6) {
+  if (!IMMOBILE && Math.hypot(p.vx, p.vy) > 0.02 && gdt > 1e-6) {
     const mv = movePlayerSmooth(p, p.vx * gdt, p.vy * gdt);
     p.vx = mv.dx / gdt; p.vy = mv.dy / gdt;
     spd = Math.hypot(p.vx, p.vy);
@@ -53,7 +58,7 @@ function updateGame(dt) {
       p.anim += gdt * (spd / 2.55) * 1.12;           // 步频跟着实际速度走（顶墙原地停步、不空蹬）
     } else p.running = false;
   } else { p.vx = 0; p.vy = 0; p.running = false; }
-  if (len > 0) {
+  if (len > 0 && !IMMOBILE) {
     // 朝向跟输入走：贴着障碍转身也立刻回头，不用等位移恢复
     // 屏幕方向：dxs 向右为正，dys 向下为正 → 上=背面 / 下=正面 / 左右=侧面侧影
     const ux = mx / len, uy = my / len, dxs = ux - uy, dys = ux + uy;
@@ -61,10 +66,10 @@ function updateGame(dt) {
     else { p.dirv = 0; p.face = dxs > 0 ? 1 : -1; }
   }
   // 步幅平滑：起跑时迈开、停步时双腿自然收拢（不会从半步硬切回站姿）
-  const ampT = spd > 0.04 ? (p.running ? 1.56 : 1) : 0;
+  const ampT = (spd > 0.04 && !IMMOBILE) ? (p.running ? 1.56 : 1) : 0;
   p.ampS += (ampT - p.ampS) * (1 - Math.exp(-gdt * 9));
   p.moving = spd > 0.04 || p.ampS > 0.04;
-  if (!p.moving) { p.running = false; p.ampS = 0; stepAcc = 0; }
+  if (!p.moving || IMMOBILE) { p.running = false; if (IMMOBILE) { p.ampS = 0; p.moving = false; } stepAcc = 0; }
   // 脚步声（v0.29）：按实际位移速度累积步点，沙滩 / 泥地更闷一点
   if (p.moving && spd > 0.04 && typeof sfx === 'function') {
     stepAcc += gdt * (p.running ? 3.0 : 2.1);

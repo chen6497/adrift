@@ -11,11 +11,11 @@ function craft(r) {
   const need = recipeNeed(r);
   const p = G.player;
   const isPlace = String(r.out).startsWith('__');
-  // 产物是物品时先检查背包格子（材料正好用完腾出的格子算在内）；可放置设施不占背包
-  if (!isPlace && !((G.inv[r.out] || 0) > 0)) {
-    let freed = 0;
-    for (const k in need) if (k !== r.out && (G.inv[k] || 0) > 0 && (G.inv[k] || 0) <= need[k]) freed++;
-    if (bagUsed() - freed >= BAG_CAP) { bagFullNotify(); return; }
+  // 产物是物品时先检查背包格数和负重（材料正好用完腾出的格子和重量都算在内）；可放置设施不占背包
+  if (!isPlace) {
+    const fit = bagFitAfter(need, { [r.out]: 1 });
+    if (!fit.slotOk) { bagFullNotify('slot'); return; }
+    if (!fit.weightOk) { bagFullNotify('weight'); toast('负重不够：做好这件东西也背不动，先丢掉或存起一些东西。', 'warn'); return; }
   }
   if (String(r.out).startsWith('__')) {
     // 在面前找一块能放的格子

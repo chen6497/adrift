@@ -31,7 +31,8 @@ function toggleStatusBars() {
 const STAT_DEFS = [
   ['hp', '生命', '#e05a4f'], ['hunger', '饱食', '#e0a04f'], ['thirst', '水分', '#4fa3e0'],
   ['san', '精神', '#b07fe0'], ['temp', '体温', '#ffd27f'], ['wet', '潮湿', '#7fbfd9'],
-  ['humanity', '人性', '#d8b45a'], ['wild', '野性', '#c0453a']
+  ['humanity', '人性', '#d8b45a'], ['wild', '野性', '#c0453a'],
+  ['weight', '负重', '#d9a84f']
 ];
 function buildStatsDom() {
   const box = $('stats'); box.innerHTML = '';
@@ -55,20 +56,21 @@ function buildHotbar() {
     if (id) {
       const it = ITEMS[id];
       d.innerHTML = `<span class="key">${key}</span><span class="ic">${it.ic}</span><span class="nm">${it.n}</span><span class="ct">${G.inv[id]}</span>${PASSIVE[id] ? '<span class="eq">装备</span>' : ''}`;
-      d.dataset.tipN = it.n; d.dataset.tipD = (it.d || '') + (PASSIVE[id] ? '（装备后生效）' : ''); d.dataset.tipIc = it.ic;
+      d.dataset.tipN = it.n; d.dataset.tipD = (it.d || '') + `（单重 ${(it.wt || 0).toFixed(2)} kg，这格共 ${((it.wt || 0) * G.inv[id]).toFixed(1)} kg）` + (PASSIVE[id] ? '（装备后生效）' : ''); d.dataset.tipIc = it.ic;
       d.onclick = () => useItem(id);
     } else {
       d.innerHTML = `<span class="key">${key}</span>`;
     }
     hb.appendChild(d);
   }
-  hotSig = JSON.stringify(G.inv) + '|' + ids.length;
-  // v0.29：背包 20 格角标（超过 10 种的物品在背包面板 B 里查看 / 使用）
+  hotSig = JSON.stringify(G.inv) + '|' + ids.length + '|' + bagWeight().toFixed(2) + '|' + carryCap().toFixed(1);
+  // v0.29：背包 20 格角标（超过 10 种的物品在背包面板 B 里查看 / 使用）；v0.36 附带负重
   const bm = $('bagMeter');
   if (bm) {
-    const used = bagUsed();
-    bm.textContent = `🎒 背包 ${used}/${BAG_CAP} · B`;
-    bm.classList.toggle('full', used >= BAG_CAP);
+    const used = bagUsed(), w = bagWeight(), cap = carryCap();
+    bm.textContent = `🎒 ${used}/${BAG_CAP} 格 · ${w.toFixed(1)}/${cap.toFixed(1)} kg · B`;
+    bm.classList.toggle('full', used >= BAG_CAP || w >= cap - 0.01);
+    bm.title = w >= cap - 0.01 ? '负重已满：一步也走不动！打开背包丢掉或存起一些东西' : '打开背包（B）';
   }
 }
 
@@ -119,9 +121,16 @@ function updateHUD(force) {
   const wildNow = typeof ensureWild === 'function' ? ensureWild() : 0;
   setBar('humanity', 100 - wildNow, Math.round(100 - wildNow));
   setBar('wild', wildNow, Math.round(wildNow));
+  const wNow = bagWeight(), wCap = carryCap(), wRatio = wCap > 0 ? wNow / wCap : 1;
+  setBar('weight', wRatio * 100, `${wNow.toFixed(1)}/${wCap.toFixed(0)}`);
+  const wbEl = $('st_weight');
+  if (wbEl) wbEl.style.background = wRatio >= 1 - 1e-6 ? '#d04a3f' : wRatio >= 0.75 ? '#e08a4f' : '#d9a84f';
 
   // 状态标签
   const tags = [];
+  if (wRatio >= 1 - 1e-6) tags.push('<span class="tag" style="border-color:#c94a4a;color:#ff9e94">⚖ 负重已满 · 动不了！丢掉或存起物品</span>');
+  else if (wRatio >= 0.75) tags.push(`<span class="tag">⚖ 负重 ${Math.round(wRatio * 100)}%（移速 ${Math.round(carrySpeedMul() * 100)}%）</span>`);
+  else if (wRatio > 0.25) tags.push(`<span class="tag info">负重 ${Math.round(wRatio * 100)}%（移速 ${Math.round(carrySpeedMul() * 100)}%）</span>`);
   const goal = currentExploreGoal();
   if (goal) tags.push(`<span class="tag info">目标：${goal}</span>`);
   if (p.runMode) tags.push('<span class="tag info">跑步模式</span>');
@@ -220,12 +229,14 @@ function updateHUD(force) {
     hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}${nightBeast}${atkTip}`;
   } else if (p.action) {
     hint.innerHTML = `正在 ${p.action.label}……`;
+  } else if (wRatio >= 1 - 1e-6) {
+    hint.innerHTML = `<b>⚖ 负重已满（${wNow.toFixed(1)}/${wCap.toFixed(1)} kg）——一步也走不动！</b> 按 <b>B</b> 打开背包丢弃物品，或把东西存进木箱${G.target ? ' · <b>F</b> 互动' : ''}`;
   } else {
     hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动 · <b>J</b> 手击 · <b>K</b> 脚踢 · <b>B</b> 背包 · <b>C</b> 制作 · <b>V</b> 属性 · <b>T</b> 锻炼 · <b>Q</b> 换武器${G.cognition === 'exact' ? '' : ' · <b>R</b> 刻日'} · <b>H</b> 状态栏`;
   }
 
   // 快捷栏
-  const sig = JSON.stringify(G.inv) + '|' + Object.keys(G.inv).length;
+  const sig = JSON.stringify(G.inv) + '|' + Object.keys(G.inv).length + '|' + bagWeight().toFixed(2) + '|' + carryCap().toFixed(1);
   if (force || sig !== hotSig) buildHotbar();
 
   // 制作面板实时刷新

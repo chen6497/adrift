@@ -23,7 +23,8 @@
 .bslot .bsIdx{position:absolute;left:4px;top:2px;font-size:9px;color:#56657f;}
 .bslot .bsIc{font-size:20px;line-height:1;}
 .bslot .bsNm{font-size:10.5px;color:#d5deeb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin-top:1px;}
-.bslot .bsCt{position:absolute;right:5px;top:3px;font-size:11px;color:var(--gold);font-weight:700;}
+.bslot .bsCt{position:absolute;right:5px;top:3px;font-size:11px;color:var(--gold);font-weight:700;text-align:right;line-height:1.05;}
+.bslot .bsCt .bsWt{display:block;font-size:8px;font-weight:400;color:#8ea3bf;letter-spacing:0;}
 .bslot .bsEq{position:absolute;left:4px;bottom:2px;font-size:9px;color:#7fb069;}
 .bslot .bsDropWrap{position:absolute;right:3px;bottom:3px;display:flex;gap:3px;}
 .bslot .bsDrop{font-size:9.5px;padding:1px 4px;border-radius:4px;line-height:1.35;

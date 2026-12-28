@@ -45,7 +45,7 @@ const WILD_ANIMALS = {
 const ATTR_ORDER = ['str', 'vit', 'agi', 'sta', 'dex'];
 const ATTR_DEFS = {
   str: { n: '力量', ic: '💪', base: 10, cap: 20, color: '#e07a5f', per: '每点 +3% 武器伤害' },
-  vit: { n: '体魄', ic: '🛡️', base: 10, cap: 20, color: '#6fb1e0', per: '每点 -2% 野兽/动物伤害' },
+  vit: { n: '体魄', ic: '🛡️', base: 10, cap: 20, color: '#6fb1e0', per: '每点 -2% 野兽/动物伤害、+1.2 kg 负重上限' },
   agi: { n: '敏捷', ic: '⚡', base: 10, cap: 20, color: '#e9c46a', per: '每点 +2% 出手速度、+1% 闪避' },
   sta: { n: '耐力', ic: '🏃', base: 10, cap: 20, color: '#7fb069', per: '每点 -1% 饱食 / 水分消耗' },
   dex: { n: '巧手', ic: '🖐️', base: 10, cap: 20, color: '#c792ea', per: '每点 +2% 采集 / 制作 / 行动速度' },

@@ -33,12 +33,20 @@ const ACTION_LOOT = {
   wreck: ['rope', 'cloth', 'iron', 'biscuit', 'lighter'],
 };
 
-/* 背包容量闸门：这次动作要给的物品放不下 20 格背包时返回 false（先不动物件，免得白采）
- * 会先消耗随身材料再产出的动作（接水 / 钓鱼 / 收菜 / 烤东西）把“消耗完会腾出的格子”算进去 */
+/* 背包 / 负重闸门（v0.36）：这次动作要给的物品放不下 20 格或会压过负重上限时返回 false（先不动物件，免得白采）
+ * 会先消耗随身材料再产出的动作（接水 / 钓鱼 / 收菜 / 烤东西）把“消耗完会腾出的格子和重量”算进去 */
 function actionBagGate(o) {
   if (!G || !G.inv || !o) return true;
+  G._bagGateWhy = '';
   const t = o.t, used = bagUsed();
   const owned = id => (G.inv[id] || 0) > 0;
+  const deny = why => { G._bagGateWhy = why || 'slot'; return false; };
+  const fitGain = (gain, need) => {
+    const f = bagFitAfter(need || null, gain);
+    if (!f.slotOk) return deny('slot');
+    if (!f.weightOk) return deny('weight');
+    return true;
+  };
   // 这些状态下动作不会产出任何新物品，直接放行
   if ('avail' in o && !o.avail && t !== 'rack') return true;
   if (t === 'saltpan' && !o.ready) return true;
@@ -52,47 +60,62 @@ function actionBagGate(o) {
   if (String(t).startsWith('crop_') && G.gm < (o.growAt || 0)) return true;
   if (t === 'pond' || t === 'spout') {
     if (!has('cup')) return true;                       // 没竹杯：只喝水不给东西
-    if (owned('cup_w')) return true;
-    return used - ((G.inv.cup || 0) <= 1 ? 1 : 0) < BAG_CAP;
+    return fitGain({ cup_w: 1 }, { cup: 1 });
   }
   if (t === 'fish') {
-    if (owned('fish_raw')) return true;
-    return used - (has('bait') && (G.inv.bait || 0) <= 1 ? 1 : 0) < BAG_CAP;
+    return fitGain({ fish_raw: 1 }, has('bait') ? { bait: 1 } : null);
   }
   if (t === 'campfire' || t === 'stove') {
     if (!o.lit || typeof findCookable !== 'function') return true;
     const raw = findCookable(); if (!raw) return true;
     const out = ITEMS[raw] && ITEMS[raw].cook;
-    if (!out || owned(out)) return true;
-    let fr = ((G.inv[raw] || 0) <= 1) ? 1 : 0;
+    if (!out) return true;
+    const need = {}; need[raw] = 1;
     if (raw !== 'chili' && raw !== 'garlic') {
-      if (has('chili') && (G.inv.chili || 0) <= 1) fr++;
-      else if (has('garlic') && (G.inv.garlic || 0) <= 1) fr++;
-      else if (has('salt') && (G.inv.salt || 0) <= 1) fr++;
+      if (has('chili')) need.chili = 1; else if (has('garlic')) need.garlic = 1; else if (has('salt')) need.salt = 1;
     }
-    return used - fr < BAG_CAP;
+    return fitGain({ [out]: 1 }, need);
   }
+  // 整批掉落 / 一次回收：必须能整份带走才动手，免得物件给了物品却没装下
+  if (t === 'ruin') return fitGain(o.loot || {});
+  if (t === 'cache') return fitGain(o.loot || { biscuit: 1, rope: 1, cloth: 1 });
+  if (t === 'wreck') {
+    const gain = { rope: 1, cloth: 1, iron: 1, biscuit: 1 };
+    if (!has('lighter')) gain.lighter = 1;
+    return fitGain(gain);
+  }
+  if (t === 'cave') return fitGain({ stone: 2, flint: 1, rope: 1 });
+  if (t === 'meteorite') return fitGain(has('gold_pick') ? { stone: 3, gold: 2 } : { stone: 2, gold: 1 });
+  if (t === 'rock') return fitGain({ stone: has('gold_pick') ? 3 : hasPick() ? 2 : 1 });
+  if (t === 'tree') return fitGain({ wood: has('gold_axe') ? 3 : 2 });
   let ids = null, freed = 0;
   if (t === 'rack') { ids = ['fish_dry']; }
   else if (t === 'trap') { ids = [o.catch]; }
   else if (t === 'crop_potato') { ids = ['potato']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
   else if (t === 'crop_chili') { ids = ['chili']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
   else if (t === 'crop_garlic') { ids = ['garlic']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
-  else if (t === 'ruin') { ids = Object.keys(o.loot || {}); }
-  else if (t === 'cache') { ids = Object.keys(o.loot || {}); }
   else if (t === 'birdcolony') { ids = ['guano', 'feather']; }
   else ids = ACTION_LOOT[t] || null;
   if (!ids || !ids.length) return true;
   const need = [];
   for (const id of ids) if (id && ITEMS[id] && !owned(id) && need.indexOf(id) < 0) need.push(id);
-  return used - freed + need.length <= BAG_CAP;
+  if (used - freed + need.length > BAG_CAP) return deny('slot');
+  // 负重：至少装得下主产物 1 份（部分动作一次给多份，不足部分由 give 截断并在提示里说明）
+  const prim = ids[0];
+  if (prim && ITEMS[prim]) {
+    const gain = { [prim]: 1 };
+    if (t === 'ironwood' || t === 'teak') { gain.hardwood = 1; gain.wood = 1; }
+    const f = bagFitAfter(null, gain);
+    if (!f.weightOk) return deny('weight');
+  }
+  return true;
 }
 
 function finishAction(a) {
   const o = a.o, p = G.player;
   const S = G.seedInt;
-  // 背包 20 格容量检查
-  if (!actionBagGate(o)) { bagFullNotify(); G.player.action = null; return; }
+  // 背包 20 格 / 负重上限检查
+  if (!actionBagGate(o)) { bagFullNotify(G._bagGateWhy || 'slot'); G.player.action = null; return; }
   const sf = ACTION_SFX[o.t];
   if (sf && typeof sfx === 'function') sfx(sf);
   switch (o.t) {

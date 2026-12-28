@@ -98,3 +98,36 @@ const ITEMS = {
   hardwood:  { n: '硬木', ic: '🪵', k: 'mat', d: '铁木 / 柚木的心材，坚硬耐腐、沉甸甸。' },
 };
 for (const id in ITEMS) ITEMS[id].id = id;
+
+/* ---------- 物品重量（v0.36，单位 kg / 件） ----------
+ * 同种物品仍可叠格，但每多拿一件都会实打实压在身上：总重超过负重上限就一步也挪不动。
+ * 数值按“一次采集 / 一顿吃 / 一根木头”的直觉标定，木头、石头、硬木、猎物最压秤，金器与铁器次之。 */
+const ITEM_WT = {
+  coconut: 1.2, coconut_c: 1.0, berry: 0.3, berry_c: 0.3,
+  shell: 0.4, shell_c: 0.3, mushroom: 0.2, mushroom_c: 0.2,
+  fish_raw: 1.0, fish_c: 0.8, wood: 2.0, twig: 0.15,
+  grass: 0.35, stone: 2.8, flint: 0.4, vine: 0.35,
+  leaf: 0.35, rope: 0.45, cloth: 0.2, iron: 1.0,
+  gold: 0.9, lighter: 0.1, watch: 0.1, knife: 0.2,
+  bandage: 0.25, purify: 0.05, biscuit: 0.35, water_bottle: 0.7,
+  raincoat: 1.1, tarp: 0.6, binoc: 0.8, battery: 0.25,
+  coin: 0.02, axe: 2.2, pick: 2.6, torch: 0.9,
+  bamboo: 1.5, potato: 0.4, potato_c: 0.35, chili: 0.08,
+  chili_c: 0.06, garlic: 0.1, crab: 0.6, crab_c: 0.5,
+  shrimp: 0.25, shrimp_c: 0.2, firestarter: 0.12, banana: 0.4,
+  banana_c: 0.35, papaya: 0.9, herb: 0.15, honey: 0.8,
+  mud: 2.4, salt: 0.4, fish_dry: 0.45, rabbit: 0.9,
+  rabbit_c: 0.75, cup: 0.3, cup_w: 0.7, spear: 1.9,
+  iron_pick: 3.0, iron_axe: 2.8, iron_spear: 2.6, gold_pick: 3.2,
+  gold_axe: 3.0, gold_spear: 2.8, gold_charm: 0.25, pandan: 1.0,
+  pandan_c: 0.85, glasswort: 0.15, glasswort_c: 0.12, bilberry: 0.2,
+  acorn: 0.12, acorn_c: 0.1, betel: 0.08, turtle_egg: 0.3,
+  turtle_egg_c: 0.25, boar_raw: 2.4, boar_c: 2.0, snake_raw: 1.1,
+  snake_c: 0.9, barnacle: 0.3, barnacle_c: 0.25, urchin: 0.3,
+  seaweed: 0.2, seaweed_c: 0.15, guano: 0.6, feather: 0.03,
+  moss: 0.2, birchbark: 0.2, pine: 0.2, bait: 0.2, hardwood: 4.0,
+};
+for (const id in ITEMS) {
+  const w = ITEM_WT[id];
+  ITEMS[id].wt = (typeof w === 'number' && w > 0) ? w : (ITEMS[id].k === 'tool' ? 1.2 : 0.3);
+}

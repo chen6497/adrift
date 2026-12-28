@@ -29,16 +29,29 @@ function chestDeposit(chest, id, all) {
   return true;
 }
 
-/* 木箱 → 背包：背包没有这一格且已满 20 格时拒绝（提示背包已满） */
+/* 木箱 → 背包：格满或会超重时拒绝；“取全”在负重不够时只拿得走的那部分 */
 function chestWithdraw(chest, id, all) {
   if (!G || !chest || chest.t !== 'chest') return false;
   const st = chest.store || {};
   const have = st[id] || 0;
   if (have <= 0) return false;
-  if (!bagHasRoomFor(id)) { bagFullNotify(); return false; }
-  const n = all ? have : 1;
+  const canN = bagMaxCanTake(id, have);
+  if (canN <= 0) {
+    const hasIt = (G.inv[id] || 0) > 0 || bagUsed() < BAG_CAP;
+    const byWeight = hasIt && itemWt(id) > carryCap() - bagWeight() + 1e-6;
+    bagFullNotify(byWeight ? 'weight' : 'slot');
+    return false;
+  }
+  const n = all ? canN : 1;
   st[id] = have - n; if (st[id] <= 0) delete st[id];
   give(id, n);
   if (typeof sfx === 'function') sfx('pickup');
+  if (all && canN < have) {
+    G._giveNote = '';
+    toast(`负重有限，只拿出了 ${canN}/${have} 个${ITEMS[id].n}（${bagWeight().toFixed(1)}/${carryCap().toFixed(1)} kg）。`, 'warn');
+  } else if (bagWeight() >= carryCap() - 0.01) {
+    G._giveNote = '';
+    toast(`已经到负重上限（${bagWeight().toFixed(1)}/${carryCap().toFixed(1)} kg），现在一步也走不动——先放下或用掉一些。`, 'warn');
+  }
   return true;
 }

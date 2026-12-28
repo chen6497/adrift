@@ -227,7 +227,7 @@
     <div id="bagPanel" class="hidden">
       <h3>背 包 <span class="panelCap" id="bagCap"></span><button id="btnCloseBag">关闭 B</button></h3>
       <div id="bagGrid" class="bagGrid"></div>
-      <div class="bagTip">点物品使用 / 吃 · 每格右下角常驻「丢1 / 丢全」可主动丢弃 · 最多携带 <b>20 格</b>（同种物品叠一格，满了采不了新种类）· 木材 ×5 可做木箱存放</div>
+      <div class="bagTip">点物品使用 / 吃 · 每格右下角常驻「丢1 / 丢全」可主动丢弃 · 最多携带 <b>20 格</b>；每件物品都有重量，总重超过负重上限（初始 <b>30 kg</b>，体魄越高上限越高）会越走越慢，<b>满重直接动不了、也拿不了新东西</b>——该丢就丢，或存进木箱。· 木材 ×5 可做木箱存放</div>
     </div>
     <div id="chestPanel" class="hidden">
       <h3>木 箱 <button id="btnCloseChest">关闭 Esc</button></h3>
@@ -241,7 +241,7 @@
           <div id="chestBoxGrid" class="bagGrid"></div>
         </div>
       </div>
-      <div class="bagTip">点「存1 / 存全」把背包里的物品放进木箱；点「取1 / 取全」拿回背包（背包满了取不走）</div>
+      <div class="bagTip">点「存1 / 存全」把背包里的物品放进木箱；点「取1 / 取全」拿回背包（背包满了或超重取不走，取全时只拿得走装得下的部分）</div>
     </div>
   </div>
 

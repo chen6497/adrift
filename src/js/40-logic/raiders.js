@@ -382,12 +382,16 @@ function raiderDefeated(r, wpn) {
   }
   const got = [], missed = [];
   for (const id in loot) {
-    if (bagHasRoomFor(id)) { give(id, loot[id]); got.push(`${ITEMS[id].n}×${loot[id]}`); }
-    else missed.push(`${ITEMS[id].n}×${loot[id]}`);
+    const want = loot[id] | 0;
+    if (want <= 0) continue;
+    const gotN = bagHasRoomFor(id) ? give(id, want) : 0;
+    if (gotN > 0) got.push(`${ITEMS[id].n}×${gotN}`);
+    if (gotN < want) missed.push(`${ITEMS[id].n}×${want - gotN}`);
   }
+  G._giveNote = '';
   let msg = `你用${wpn.n}击倒了${r.name}！`;
   if (got.length) msg += `从他身上找到 ${got.join('、')}。`;
-  if (missed.length) msg += `（背包满了，${missed.join('、')}带不走）`;
+  if (missed.length) msg += `（背包满了或背不动——${bagWeight().toFixed(1)}/${carryCap().toFixed(1)} kg，${missed.join('、')}带不走）`;
   if (r.elite) { G.flags.elitesKilled = (G.flags.elitesKilled || 0) + 1; msg += ' 精英野人的涂面纹身让你心里发寒——他们曾经也是落难的人。'; }
   toast(msg, 'good');
   // 如果这是最后一个活着的野人，当场结算这一波（也让 HUD 的袭击标签立即消失）
