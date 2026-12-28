@@ -1,7 +1,7 @@
 /* ---------- 主场景渲染 ---------- */
 let camSX = 0, camSY = 0, camSG = null, grainPat = null;
 /* 各物件从脚底锚点向上的绘制高度（同时用于：遮挡主角时半透明、F 标记位置、鼠标悬停命中框） */
-const OBJ_HOFF = { pond: 36, fish: 36, raider: 82, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cache: 50, quarry: 60, greatbanyan: 265, campfire: 64, chest: 46, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
+const OBJ_HOFF = { pond: 36, fish: 36, raider: 82, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cache: 50, meteorite: 56, greatbanyan: 265, campfire: 64, chest: 46, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
   pandanus: 84, seagrape: 26, saltgrass: 24, glasswort: 26, mangrove: 74, oyster: 26, barnacle: 26, turtlenest: 18, turtle: 40, birdcolony: 76,
   betel: 128, fanpalm: 86, banyan: 142, ironwood: 150, teak: 152, fir: 132, oak: 112, birch: 122, willow: 42, bilberry: 36, moss: 20, lichen: 20,
   snake: 34, boar: 54, lizard: 22, gecko: 30, butterfly: 42, beetle: 20, ant: 18, hermit: 20, starfish: 16, urchin: 16, seaweed: 14, sargassum: 18 };
@@ -503,6 +503,79 @@ function renderGame(G, time, dt) {
       ctx.fillText(beast.verb + '——没有火，它们就敢靠过来', W / 2, 140);
     }
     ctx.restore();
+  }
+  /* v0.35：陨石预警（天降火流星 + 落点红圈；落点在屏幕外时在屏幕边缘画指向箭头）与落地冲击波 */
+  if (G.meteors && G.meteors.length) {
+    for (const m of G.meteors) {
+      const tx = clamp(m.tx | 0, 0, N - 1), ty = clamp(m.ty | 0, 0, N - 1);
+      const sx0 = (m.x - m.y) * hw + camX, sy0 = (m.x + m.y) * hh + camY + hh - ELEV[G.map[ty * N + tx]];
+      const on = sx0 > -30 && sx0 < W + 30 && sy0 > -20 && sy0 < H + 60;
+      const prog = 1 - clamp(m.t / Math.max(0.01, m.dur), 0, 1);
+      ctx.save();
+      if (on) {
+        // 落点脉冲红圈（随坠落越来越急）
+        const pr = 16 + 38 * prog + Math.sin(time * 20) * 3;
+        ctx.strokeStyle = `rgba(255,92,42,${0.55 + 0.3 * Math.sin(time * 18)})`; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.ellipse(sx0, sy0, pr, pr * 0.5, 0, 0, 6.2832); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,214,130,.7)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(sx0, sy0, pr * 0.55, pr * 0.27, 0, 0, 6.2832); ctx.stroke();
+        // 火流星：从右上方斜坠向落点，越接近越大越亮
+        const px = sx0 + (1 - prog) * 300, py = sy0 - 22 - (1 - prog) * 430;
+        ctx.translate(px, py);
+        ctx.rotate(Math.atan2(430, -300));
+        const tail = 70 + 110 * prog;
+        const grd = ctx.createLinearGradient(-tail, 0, 8, 0);
+        grd.addColorStop(0, 'rgba(255,110,36,0)');
+        grd.addColorStop(0.55, 'rgba(255,156,62,.68)');
+        grd.addColorStop(1, 'rgba(255,248,214,1)');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.moveTo(-tail, 0); ctx.quadraticCurveTo(-tail * 0.35, -9 - 4 * prog, 8, 0); ctx.quadraticCurveTo(-tail * 0.35, 9 + 4 * prog, -tail, 0); ctx.fill();
+        ctx.fillStyle = '#fff3c8';
+        ctx.beginPath(); ctx.arc(5, 0, 6 + 4 * prog, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.9)';
+        ctx.beginPath(); ctx.arc(4, -1, 2.6 + 1.6 * prog, 0, 6.2832); ctx.fill();
+      } else {
+        // 屏幕外落点：边缘警示箭头
+        const dx = sx0 - W * 0.5, dy = sy0 - H * 0.5;
+        const sc = Math.min((W * 0.5 - 42) / Math.max(1, Math.abs(dx)), (H * 0.5 - 42) / Math.max(1, Math.abs(dy)));
+        const ex = W * 0.5 + dx * sc, ey = H * 0.5 + dy * sc;
+        const ang = Math.atan2(dy, dx);
+        ctx.translate(ex, ey); ctx.rotate(ang);
+        const pulse = 0.65 + 0.35 * Math.sin(time * 16);
+        ctx.fillStyle = `rgba(255,116,54,${pulse})`;
+        ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-8, -10); ctx.lineTo(-3, 0); ctx.lineTo(-8, 10); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,236,190,.95)'; ctx.lineWidth = 2; ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  if (G.meteorFx && G.meteorFx.length) {
+    for (const fx of G.meteorFx) {
+      const N2 = G.size, fxi = clamp(Math.floor(fx.x), 0, N2 - 1), fyi = clamp(Math.floor(fx.y), 0, N2 - 1);
+      const sx0 = (fx.x - fx.y) * hw + camX, sy0 = (fx.x + fx.y) * hh + camY + hh - ELEV[G.map[fyi * N2 + fxi]];
+      const k = clamp(fx.t / fx.dur, 0, 1), inv = 1 - k;
+      const rr = 26 + Math.min(1, k * 1.4) * (fx.r || 4.6) * TW * 0.72;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const gg = ctx.createRadialGradient(sx0, sy0 - 14, 0, sx0, sy0 - 14, rr * 1.05);
+      gg.addColorStop(0, `rgba(255,240,190,${0.75 * inv * inv})`);
+      gg.addColorStop(0.32, `rgba(255,146,58,${0.55 * inv * inv})`);
+      gg.addColorStop(1, 'rgba(255,90,30,0)');
+      ctx.fillStyle = gg; ctx.fillRect(sx0 - rr * 1.1, sy0 - 14 - rr * 1.1, rr * 2.2, rr * 2.2);
+      ctx.strokeStyle = `rgba(255,206,128,${0.85 * inv})`; ctx.lineWidth = 2 + 5 * inv;
+      ctx.beginPath(); ctx.ellipse(sx0, sy0, rr, rr * 0.5, 0, 0, 6.2832); ctx.stroke();
+      ctx.strokeStyle = `rgba(255,245,220,${0.5 * inv})`; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(sx0, sy0, rr * 0.6, rr * 0.3, 0, 0, 6.2832); ctx.stroke();
+      // 飞溅火星：从中心向外抛物散开的短线
+      ctx.strokeStyle = `rgba(255,188,96,${0.8 * inv})`; ctx.lineWidth = 2;
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * 6.2832 + hash2(fxi, i, 31) * 0.5;
+        const r0 = rr * (0.35 + k * 0.55), r1 = r0 + 8 + hash2(fxi, i, 37) * 16 * inv;
+        const c0 = Math.cos(a), s0 = Math.sin(a) * 0.52;
+        ctx.beginPath(); ctx.moveTo(sx0 + c0 * r0, sy0 - 8 + s0 * r0); ctx.lineTo(sx0 + c0 * r1, sy0 - 8 + s0 * r1 - 14 * inv); ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
   // 细颗粒：整幅画面覆一层极淡的纸面颗粒，地表 / 物件 / 角色被同一层“画质”统一，不再是各自为政的贴图
   if (grainCv) {

@@ -142,6 +142,9 @@ function updateGame(dt) {
   /* v0.33：野人每 6 天黄昏来袭（实时追击 / 战斗 / 追丢退场） */
   raidTick(gdt, dg);
   if (G.over) return;
+  /* v0.35：无规律陨石事件——预警后落地，砸毁植被 / 建筑并留下含金子的陨石岩 */
+  meteorTick(gdt);
+  if (G.over) return;
 
   /* 状态结算 */
   const nearFire = nearLitFire(p.x, p.y, 3.4);
@@ -274,7 +277,7 @@ function landmarkTick() {
     const tt = tileAt(G, p.x, p.y);
     if (tt === T.MOUNTAIN || tt === T.ROCK) {
       G.flags.foundMountain = true;
-      toast('地标发现：中央岩山。山体上有 2~3 处可凿的石窟（一次性物资，会塌）和不枯竭的矿脉——记得带石镐。', 'good');
+      toast('地标发现：中央岩山。山体上有 2~3 处可凿的一次性石窟，会塌不能住人；山体不再有无限矿脉，石材靠一次性岩石和陨石岩补充——记得带镐。', 'good');
     }
   }
   if (!G.flags.foundGroves || typeof G.flags.foundGroves !== 'object') G.flags.foundGroves = {};

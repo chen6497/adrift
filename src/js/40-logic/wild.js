@@ -46,6 +46,8 @@ function wildSanCap() {
 function addWild(amount, reason, opts) {
   if (!G || G.over || !amount || !isFinite(amount)) return 0;
   opts = opts || {};
+  // v0.35：随身带着金护符，所有推高野性的来源 -20%（烤熟热食 / 刻痕 / 安睡等恢复不受影响）
+  if (amount > 0 && has('gold_charm')) amount *= 0.8;
   const before = ensureWild();
   const after = clamp(before + amount, 0, WILD_MAX);
   if (after === before) return 0;

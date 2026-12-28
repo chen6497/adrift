@@ -73,7 +73,7 @@ function newGame(cfg) {
   const banyanX = Math.max(1, Math.min(N - 2, shape.bx)), banyanY = Math.max(1, Math.min(N - 2, shape.by));
   const banyanObj = addObj('greatbanyan', banyanX, banyanY);
 
-  /* 0d) 山体石窟 / 山体矿脉：只在岩石山体上布置 2~3 处可凿石窟（v0.31 起只出一次性物资、不能住人） */
+  /* 0d) 山体石窟：只在岩石山体上布置 2~3 处可凿石窟（v0.31 起只出一次性物资、不能住人；v0.35 起不再生成矿脉） */
   const nearMt = (tx, ty, tiers, maxR) => {
     let best = -1, bd = 1e9;
     for (let dy = -maxR; dy <= maxR; dy++) for (let dx = -maxR; dx <= maxR; dx++) {
@@ -113,22 +113,7 @@ function newGame(cfg) {
       cavePts.push(placedCave);
     }
   }
-  // 山体矿脉：分布在山体各处，可以无限开采石材（不会枯竭）
-  const quarryN = 10;
-  for (let k = 0; k < quarryN; k++) {
-    let spot = null;
-    for (let tries = 0; tries < 5 && !spot; tries++) {
-      const ang = k / quarryN * 6.2832 + (hash2(S, k, 1301) - 0.5) * 0.35 + tries * 0.4;
-      const rr = shape.mR * (0.28 + 0.62 * hash2(S, k * 3 + tries, 1303));
-      const cand = nearMt(shape.mx + Math.cos(ang) * rr * 1.12, shape.my + Math.sin(ang) * rr * 0.86, [T.MOUNTAIN, T.ROCK], 10);
-      if (!cand) continue;
-      if (cavePts.some(p => Math.hypot(p[0] - cand[0], p[1] - cand[1]) < 3.2)) continue;
-      if (objs.some(q => q.t === 'quarry' && Math.hypot(q.x - cand[0], q.y - cand[1]) < 4)) continue;
-      spot = cand;
-    }
-    if (spot) addObj('quarry', spot[0], spot[1], { infinite: true });
-  }
-
+  // v0.35：移除可无限挖矿的山体矿脉（quarry）——石材改为一次性岩石 + 陨石岩补充
   /* 0e) 遇难者补给箱（v0.32）：沿长岛纵深分散布置 5~10 只一次性物资箱，给探索实打实的回报与路线目标 */
   const cacheCount = Math.max(5, Math.min(10, Math.round(N / 110)));
   const CACHE_NOTES = [
@@ -349,6 +334,9 @@ function newGame(cfg) {
     wild: 0,            // v0.33：野性值 0~100（人性值 = 100 - 野性值），满 100 沦为野人
     raid: defaultRaidState(), // v0.33：野人袭击排期 / 战绩状态
     raiders: [],        // v0.33：场上存活的野人敌怪（实时追击，随存档保存）
+    meteor: { nextAt: 420 + METEOR_FIRST_MIN + rnd() * (METEOR_FIRST_MAX - METEOR_FIRST_MIN), count: 0, lastAt: 0, lastX: -1, lastY: -1 }, // v0.35：陨石事件排期与统计
+    meteors: [],        // v0.35：已预警、正在坠落的陨石（不存档）
+    meteorFx: [],       // v0.35：落地冲击波特效（不存档）
     respawns: [],       // 消失型可再生资源的重生队列（按 G.gm 到点原地重生）
     attrs: normalizeAttrs(null), // 五维属性：力量/体魄/敏捷/耐力/巧手（初始 10，上限 20）
     attrMilestone: {},  // 属性成长到整数时的提示记录（随存档保存，避免读档后重复提示）

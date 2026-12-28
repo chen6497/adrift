@@ -855,7 +855,7 @@ const TERRAIN = [
 /* 图块抬升高度（px）：高地 / 岩石 / 岩山主峰形成连续山体（山根与地面相连，主峰更高） */
 const ELEV = [0, 0, 0, 0, 0, 32, 80, 120];
 
-/* ===== js/10-data/items.js (96 行) ===== */
+/* ===== js/10-data/items.js (101 行) ===== */
 /* 物品表（id 即键名，底部自动回填 .id） */
 /* ---------- 物品 ---------- */
 const ITEMS = {
@@ -879,6 +879,7 @@ const ITEMS = {
   rope:      { n: '绳索', ic: '🪢', k: 'mat', d: '藤蔓搓成的绳子。' },
   cloth:     { n: '破布', ic: '🧣', k: 'mat', d: '从沉船里翻出来的。' },
   iron:      { n: '铁片', ic: '🔩', k: 'mat', d: '锈迹斑斑，但很硬。' },
+  gold:      { n: '金子', ic: '🪙', k: 'mat', d: '从陨石岩里剖出的天然金块，沉甸甸的。能打金器，也能磨成护心的金护符。' },
   lighter:   { n: '防风打火机', ic: '🔥', k: 'tool', d: '点营火用，燃料有限。' },
   watch:     { n: '机械手表', ic: '⌚', k: 'tool', d: '精确的时间。有它就不会记错日子。' },
   knife:     { n: '瑞士军刀', ic: '🔪', k: 'tool', d: '采集、切割速度大幅提升。' },
@@ -918,9 +919,13 @@ const ITEMS = {
   cup:       { n: '竹杯（空）', ic: '🥛', k: 'tool', d: '在水塘或引水竹槽边按 F，会自动装满一杯干净水。' },
   cup_w:     { n: '竹杯·清水', ic: '💧', k: 'food', thi: 34, san: 3, d: '一杯干净的清水，随时能喝；喝完竹杯还会回到手里。' },
   spear:     { n: '竹矛', ic: '🔱', k: 'tool', d: '削尖的竹矛：抓鱼百发百中、一次两条，也是防身的家伙。' },
-  iron_pick: { n: '铁镐', ic: '⛏️', k: 'tool', d: '硬铁镐头绑在木柄上：凿石窟、挖矿脉都更利索，也能当武器砸人。' },
+  iron_pick: { n: '铁镐', ic: '⛏️', k: 'tool', d: '硬铁镐头绑在木柄上：凿石窟、敲岩石和陨石岩都更利索，也能当武器砸人。' },
   iron_axe:  { n: '铁斧', ic: '🪓', k: 'tool', d: '沉甸甸的铁斧：砍树更快，砍野猪和野人也够狠。' },
   iron_spear:{ n: '铁矛', ic: '🔱', k: 'tool', d: '铁矛头绑在竹杆上：岛上最强的长兵器，夜里横矛也能挡野兽。' },
+  gold_pick: { n: '金镐', ic: '⛏️', k: 'tool', d: '陨金打造的镐：敲岩石一次多出 1 块石料，挖陨石岩每层必多出 1 粒金子，出手也更快。' },
+  gold_axe:  { n: '金斧', ic: '🪓', k: 'tool', d: '陨金斧刃：砍树更利索，砍兽和野人时又狠又快。' },
+  gold_spear:{ n: '金矛', ic: '🔱', k: 'tool', d: '陨金矛头：岛上最强兵器；抓鱼一次 3 条，夜里横矛挡野兽、挡野人都更稳。' },
+  gold_charm:{ n: '金护符', ic: '🧿', k: 'tool', d: '贴身带着就行：野性增长减少 20%，时刻提醒自己还是个人。' },
   /* ---------- 生态扩展：食物 ---------- */
   pandan:    { n: '露兜果', ic: '🍍', k: 'food', hun: 10, thi: 3, cook: 'pandan_c', d: '露兜树结的聚合果，生吃有点涩，烤过就甜糯了。' },
   pandan_c:  { n: '烤露兜果', ic: '🍍', k: 'food', hun: 22, san: 4, d: '烤得金黄的露兜果，像椰蓉烤面包的味道。' },
@@ -952,7 +957,7 @@ const ITEMS = {
 };
 for (const id in ITEMS) ITEMS[id].id = id;
 
-/* ===== js/10-data/recipes.js (30 行) ===== */
+/* ===== js/10-data/recipes.js (34 行) ===== */
 /* 配方表：out 以 __ 开头表示可放置的物件，其余为产物物品 id */
 /* ---------- 配方 ---------- */
 const RECIPES = [
@@ -970,9 +975,13 @@ const RECIPES = [
   { id: 'cup',     out: 'cup',     need: { bamboo: 1 },                    d: '竹杯：盛一杯干净水带走，水塘/竹槽边自动装满' },
   { id: 'spear',   out: 'spear',   need: { bamboo: 2, vine: 1 },           d: '竹矛：抓鱼必中且一次两条' },
   { id: 'bandage', out: 'bandage', need: { cloth: 2, herb: 1 },             d: '用破布和清热草扎成急救包：治病回血，也能把野性压一压' },
-  { id: 'iron_pick', out: 'iron_pick', need: { wood: 1, iron: 2, rope: 1 }, d: '铁镐：凿石窟、挖矿脉都能用，比石镐更利索' },
+  { id: 'iron_pick', out: 'iron_pick', need: { wood: 1, iron: 2, rope: 1 }, d: '铁镐：凿石窟、敲岩石和陨石岩都能用，比石镐更利索' },
   { id: 'iron_axe',  out: 'iron_axe',  need: { wood: 2, iron: 2, rope: 1 }, d: '铁斧：砍树更快，也是比石斧更狠的武器' },
-  { id: 'iron_spear',out: 'iron_spear',need: { bamboo: 2, iron: 2, rope: 1 }, d: '铁矛：岛上最强的近战兵器，抓鱼与挡野兽都更强' },
+  { id: 'iron_spear',out: 'iron_spear',need: { bamboo: 2, iron: 2, rope: 1 }, d: '铁矛：比竹矛更强的近战兵器，抓鱼与挡野兽都更强' },
+  { id: 'gold_pick', out: 'gold_pick', need: { wood: 1, gold: 2, rope: 1 }, d: '金镐：开采更快，岩石多出 1 石料，陨石岩每层多出 1 金子' },
+  { id: 'gold_axe',  out: 'gold_axe',  need: { wood: 2, gold: 2, rope: 1 }, d: '金斧：比铁斧更狠更快的近战武器，砍树也更利索' },
+  { id: 'gold_spear',out: 'gold_spear',need: { bamboo: 2, gold: 2, rope: 1 }, d: '金矛：岛上最强兵器；抓鱼一次 3 条，挡野兽与野人最稳' },
+  { id: 'gold_charm',out: 'gold_charm',need: { gold: 3, rope: 1 }, d: '金护符：带在身上，所有野性增长 -20%' },
   { id: 'spout',   out: '__spout', need: { bamboo: 2, mud: 1 },            d: '引水竹槽：建在水塘 3 格内，随时接过滤后的清水' },
   { id: 'saltpan', out: '__saltpan', need: { bamboo: 2, mud: 2 },          d: '晒盐池：建在沙滩上，晴天日晒约 7 个晴小时收 1~2 份粗盐' },
   { id: 'rack',    out: '__rack',  need: { bamboo: 3, vine: 2 },           d: '风干架：把生鱼挂上去，约 5 小时风干成耐放的口粮' },
@@ -1036,7 +1045,7 @@ const SHOP_PRICE = {}; SHOP_ITEMS.forEach(s => SHOP_PRICE[s.id] = s.price);
 /* 携带即生效的被动道具 */
 const PASSIVE = { watch: 1, knife: 1, raincoat: 1, tarp: 1, binoc: 1 };
 
-/* ===== js/10-data/endings.js (19 行) ===== */
+/* ===== js/10-data/endings.js (20 行) ===== */
 /* 结局表 */
 /* ---------- 结局 ---------- */
 const ENDINGS = {
@@ -1049,12 +1058,13 @@ const ENDINGS = {
   poison:  { n: '蛇毒发作',   sub: '花斑蛇的毒顺着血走到了心里，你没能撑到天亮。', bonus: 0, hint: '被蛇咬伤后没及时嚼清热草' },
   beast:   { n: '死于野兽',   sub: '黑夜里的獠牙，比你想的还要快。没火的夜，野兽真的会来。', bonus: 0, hint: '夜里不生火堆，或在没火的庇护所里硬睡' },
   raider:  { n: '死于野人',   sub: '他们曾经也是落难的人。黄昏的骨哨声里，你没能撑过这一波。', bonus: 0, hint: '被每 6 天来袭的野人击倒' },
+  meteor:  { n: '陨石直击',   sub: '你听见了天边的呼啸，却没来得及跑开。来自星空的怒火，把一切抹成了焦土。', bonus: 0, hint: '陨石落地时站在冲击波 3.2 格内且生命归零' },
   feral:   { n: '沦为野人',   sub: '你活了下来，却忘了自己是谁。野性吞没了最后一点人性——从此岛上多了一个只会嘶吼的野人。', bonus: 0, hint: '野性值达到 100（生食、生水、受伤、低精神都会推高野性）' },
   rescued: { n: '获救 · 回家', sub: '直升机的轰鸣穿过海风——你点燃的那堆火，他们看见了。', bonus: 15, hint: '救援日当天在火堆旁' },
   missed:  { n: '错过救援',   sub: '飞机在岛上盘旋了一圈，然后飞走了。他们没看见你。', bonus: 3,  hint: '救援日当天附近没有燃烧的营火' },
   islander:{ n: '岛之主人',   sub: '一年又一年，你已经不需要救援，也不再计算日子。', bonus: 25, hint: '无限模式存活 60 天' },
 };
-const ENDING_ORDER = ['rescued', 'missed', 'islander', 'starve', 'thirst', 'cold', 'heat', 'sick', 'insane', 'poison', 'beast', 'raider', 'feral'];
+const ENDING_ORDER = ['rescued', 'missed', 'islander', 'starve', 'thirst', 'cold', 'heat', 'sick', 'insane', 'poison', 'beast', 'raider', 'meteor', 'feral'];
 
 /* ===== js/10-data/objdef.js (92 行) ===== */
 /* 场景物件：名称 / 交互动词 / 动画时长 / 是否挡路 */
@@ -1065,6 +1075,7 @@ const OBJ_DEF = {
   bush:    { n: '浆果丛', verb: '采摘',    dur: 0.7, block: true },
   grass:   { n: '草丛',   verb: '收割',    dur: 0.5, block: false },
   rock:    { n: '岩石',   verb: '开采',    dur: 1.4, block: true },
+  meteorite:{ n: '陨石岩', verb: '开采陨石', dur: 1.8, block: true },
   flint:   { n: '燧石',   verb: '拾取',    dur: 0.35, block: false },
   drift:   { n: '浮木',   verb: '搬走',    dur: 0.6, block: false },
   shell:   { n: '贝壳',   verb: '拾取',    dur: 0.4, block: false },
@@ -1124,7 +1135,6 @@ const OBJ_DEF = {
   fanpalm:  { n: '蒲葵',       verb: '割蒲葵叶', dur: 0.8, block: true },
   banyan:   { n: '榕树',       verb: '砍伐',     dur: 1.6, block: true },
   greatbanyan:{ n: '千年巨榕', verb: '在树下歇脚', dur: 0.8, block: true },
-  quarry:   { n: '山体矿脉',   verb: '开采石材', dur: 1.3, block: true },
   ironwood: { n: '铁木',       verb: '砍伐',     dur: 1.8, block: true },
   teak:     { n: '柚木',       verb: '砍伐',     dur: 1.8, block: true },
   fir:      { n: '冷杉',       verb: '砍伐',     dur: 1.5, block: true },
@@ -1148,6 +1158,35 @@ const OBJ_DEF = {
   seaweed:  { n: '石莼海藻',   verb: '采海藻',   dur: 0.4, block: false },
   sargassum:{ n: '马尾藻',     verb: '采马尾藻', dur: 0.5, block: false },
 };
+
+/* ===== js/10-data/meteor.js (27 行) ===== */
+/* =========================================================
+ * 陨石事件 / 陨石岩 / 金子（v0.35）
+ *   - 不定期、无规律随机触发（间隔在 MIN_GAP ~ MAX_GAP 之间重新随机）
+ *   - 落点在全岛可行走陆地中随机抽取（不挑玩家附近，也不避开营地）
+ *   - 落地瞬间：半径内的植被与岩石直接摧毁、玩家自建的设施/庇护所重创或摧毁
+ *   - 落点生成一块可开采 3 层的「陨石岩」，每层产出石料 + 燧石 + 新素材「金子」
+ * ========================================================= */
+const METEOR_MIN_GAP = 480;            // 两次陨石最少间隔（游戏分钟，8h）
+const METEOR_MAX_GAP = 1320;           // 最多间隔（22h）；每次在区间内重新随机
+const METEOR_FIRST_MIN = 300;          // 开局第一颗最早 5h
+const METEOR_FIRST_MAX = 960;          // 最晚 16h
+const METEOR_WARN_SEC = 2.6;           // 落地前的呼啸预警（受倍速影响的实时秒）
+const METEOR_BLAST_R = 4.6;            // 冲击波摧毁植被 / 岩石的半径（格）
+const METEOR_STRUCT_R = 2.4;           // 非庇护所建筑直接摧毁半径
+const METEOR_SHELTER_R = 3.8;          // 庇护所受创半径
+const METEOR_SHELTER_DMG = 0.82;       // 命中庇护所一次打掉最大耐久的 82%（>=82% 即大概率坍塌）
+const METEOR_ROCK_HITS = 3;            // 陨石岩可开采次数
+const METEOR_HURT_R = 3.2;             // 冲击波里玩家最多掉血 36（随距离衰减）
+
+const METEOR_PLANTS = {
+  palm: 1, tree: 1, bush: 1, grass: 1, vine: 1, mush: 1, fern: 1, flower: 1, bamboo: 1,
+  potato: 1, chili: 1, garlic: 1, crop_potato: 1, crop_chili: 1, crop_garlic: 1,
+  banana: 1, papaya: 1, herb: 1, hive: 1, pandanus: 1, seagrape: 1, saltgrass: 1,
+  glasswort: 1, mangrove: 1, betel: 1, fanpalm: 1, banyan: 1, ironwood: 1, teak: 1,
+  fir: 1, oak: 1, birch: 1, willow: 1, bilberry: 1, moss: 1, lichen: 1,
+};
+const METEOR_STRUCTURES = { campfire: 1, stove: 1, chest: 1, spout: 1, saltpan: 1, rack: 1, trap: 1, snare: 1, cache: 1 };
 
 /* ===== js/10-data/respawn.js (74 行) ===== */
 /* =========================================================
@@ -1173,7 +1212,7 @@ const RESPAWN_CD = {
   tree: 2000,       // 乔木 ~33h
   bush: 700,        // 浆果丛 ~12h
   grass: 480,       // 草丛 8h
-  rock: 2160,       // 岩石 1.5 天
+  // rock：v0.35 起普通岩石为一次性资源，开采后不可再生（不列入刷新表）
   vine: 600,        // 藤蔓 10h
   fern: 520,        // 蕨丛 ~9h
   bamboo: 1500,     // 竹丛 ~25h
@@ -1300,7 +1339,7 @@ const BEAST_NIGHT_START = 19;        // 19:00 入夜
 const BEAST_NIGHT_END = 5;           // 次日 05:00 天亮
 const BEAST_FIRE_RADIUS = 3.4;       // 营火 / 泥灶驱兽半径
 
-/* ===== js/10-data/combat.js (70 行) ===== */
+/* ===== js/10-data/combat.js (73 行) ===== */
 /* =========================================================
  * 战斗与人物属性数据（v0.21）
  *   - 武器：徒手 / 火把 / 小刀 / 石镐 / 石斧 / 竹矛，伤害、出手速度、暴击倍率各不相同
@@ -1321,9 +1360,12 @@ const WEAPONS = {
   iron_pick: { n: '铁镐', ic: '⛏️', dmg: 20, dur: 0.88, critMul: 2.0, d: '硬铁镐头，比石镐快也更扎实。' },
   spear: { n: '竹矛',   ic: '🔱', dmg: 24, dur: 0.85, critMul: 2.0, d: '削尖的竹矛，伤害高；夜里被野兽扑咬时横矛还能减免近半伤害。' },
   iron_axe:  { n: '铁斧', ic: '🪓', dmg: 28, dur: 0.84, critMul: 2.0, d: '沉甸甸的铁斧，砍树和砍兽都比石斧狠。' },
-  iron_spear:{ n: '铁矛', ic: '🔱', dmg: 36, dur: 0.80, critMul: 2.0, d: '铁矛头，岛上最强近战武器；抓鱼更快、也能挡野兽。' },
+  iron_spear:{ n: '铁矛', ic: '🔱', dmg: 36, dur: 0.80, critMul: 2.0, d: '铁矛头，岛上少有的好兵器；抓鱼更快、也能挡野兽。' },
+  gold_pick: { n: '金镐', ic: '⛏️', dmg: 24, dur: 0.78, critMul: 2.1, d: '陨金镐头，又沉又快；开采岩石与陨石岩时出料更多。' },
+  gold_axe:  { n: '金斧', ic: '🪓', dmg: 34, dur: 0.76, critMul: 2.1, d: '陨金斧刃，砍兽和野人又狠又快。' },
+  gold_spear:{ n: '金矛', ic: '🔱', dmg: 46, dur: 0.70, critMul: 2.2, d: '陨金矛头，岛上最强兵器；挡野兽与野人最稳。' },
 };
-const WEAPON_CYCLE = ['fist', 'torch', 'knife', 'pick', 'axe', 'iron_pick', 'spear', 'iron_axe', 'iron_spear'];
+const WEAPON_CYCLE = ['fist', 'torch', 'knife', 'pick', 'axe', 'iron_pick', 'spear', 'iron_axe', 'iron_spear', 'gold_pick', 'gold_axe', 'gold_spear'];
 
 /* 可主动战斗的野生动物：原本一次性随机结算，现在改为有血量的多回合打斗 */
 const WILD_ANIMALS = {
@@ -1364,7 +1406,7 @@ const ACTION_TRAIN_KIND = {
   tree: 'wood', bamboo: 'wood', palm: 'wood', banyan: 'wood', ironwood: 'wood', teak: 'wood',
   fir: 'wood', banana: 'wood', papaya: 'wood', betel: 'wood', fanpalm: 'wood', willow: 'wood',
   oak: 'wood', birch: 'wood', pandanus: 'wood', mangrove: 'wood',
-  rock: 'rock', cave: 'rock', wreck: 'rock', cache: 'rock',
+  rock: 'rock', cave: 'rock', wreck: 'rock', cache: 'rock', meteorite: 'rock',
   fish: 'fish',
   crab: 'tide', shrimp: 'tide', clam: 'tide', sdead: 'tide', shell: 'tide', hermit: 'tide', starfish: 'tide',
   urchin: 'tide', seaweed: 'tide', sargassum: 'tide', oyster: 'tide', barnacle: 'tide', turtlenest: 'tide',
@@ -1681,7 +1723,7 @@ function plantPopulations(map, N, S, rich, grid, addObj, groves, sx, sy) {
   }
 }
 
-/* ===== js/20-world/newgame.js (367 行) ===== */
+/* ===== js/20-world/newgame.js (355 行) ===== */
 /* 新开一局：初始化玩家、背包、世界物件、天气与潮汐 */
 function newGame(cfg) {
   const N = cfg.size, S = cfg.seedInt, rich = cfg.rich, diff = DIFFS[cfg.diffKey];
@@ -1757,7 +1799,7 @@ function newGame(cfg) {
   const banyanX = Math.max(1, Math.min(N - 2, shape.bx)), banyanY = Math.max(1, Math.min(N - 2, shape.by));
   const banyanObj = addObj('greatbanyan', banyanX, banyanY);
 
-  /* 0d) 山体石窟 / 山体矿脉：只在岩石山体上布置 2~3 处可凿石窟（v0.31 起只出一次性物资、不能住人） */
+  /* 0d) 山体石窟：只在岩石山体上布置 2~3 处可凿石窟（v0.31 起只出一次性物资、不能住人；v0.35 起不再生成矿脉） */
   const nearMt = (tx, ty, tiers, maxR) => {
     let best = -1, bd = 1e9;
     for (let dy = -maxR; dy <= maxR; dy++) for (let dx = -maxR; dx <= maxR; dx++) {
@@ -1797,22 +1839,7 @@ function newGame(cfg) {
       cavePts.push(placedCave);
     }
   }
-  // 山体矿脉：分布在山体各处，可以无限开采石材（不会枯竭）
-  const quarryN = 10;
-  for (let k = 0; k < quarryN; k++) {
-    let spot = null;
-    for (let tries = 0; tries < 5 && !spot; tries++) {
-      const ang = k / quarryN * 6.2832 + (hash2(S, k, 1301) - 0.5) * 0.35 + tries * 0.4;
-      const rr = shape.mR * (0.28 + 0.62 * hash2(S, k * 3 + tries, 1303));
-      const cand = nearMt(shape.mx + Math.cos(ang) * rr * 1.12, shape.my + Math.sin(ang) * rr * 0.86, [T.MOUNTAIN, T.ROCK], 10);
-      if (!cand) continue;
-      if (cavePts.some(p => Math.hypot(p[0] - cand[0], p[1] - cand[1]) < 3.2)) continue;
-      if (objs.some(q => q.t === 'quarry' && Math.hypot(q.x - cand[0], q.y - cand[1]) < 4)) continue;
-      spot = cand;
-    }
-    if (spot) addObj('quarry', spot[0], spot[1], { infinite: true });
-  }
-
+  // v0.35：移除可无限挖矿的山体矿脉（quarry）——石材改为一次性岩石 + 陨石岩补充
   /* 0e) 遇难者补给箱（v0.32）：沿长岛纵深分散布置 5~10 只一次性物资箱，给探索实打实的回报与路线目标 */
   const cacheCount = Math.max(5, Math.min(10, Math.round(N / 110)));
   const CACHE_NOTES = [
@@ -2033,6 +2060,9 @@ function newGame(cfg) {
     wild: 0,            // v0.33：野性值 0~100（人性值 = 100 - 野性值），满 100 沦为野人
     raid: defaultRaidState(), // v0.33：野人袭击排期 / 战绩状态
     raiders: [],        // v0.33：场上存活的野人敌怪（实时追击，随存档保存）
+    meteor: { nextAt: 420 + METEOR_FIRST_MIN + rnd() * (METEOR_FIRST_MAX - METEOR_FIRST_MIN), count: 0, lastAt: 0, lastX: -1, lastY: -1 }, // v0.35：陨石事件排期与统计
+    meteors: [],        // v0.35：已预警、正在坠落的陨石（不存档）
+    meteorFx: [],       // v0.35：落地冲击波特效（不存档）
     respawns: [],       // 消失型可再生资源的重生队列（按 G.gm 到点原地重生）
     attrs: normalizeAttrs(null), // 五维属性：力量/体魄/敏捷/耐力/巧手（初始 10，上限 20）
     attrMilestone: {},  // 属性成长到整数时的提示记录（随存档保存，避免读档后重复提示）
@@ -2102,7 +2132,7 @@ const OBJ_COL_R = {
   campfire: 0.26, shelter: 0.48, bamboohut: 0.50, stonehouse: 0.56,
   cave: 0.50, bamboo: 0.30, banana: 0.30, papaya: 0.32,
   hive: 0.28, spout: 0.26, stove: 0.28, rack: 0.32, banyan: 0.50,
-  greatbanyan: 1.12, quarry: 0.58,
+  greatbanyan: 1.12, meteorite: 0.55,
   ironwood: 0.50, teak: 0.50, fir: 0.44, oak: 0.38, birch: 0.36,
   pandanus: 0.34, mangrove: 0.30, betel: 0.30, fanpalm: 0.32, birdcolony: 0.34,
 };
@@ -2177,7 +2207,7 @@ function movePlayerSmooth(p, dx, dy) {
   return { dx: p.x - ox, dy: p.y - oy, hit };
 }
 
-/* ===== js/20-world/save.js (193 行) ===== */
+/* ===== js/20-world/save.js (208 行) ===== */
 /* 存档读写（localStorage）
  * v0.30 大岛存档压缩：
  *   - map：优先 RLE 游程编码 + base64（880 / 1400 的 % 深海连续区域压缩率极高；短数组回退原字节 base64）
@@ -2268,7 +2298,7 @@ function saveGame() {
   try {
     const s = {};
     for (const k in G) {
-      if (k[0] === '_' || k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx' || k === 'groves' || k === 'floats' || k === 'greatBanyan') continue;
+      if (k[0] === '_' || k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx' || k === 'groves' || k === 'floats' || k === 'greatBanyan' || k === 'meteors' || k === 'meteorFx') continue;
       s[k] = G[k];
     }
     if (!G._mapEnc) G._mapEnc = encodeMapBytes(G.map);
@@ -2306,6 +2336,15 @@ function loadGame() {
         o.t = 'cave'; o.dug = true; o.avail = false;
         delete o.dur; delete o.maxDur; delete o.warned;
       }
+      // v0.35：可无限挖矿的山体矿脉已移除——旧档里的 quarry 就地改成一次性普通岩石
+      if (o.t === 'quarry') { o.t = 'rock'; o.avail = true; o.regrow = 0; delete o.infinite; }
+      // v0.35：普通岩石改为一次性，旧档里正在等待刷新的空岩石永久保持采空
+      if (o.t === 'rock' && o.regrow) o.regrow = 0;
+      // 旧档陨石岩补齐可挖层数
+      if (o.t === 'meteorite') {
+        if (!(o.hits > 0)) o.hits = (o.avail === false) ? 0 : METEOR_ROCK_HITS;
+        if (!(o.maxHits > 0)) o.maxHits = METEOR_ROCK_HITS;
+      }
       if (SHELTERS[o.t]) ensureShelterFields(o);
       // v0.29：木箱储物 & 开盖动画字段兼容
       if (o.t === 'chest') { if (!o.store || typeof o.store !== 'object') o.store = {}; }
@@ -2321,6 +2360,12 @@ function loadGame() {
     s.showMap = (s.showMap === undefined) ? (s.size >= 300) : !!s.showMap; s.paused = false; s.speed = 1;
     if (s.player) { s.player.action = null; s.player.strike = null; s.player.hasTorch = false; s.player.runMode = !!s.player.runMode; if (s.player.gender !== 'f') s.player.gender = (s.cfg && s.cfg.gender === 'f') ? 'f' : 'm'; }
     if (!Array.isArray(s.respawns)) s.respawns = [];
+    s.respawns = s.respawns.filter(r => r && r.t !== 'rock' && r.t !== 'quarry');
+    /* v0.35：陨石事件状态兼容旧存档 */
+    const md = defaultMeteorState();
+    if (!s.meteor || typeof s.meteor !== 'object') s.meteor = md;
+    else { for (const k in md) if (typeof s.meteor[k] !== 'number' || !isFinite(s.meteor[k])) s.meteor[k] = md[k]; }
+    s.meteors = []; s.meteorFx = [];
     if (!s.beast || typeof s.beast !== 'object') s.beast = { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null };
     if (!(s.beast.prob > 0 && s.beast.prob <= 1)) s.beast.prob = BEAST_START_CHANCE;
     if (!(s.beast.timer >= 0)) s.beast.timer = 0;
@@ -2535,7 +2580,7 @@ function line(x1, y1, x2, y2, col, lw) {
 }
 function shadow(x, y, rx, ry) { ell(x, y, rx, ry, 'rgba(0,0,0,.26)'); }
 
-/* ===== js/30-render/terrain-bake.js (888 行) ===== */
+/* ===== js/30-render/terrain-bake.js (891 行) ===== */
 /* 地表预烘焙 v2（油画风大地图）：
  *   ① SDF（离岸距离场）像素底图：整片海水按深度平滑渐变的松石绿→湖蓝→深海蓝，海岸线是自然曲线（带噪声扭曲），
  *      近岸带浅滩融沙、湿沙带、两道白色浪花线、浅水焦散光纹；陆地按群系 RGB 双线性融合 + 大尺度云影/受光（fbm）；
@@ -3374,7 +3419,7 @@ function drawTerrainChunked(G, g, camX, camY, gxMin, gxMax, gyMin, gyMax) {
   return true;
 }
 
-/* 大岛小地图：预缩放底图 + 已探索区域点亮 + 篝火 / 石窟 / 矿脉 / 巨榕标记；最多 0.45 秒刷新一次 */
+/* 大岛小地图：预缩放底图 + 已探索区域点亮 + 篝火 / 石窟 / 陨石岩 / 巨榕标记；最多 0.45 秒刷新一次 */
 function drawBigMinimap(G, g, mx, my, ms, p) {
   const st = terrainChunkState;
   if (!st || st.G !== G) return false;
@@ -3401,19 +3446,22 @@ function drawBigMinimap(G, g, mx, my, ms, p) {
     }
     st.miniCtx.putImageData(img, 0, 0);
     const cell = MINI_N / N;
-    const mark = o => {
-      if (!G.seen[o.y * N + o.x]) return;
+    const mark = (o, force) => {
+      if (!force && !G.seen[o.y * N + o.x]) return;
       const x = o.x * cell, y = o.y * cell, sz = Math.max(2.2, cell * 1.4);
       if (((o.t === 'campfire' || o.t === 'stove') && o.lit)) { st.miniCtx.fillStyle = '#ff9d2e'; st.miniCtx.fillRect(x - sz / 2, y - sz / 2, sz, sz); }
       else if (o.t === 'wreck' || o.t === 'greatbanyan') { st.miniCtx.fillStyle = o.t === 'greatbanyan' ? '#7fe08a' : '#e9c46a'; st.miniCtx.fillRect(x - sz / 2, y - sz / 2, sz, sz); }
       else if (o.t === 'cave') { st.miniCtx.fillStyle = 'rgba(216,199,160,.9)'; st.miniCtx.fillRect(x - sz / 2, y - sz / 2, Math.max(2.2, sz * 0.8), Math.max(2.2, sz * 0.8)); }
-      else if (o.t === 'quarry') { st.miniCtx.fillStyle = 'rgba(230,226,216,.85)'; st.miniCtx.fillRect(x - 1, y - 1, 2.2, 2.2); }
+      else if (o.t === 'meteorite' && o.avail !== false && !(o.hits <= 0)) { st.miniCtx.fillStyle = '#ffd24a'; st.miniCtx.fillRect(x - 1.6, y - 1.6, Math.max(3.2, sz * 1.1), Math.max(3.2, sz * 1.1)); }
       else if (o.t === 'cache') { st.miniCtx.fillStyle = o.looted ? 'rgba(140,126,105,.7)' : '#f4b942'; st.miniCtx.fillRect(x - sz / 2, y - sz / 2, Math.max(2.6, sz * 0.9), Math.max(2.6, sz * 0.9)); }
     };
     if (G._tickObjs) for (const o of G._tickObjs) mark(o);
     if (G._shelterObjs) for (const o of G._shelterObjs) mark(o);
     if (G.greatBanyan) mark(G.greatBanyan);
-    if (G.objs) for (const o of G.objs) { if (o.t === 'wreck' || o.t === 'quarry' || o.t === 'cave' || o.t === 'cache') mark(o); }
+    if (G.objs) for (const o of G.objs) {
+      if (o.t === 'meteorite') { if (o.avail !== false && !(o.hits <= 0)) mark(o, true); }
+      else if (o.t === 'wreck' || o.t === 'cave' || o.t === 'cache') mark(o);
+    }
     st.miniSeen = G.seenCount; st.miniAt = now;
   }
   g.imageSmoothingEnabled = false;
@@ -3530,7 +3578,7 @@ const WIND_PLANTS = {
  * 静态植被与地面小物件首次出现时离屏画成一张小贴图（每种 8 个形态 × 左右翻转），
  * 之后每帧只 drawImage；有风时在贴图上做锚定根部的轻微剪切摆动，保持「无风静止 / 风大更晃」。 */
 const OBJ_SPRITE_TYPES = Object.assign({}, WIND_PLANTS, {
-  rock: 1, flint: 1, drift: 1, shell: 1, clam: 1, sdead: 1, turtlenest: 1, oyster: 1, barnacle: 1, quarry: 1,
+  rock: 1, flint: 1, drift: 1, shell: 1, clam: 1, sdead: 1, turtlenest: 1, oyster: 1, barnacle: 1,
 });
 const OBJ_SPRITE_BUCKETS = 8, OBJ_SPRITE_PIXEL_CAP = 26e6; // 约 100MB 封顶，超出按插入顺序淘汰
 let objSpriteCache = new Map(), objSpritePixels = 0;
@@ -5360,7 +5408,7 @@ OBJ_PAINTERS['birdcolony'] = function (o, sx, sy, time, seed) {
   }
 };
 
-/* ===== js/30-render/objects/forest.js (483 行) ===== */
+/* ===== js/30-render/objects/forest.js (504 行) ===== */
 /* 内陆与高地森林：槟榔树 / 蒲葵 / 榕树 / 铁木 / 柚木 / 冷杉 / 栎树 / 桦树 / 矮柳 / 越橘丛 / 苔藓 / 地衣 */
 
 OBJ_PAINTERS['betel'] = function (o, sx, sy, time, seed) {
@@ -5575,43 +5623,64 @@ OBJ_PAINTERS['greatbanyan'] = function (o, sx, sy, time, seed) {
   }
 };
 
-/* ---------- 山体矿脉 ----------
- * 把山体岩石画成半嵌在山坡上的大块矿岩，缝里有淡金色石脉，提示可以反复无限采石。 */
-OBJ_PAINTERS['quarry'] = function (o, sx, sy, time, seed) {
-  blobShadow(sx, sy + 4, 34, 13);
-  // 主岩块
-  poly([[sx - 30, sy + 2], [sx - 23, sy - 24], [sx - 6, sy - 44], [sx + 16, sy - 38], [sx + 29, sy - 16], [sx + 26, sy + 3]], '#8e8b84', OUT, 2.6);
-  // 受光面 / 背光面
-  poly([[sx - 23, sy - 24], [sx - 6, sy - 44], [sx + 4, sy - 26], [sx - 12, sy - 10]], '#b6b2a8');
-  poly([[sx + 4, sy - 26], [sx + 16, sy - 38], [sx + 29, sy - 16], [sx + 16, sy - 4]], '#73726e');
-  // 旁边两块小石
-  poly([[sx + 22, sy + 4], [sx + 29, sy - 13], [sx + 42, sy - 8], [sx + 43, sy + 4]], '#7f7c75', OUT, 2.2);
-  poly([[sx - 37, sy + 4], [sx - 31, sy - 9], [sx - 19, sy - 5], [sx - 17, sy + 4]], '#98958d', OUT, 2.2);
-  // 岩缝与层理
-  ctx.lineCap = 'round';
-  line(sx - 18, sy - 18, sx - 4, sy - 30, 'rgba(48,44,40,.6)', 2);
-  line(sx - 4, sy - 30, sx + 8, sy - 20, 'rgba(48,44,40,.55)', 1.8);
-  line(sx - 14, sy - 4, sx + 14, sy - 8, 'rgba(48,44,40,.45)', 1.8);
-  line(sx + 12, sy - 22, sx + 22, sy - 14, 'rgba(48,44,40,.5)', 1.6);
-  // 石脉（淡金 / 石英白）暗示矿脉取之不尽
-  line(sx - 10, sy - 38, sx + 2, sy - 22, '#efe3b8', 2.2);
-  line(sx - 2, sy - 24, sx + 12, sy - 12, '#e8d39a', 1.8);
-  line(sx - 26, sy - 12, sx - 19, sy - 2, 'rgba(239,227,184,.8)', 1.6);
-  circ(sx + 6, sy - 34, 1.8, '#fff4d2');
-  circ(sx - 20, sy - 22, 1.5, '#f4e6b6');
+/* ---------- 陨石岩（v0.35） ----------
+ * 陨石砸出的焦黑环形坑 + 半埋的暗色天外岩体：裂缝里透出将熄未熄的暗红余温，
+ * 岩体上嵌着一粒粒陨金。采空后只剩裂开的焦壳空腔，永远留在原地。 */
+OBJ_PAINTERS['meteorite'] = function (o, sx, sy, time, seed) {
+  const alive = o.avail !== false && !(o.hits <= 0);
+  const pulse = 0.55 + 0.45 * Math.sin(time * 2.4 + seed * 0.7);
+  // 焦土冲击环：无论是否采空都留在地上的焦黑痕迹
+  ctx.save();
+  ctx.fillStyle = 'rgba(30,22,18,.72)';
+  ctx.beginPath(); ctx.ellipse(sx, sy + 2, 36, 14.5, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(74,48,32,.55)';
+  ctx.beginPath(); ctx.ellipse(sx - 2, sy + 1, 27, 10.2, 0, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,154,74,.20)';
+  ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(sx, sy + 2, 31, 12, 0, 0, 6.2832); ctx.stroke();
+  ctx.restore();
+  blobShadow(sx + 2, sy + 5, 27, 10, 0.9);
 
-  // 采石时崩出的细碎火花 / 石屑（轻量动效，不依赖全局粒子）
-  if (o._hit && o._hitAt) {
-    const age = (time - o._hitAt + 60) % 60;
-    if (age < 0.35) {
-      ctx.fillStyle = `rgba(255,238,186,${1 - age / 0.35})`;
-      for (let i = 0; i < 6; i++) {
-        const a = i * 1.1 + hash2(o.x, i, 71) * 2;
-        const rr2 = 8 + age * 70;
-        ctx.fillRect(sx + Math.cos(a) * rr2 - 1, sy - 24 + Math.sin(a) * rr2 * 0.6 - 1, 2.2, 2.2);
-      }
-    }
+  if (!alive) {
+    // 挖空的陨石壳：焦黑、内凹、没有金粒和余温
+    poly([[sx - 24, sy + 2], [sx - 21, sy - 17], [sx - 9, sy - 30], [sx + 8, sy - 27], [sx + 22, sy - 13], [sx + 21, sy + 2]], '#39322f', OUT, 2.6);
+    poly([[sx - 15, sy - 10], [sx - 4, sy - 22], [sx + 10, sy - 16], [sx + 13, sy - 3], [sx - 2, sy + 1], [sx - 12, sy - 1]], '#171412');
+    poly([[sx - 14, sy - 9], [sx - 4, sy - 19], [sx + 6, sy - 14], [sx - 2, sy - 4]], '#2a2420');
+    line(sx - 19, sy - 6, sx - 13, sy + 0, 'rgba(120,104,92,.55)', 1.8);
+    line(sx + 13, sy - 18, sx + 18, sy - 8, 'rgba(120,104,92,.5)', 1.6);
+    return;
   }
+
+  // 半埋的陨石主体：暗褐黑岩壳，棱角比岛上普通岩石更锐利
+  poly([[sx - 26, sy + 2], [sx - 23, sy - 18], [sx - 11, sy - 34], [sx + 4, sy - 41], [sx + 19, sy - 29], [sx + 26, sy - 11], [sx + 22, sy + 2]], '#3c3532', OUT, 2.8);
+  // 受光顶面（左上冷亮）与背光面
+  poly([[sx - 22, sy - 18], [sx - 11, sy - 33], [sx + 3, sy - 39], [sx + 10, sy - 24], [sx - 7, sy - 15]], '#786b62');
+  poly([[sx + 3, sy - 39], [sx + 18, sy - 28], [sx + 25, sy - 11], [sx + 12, sy - 8], [sx + 10, sy - 24]], '#2b2523');
+  poly([[sx - 23, sy - 18], [sx - 7, sy - 15], [sx + 10, sy - 24], [sx + 12, sy - 8], [sx + 20, sy + 1], [sx - 14, sy + 1], [sx - 25, sy - 6]], '#4a3f39');
+  // 顶面高光棱线
+  line(sx - 20, sy - 19, sx - 10, sy - 31, 'rgba(232,214,192,.72)', 2.2);
+  line(sx - 10, sy - 31, sx + 2, sy - 37, 'rgba(232,214,192,.62)', 2);
+  // 熔壳裂缝：暗红余温随呼吸明灭
+  ctx.lineCap = 'round';
+  ctx.save(); ctx.globalAlpha = 0.5 + pulse * 0.45;
+  line(sx - 12, sy - 25, sx - 1, sy - 16, '#ff7b38', 2.2);
+  line(sx - 1, sy - 16, sx + 9, sy - 21, '#ffb15c', 1.8);
+  line(sx - 1, sy - 16, sx + 5, sy - 5, '#e85a2a', 1.8);
+  line(sx + 9, sy - 21, sx + 17, sy - 12, '#ff8b42', 1.5);
+  ctx.restore();
+  // 气印 / 小凹坑
+  circ(sx - 15, sy - 12, 2.3, 'rgba(18,14,12,.7)');
+  circ(sx + 15, sy - 5, 1.9, 'rgba(18,14,12,.65)');
+  circ(sx - 4, sy - 4, 1.5, 'rgba(18,14,12,.6)');
+  // 嵌在岩体里的金粒（剩余层数越多，金粒越多）
+  const nug = [[-8, -27, 2.4], [8, -30, 2.0], [-17, -19, 1.8], [13, -16, 2.1], [2, -10, 1.7], [-10, -11, 1.4], [19, -8, 1.6], [-20, -8, 1.4]];
+  const cnt = Math.min(nug.length, 4 + Math.max(0, o.hits | 0) * 2);
+  for (let i = 0; i < cnt; i++) { const [dx, dy, r] = nug[i]; circ(sx + dx, sy + dy, r, '#ffd24a'); circ(sx + dx - 0.5, sy + dy - 0.5, r * 0.42, '#fff3b0'); }
+  // 落地不久后的余烬微光（仅视觉）
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const gg = ctx.createRadialGradient(sx, sy - 16, 2, sx, sy - 16, 40);
+  gg.addColorStop(0, `rgba(255,132,54,${0.16 + pulse * 0.10})`); gg.addColorStop(1, 'rgba(255,100,40,0)');
+  ctx.fillStyle = gg; ctx.fillRect(sx - 42, sy - 58, 84, 84);
+  ctx.restore();
 };
 
 OBJ_PAINTERS['ironwood'] = function (o, sx, sy, time, seed) {
@@ -6214,7 +6283,7 @@ function drawFlame(sx, sy, t, s) {
   }
 }
 
-/* ===== js/30-render/player.js (1860 行) ===== */
+/* ===== js/30-render/player.js (1865 行) ===== */
 /* =========================================================
  * 主角实机模型 v0.25 —— 按用户多视图设定稿重做（旧模型整只删除）
  *   男：黑色凌乱碎发 / 灰紫旧衬衫敞开（卷袖、胸袋、污渍）+ 米白背心 + 狗牌 /
@@ -6241,7 +6310,7 @@ function drawPlayerAt(sx, sy, p, time) {
   const at = p.action && p.action.o ? p.action.o.t : '';
   let kind = '';
   if (at) {
-    if (at === 'tree' || at === 'bamboo' || at === 'rock' || at === 'cave') kind = 'chop';
+    if (at === 'tree' || at === 'bamboo' || at === 'rock' || at === 'cave' || at === 'meteorite') kind = 'chop';
     else if (at === 'palm') kind = 'shake';
     else if (at === 'campfire' || at === 'stove') kind = 'cook';
     else kind = 'crouch';
@@ -7948,13 +8017,15 @@ function drawPlayerAt(sx, sy, p, time) {
   // ---- 手里拿的工具 / 食物 ----
   const drawHeldTool = (hw, ang, wid) => {
     ctx.save(); ctx.translate(hw[0], hw[1]); ctx.rotate(ang);
-    if (wid === 'spear' || wid === 'iron_spear') {
+    if (wid === 'spear' || wid === 'iron_spear' || wid === 'gold_spear') {
+      const tipGold = wid === 'gold_spear';
       ctx.strokeStyle = OUTC; ctx.lineWidth = 3.8; ctx.beginPath(); ctx.moveTo(0, 11); ctx.lineTo(0, -43); ctx.stroke();
-      ctx.strokeStyle = wid === 'iron_spear' ? '#87939c' : '#b9a56a'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, 11); ctx.lineTo(0, -43); ctx.stroke();
+      ctx.strokeStyle = tipGold ? '#c79a3c' : wid === 'iron_spear' ? '#87939c' : '#b9a56a'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, 11); ctx.lineTo(0, -43); ctx.stroke();
       ctx.strokeStyle = 'rgba(80,62,32,.65)'; ctx.lineWidth = 1.1;
       for (const ly of [-28, -15, -2]) { ctx.beginPath(); ctx.moveTo(-2, ly); ctx.lineTo(2, ly); ctx.stroke(); }
       ctx.beginPath(); ctx.moveTo(-4.2, -41); ctx.lineTo(0, -55); ctx.lineTo(4.2, -41); ctx.closePath();
-      ctx.fillStyle = wid === 'iron_spear' ? '#cfd8df' : '#d9d8ca'; ctx.fill(); ctx.strokeStyle = OUTC; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = tipGold ? '#ffd45a' : wid === 'iron_spear' ? '#cfd8df' : '#d9d8ca'; ctx.fill(); ctx.strokeStyle = OUTC; ctx.lineWidth = 1.8; ctx.stroke();
+      if (tipGold) { ctx.beginPath(); ctx.moveTo(-1.2, -43); ctx.lineTo(0, -52); ctx.strokeStyle = 'rgba(255,250,210,.9)'; ctx.lineWidth = 1.2; ctx.stroke(); }
     } else if (wid === 'knife') {
       ctx.strokeStyle = OUTC; ctx.lineWidth = 4.2; ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(0, -7); ctx.stroke();
       ctx.strokeStyle = '#7a4a28'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(0, -7); ctx.stroke();
@@ -7966,24 +8037,27 @@ function drawPlayerAt(sx, sy, p, time) {
       ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -17); ctx.stroke();
       ctx.beginPath(); ctx.ellipse(0, -21, 3.0, 4.8, 0, 0, 6.2832); ctx.fillStyle = '#f0a23c'; ctx.fill();
       ctx.beginPath(); ctx.ellipse(0, -23, 1.5, 2.6, 0, 0, 6.2832); ctx.fillStyle = '#ffe58a'; ctx.fill();
-    } else if (wid === 'pick' || wid === 'iron_pick') {
+    } else if (wid === 'pick' || wid === 'iron_pick' || wid === 'gold_pick') {
       ctx.strokeStyle = OUTC; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
       ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 3.0; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-9, -20); ctx.quadraticCurveTo(0, -27, 9, -20); ctx.strokeStyle = OUTC; ctx.lineWidth = 5; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-9, -20); ctx.quadraticCurveTo(0, -27, 9, -20); ctx.strokeStyle = wid === 'iron_pick' ? '#8fa0ab' : '#c2c4ba'; ctx.lineWidth = 3.0; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-9, -20); ctx.quadraticCurveTo(0, -27, 9, -20); ctx.strokeStyle = wid === 'gold_pick' ? '#ffd45a' : wid === 'iron_pick' ? '#8fa0ab' : '#c2c4ba'; ctx.lineWidth = 3.0; ctx.stroke();
     } else {
       ctx.strokeStyle = OUTC; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
       ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 3.0; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-2, -22); ctx.quadraticCurveTo(12, -24, 13, -13); ctx.quadraticCurveTo(6, -14, -2, -12); ctx.closePath();
-      ctx.fillStyle = wid === 'iron_axe' ? '#aeb9c2' : '#cdd2d8'; ctx.fill(); ctx.strokeStyle = OUTC; ctx.lineWidth = 2.0; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(4, -20); ctx.quadraticCurveTo(10, -20, 10.6, -15); ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.fillStyle = wid === 'gold_axe' ? '#ffd45a' : wid === 'iron_axe' ? '#aeb9c2' : '#cdd2d8'; ctx.fill(); ctx.strokeStyle = OUTC; ctx.lineWidth = 2.0; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(4, -20); ctx.quadraticCurveTo(10, -20, 10.6, -15); ctx.strokeStyle = wid === 'gold_axe' ? 'rgba(255,252,220,.95)' : 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.3; ctx.stroke();
     }
     ctx.restore();
   };
   if (kind === 'chop' && toolA !== null) {
     const hw = toW([armF[0], armF[1]]);
     const axeReady = hasAxe(), pickReady = !axeReady && hasPick();
-    drawHeldTool(hw, toolA + lean, pickReady ? 'pick' : 'axe');
+    const toolId = pickReady
+      ? (has('gold_pick') ? 'gold_pick' : has('iron_pick') ? 'iron_pick' : 'pick')
+      : (has('gold_axe') ? 'gold_axe' : has('iron_axe') ? 'iron_axe' : 'axe');
+    drawHeldTool(hw, toolA + lean, toolId);
   }
   if (stKind === 'hand' && handExt > 0.04) {
     const wid = currentWeaponId();
@@ -8195,7 +8269,7 @@ function drawPlayerSprite(sx, sy, p, time) {
   let tool = null, toolAng = 0, toolX = 11, toolY = -52;
 
   // ---------- 1) 持续采集 / 制作动作（专用 4 式帧） ----------
-  if (at === 'tree' || at === 'bamboo' || at === 'rock' || at === 'cave') {
+  if (at === 'tree' || at === 'bamboo' || at === 'rock' || at === 'cave' || at === 'meteorite') {
     // 砍树 / 砍竹 / 敲石 / 挖洞：专用举斧挥砍 4 式（帧内自带石斧）
     key = fSeq('chop', time * 2.6);
     lean = 0.04 + Math.sin(time * 5) * 0.015;
@@ -8518,11 +8592,11 @@ function drawRaider(r, sx, sy, time) {
   }
 }
 
-/* ===== js/30-render/scene.js (550 行) ===== */
+/* ===== js/30-render/scene.js (623 行) ===== */
 /* ---------- 主场景渲染 ---------- */
 let camSX = 0, camSY = 0, camSG = null, grainPat = null;
 /* 各物件从脚底锚点向上的绘制高度（同时用于：遮挡主角时半透明、F 标记位置、鼠标悬停命中框） */
-const OBJ_HOFF = { pond: 36, fish: 36, raider: 82, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cache: 50, quarry: 60, greatbanyan: 265, campfire: 64, chest: 46, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
+const OBJ_HOFF = { pond: 36, fish: 36, raider: 82, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cache: 50, meteorite: 56, greatbanyan: 265, campfire: 64, chest: 46, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
   pandanus: 84, seagrape: 26, saltgrass: 24, glasswort: 26, mangrove: 74, oyster: 26, barnacle: 26, turtlenest: 18, turtle: 40, birdcolony: 76,
   betel: 128, fanpalm: 86, banyan: 142, ironwood: 150, teak: 152, fir: 132, oak: 112, birch: 122, willow: 42, bilberry: 36, moss: 20, lichen: 20,
   snake: 34, boar: 54, lizard: 22, gecko: 30, butterfly: 42, beetle: 20, ant: 18, hermit: 20, starfish: 16, urchin: 16, seaweed: 14, sargassum: 18 };
@@ -9024,6 +9098,79 @@ function renderGame(G, time, dt) {
       ctx.fillText(beast.verb + '——没有火，它们就敢靠过来', W / 2, 140);
     }
     ctx.restore();
+  }
+  /* v0.35：陨石预警（天降火流星 + 落点红圈；落点在屏幕外时在屏幕边缘画指向箭头）与落地冲击波 */
+  if (G.meteors && G.meteors.length) {
+    for (const m of G.meteors) {
+      const tx = clamp(m.tx | 0, 0, N - 1), ty = clamp(m.ty | 0, 0, N - 1);
+      const sx0 = (m.x - m.y) * hw + camX, sy0 = (m.x + m.y) * hh + camY + hh - ELEV[G.map[ty * N + tx]];
+      const on = sx0 > -30 && sx0 < W + 30 && sy0 > -20 && sy0 < H + 60;
+      const prog = 1 - clamp(m.t / Math.max(0.01, m.dur), 0, 1);
+      ctx.save();
+      if (on) {
+        // 落点脉冲红圈（随坠落越来越急）
+        const pr = 16 + 38 * prog + Math.sin(time * 20) * 3;
+        ctx.strokeStyle = `rgba(255,92,42,${0.55 + 0.3 * Math.sin(time * 18)})`; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.ellipse(sx0, sy0, pr, pr * 0.5, 0, 0, 6.2832); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,214,130,.7)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(sx0, sy0, pr * 0.55, pr * 0.27, 0, 0, 6.2832); ctx.stroke();
+        // 火流星：从右上方斜坠向落点，越接近越大越亮
+        const px = sx0 + (1 - prog) * 300, py = sy0 - 22 - (1 - prog) * 430;
+        ctx.translate(px, py);
+        ctx.rotate(Math.atan2(430, -300));
+        const tail = 70 + 110 * prog;
+        const grd = ctx.createLinearGradient(-tail, 0, 8, 0);
+        grd.addColorStop(0, 'rgba(255,110,36,0)');
+        grd.addColorStop(0.55, 'rgba(255,156,62,.68)');
+        grd.addColorStop(1, 'rgba(255,248,214,1)');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.moveTo(-tail, 0); ctx.quadraticCurveTo(-tail * 0.35, -9 - 4 * prog, 8, 0); ctx.quadraticCurveTo(-tail * 0.35, 9 + 4 * prog, -tail, 0); ctx.fill();
+        ctx.fillStyle = '#fff3c8';
+        ctx.beginPath(); ctx.arc(5, 0, 6 + 4 * prog, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.9)';
+        ctx.beginPath(); ctx.arc(4, -1, 2.6 + 1.6 * prog, 0, 6.2832); ctx.fill();
+      } else {
+        // 屏幕外落点：边缘警示箭头
+        const dx = sx0 - W * 0.5, dy = sy0 - H * 0.5;
+        const sc = Math.min((W * 0.5 - 42) / Math.max(1, Math.abs(dx)), (H * 0.5 - 42) / Math.max(1, Math.abs(dy)));
+        const ex = W * 0.5 + dx * sc, ey = H * 0.5 + dy * sc;
+        const ang = Math.atan2(dy, dx);
+        ctx.translate(ex, ey); ctx.rotate(ang);
+        const pulse = 0.65 + 0.35 * Math.sin(time * 16);
+        ctx.fillStyle = `rgba(255,116,54,${pulse})`;
+        ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-8, -10); ctx.lineTo(-3, 0); ctx.lineTo(-8, 10); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,236,190,.95)'; ctx.lineWidth = 2; ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  if (G.meteorFx && G.meteorFx.length) {
+    for (const fx of G.meteorFx) {
+      const N2 = G.size, fxi = clamp(Math.floor(fx.x), 0, N2 - 1), fyi = clamp(Math.floor(fx.y), 0, N2 - 1);
+      const sx0 = (fx.x - fx.y) * hw + camX, sy0 = (fx.x + fx.y) * hh + camY + hh - ELEV[G.map[fyi * N2 + fxi]];
+      const k = clamp(fx.t / fx.dur, 0, 1), inv = 1 - k;
+      const rr = 26 + Math.min(1, k * 1.4) * (fx.r || 4.6) * TW * 0.72;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const gg = ctx.createRadialGradient(sx0, sy0 - 14, 0, sx0, sy0 - 14, rr * 1.05);
+      gg.addColorStop(0, `rgba(255,240,190,${0.75 * inv * inv})`);
+      gg.addColorStop(0.32, `rgba(255,146,58,${0.55 * inv * inv})`);
+      gg.addColorStop(1, 'rgba(255,90,30,0)');
+      ctx.fillStyle = gg; ctx.fillRect(sx0 - rr * 1.1, sy0 - 14 - rr * 1.1, rr * 2.2, rr * 2.2);
+      ctx.strokeStyle = `rgba(255,206,128,${0.85 * inv})`; ctx.lineWidth = 2 + 5 * inv;
+      ctx.beginPath(); ctx.ellipse(sx0, sy0, rr, rr * 0.5, 0, 0, 6.2832); ctx.stroke();
+      ctx.strokeStyle = `rgba(255,245,220,${0.5 * inv})`; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(sx0, sy0, rr * 0.6, rr * 0.3, 0, 0, 6.2832); ctx.stroke();
+      // 飞溅火星：从中心向外抛物散开的短线
+      ctx.strokeStyle = `rgba(255,188,96,${0.8 * inv})`; ctx.lineWidth = 2;
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * 6.2832 + hash2(fxi, i, 31) * 0.5;
+        const r0 = rr * (0.35 + k * 0.55), r1 = r0 + 8 + hash2(fxi, i, 37) * 16 * inv;
+        const c0 = Math.cos(a), s0 = Math.sin(a) * 0.52;
+        ctx.beginPath(); ctx.moveTo(sx0 + c0 * r0, sy0 - 8 + s0 * r0); ctx.lineTo(sx0 + c0 * r1, sy0 - 8 + s0 * r1 - 14 * inv); ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
   // 细颗粒：整幅画面覆一层极淡的纸面颗粒，地表 / 物件 / 角色被同一层“画质”统一，不再是各自为政的贴图
   if (grainCv) {
@@ -10606,10 +10753,10 @@ function gameMinPerSec(g) { return 1440 / daySecOf(g); }
 const wxName = { clear: '晴朗', cloud: '多云', rain: '下雨', storm: '暴风雨' };
 
 function has(id, n) { return (G.inv[id] || 0) >= (n || 1); }
-/* v0.34：铁器工具视作同类的升级版（铁斧=斧、铁镐=镐、铁矛=矛） */
-function hasAxe() { return has('iron_axe') || has('axe'); }
-function hasPick() { return has('iron_pick') || has('pick'); }
-function hasSpear() { return has('iron_spear') || has('spear'); }
+/* v0.34：铁器工具视作同类的升级版（铁斧=斧、铁镐=镐、铁矛=矛）；v0.35 陨金器为最高级 */
+function hasAxe() { return has('gold_axe') || has('iron_axe') || has('axe'); }
+function hasPick() { return has('gold_pick') || has('iron_pick') || has('pick'); }
+function hasSpear() { return has('gold_spear') || has('iron_spear') || has('spear'); }
 function take(id, n) { const c = n || 1; G.inv[id] = (G.inv[id] || 0) - c; if (G.inv[id] <= 0) delete G.inv[id]; }
 function invCount(id) { return G.inv[id] || 0; }
 
@@ -10833,7 +10980,7 @@ function chestWithdraw(chest, id, all) {
   return true;
 }
 
-/* ===== js/40-logic/respawn.js (40 行) ===== */
+/* ===== js/40-logic/respawn.js (41 行) ===== */
 /* =========================================================
  * 可再生资源刷新（全局时钟驱动，不是走近才刷）
  *   - respawnTick() 每帧都跑：只看 G.gm 是否到点，不查玩家坐标 / 视野 / 距离；
@@ -10869,13 +11016,262 @@ function respawnTick() {
       G.respawns.splice(i, 1);
     }
   }
-  /* B. 采空型资源到点恢复 */
+  /* B. 采空型资源到点恢复；v0.35 起普通岩石 / 陨石岩为一次性资源，永不恢复 */
   for (const o of G.objs) {
+    if (o.t === 'rock' || o.t === 'meteorite') continue;
     if (!o.avail && o.regrow && G.gm >= o.regrow) { o.avail = true; o.regrow = 0; }
   }
 }
 
-/* ===== js/40-logic/shelter.js (153 行) ===== */
+/* ===== js/40-logic/meteor.js (246 行) ===== */
+/* =========================================================
+ * 陨石事件逻辑（v0.35）
+ *   - 间隔随机：G.meteor.nextAt 到点后开始 2.6 秒预警，落点在全岛陆地随机抽取
+ *   - 落地结算：摧毁范围内植被 / 普通岩石；命中建筑直接摧毁；庇护所掉 82% 最大耐久，
+ *     耐久归零则倒塌成废墟；巨榕 / 水塘 / 石窟 / 沉船作为地标不受影响
+ *   - 落点生成「陨石岩」（meteorite），可开采 METEOR_ROCK_HITS 次，每次产出石料 / 燧石 / 金子
+ *   - 玩家在冲击波 3.2 格内会按距离受到最多 36 点伤害并受惊（野性 +4）
+ * ========================================================= */
+let meteorLastSfxAt = -999;
+
+function defaultMeteorState() {
+  return { nextAt: 0, count: 0, lastAt: 0, lastX: -1, lastY: -1 };
+}
+function meteorRandGap() {
+  return METEOR_MIN_GAP + rnd() * (METEOR_MAX_GAP - METEOR_MIN_GAP);
+}
+function ensureMeteorState() {
+  if (!G) return null;
+  const st = (G.meteor && typeof G.meteor === 'object') ? G.meteor : (G.meteor = defaultMeteorState());
+  for (const k of ['count', 'lastAt', 'lastX', 'lastY']) if (typeof st[k] !== 'number' || !isFinite(st[k])) st[k] = 0;
+  if (!Array.isArray(G.meteors)) G.meteors = [];
+  if (!Array.isArray(G.meteorFx)) G.meteorFx = [];
+  const pending = G.meteors.length > 0;
+  if (!(st.nextAt > 0) && !pending) {
+    // 开局 / 旧档补排期：首颗略快，之后进入 8~22 小时的随机区间
+    st.nextAt = G.gm + (st.count ? meteorRandGap() : (METEOR_FIRST_MIN + rnd() * (METEOR_FIRST_MAX - METEOR_FIRST_MIN)));
+  }
+  return st;
+}
+
+/* 在整座岛的可行走陆地里随机抽一个落点（不挑玩家附近，也不刻意避开营地） */
+function findMeteorTarget() {
+  const N = G.size;
+  const skip = { greatbanyan: 1, pond: 1, cave: 1, wreck: 1, meteorite: 1, quarry: 1 };
+  for (let tries = 0; tries < 220; tries++) {
+    const x = 2 + Math.floor(rnd() * Math.max(1, N - 4));
+    const y = 2 + Math.floor(rnd() * Math.max(1, N - 4));
+    const i = y * N + x;
+    const t = G.map[i];
+    if (!TERRAIN[t] || !TERRAIN[t].walk) continue;
+    const id = G.grid[i];
+    if (id >= 0 && skip[G.objs[id].t]) continue;
+    return { x: x, y: y };
+  }
+  // 兜底：从玩家附近一格一格往外扫一块陆地
+  const p = G.player, px = Math.floor(p.x), py = Math.floor(p.y);
+  for (let r = 2; r < 40; r++) {
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const x = px + dx, y = py + dy;
+      if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1) continue;
+      const i = y * N + x;
+      if (!TERRAIN[G.map[i]] || !TERRAIN[G.map[i]].walk) continue;
+      const id = G.grid[i];
+      if (id >= 0 && skip[G.objs[id].t]) continue;
+      return { x: x, y: y };
+    }
+  }
+  return { x: Math.max(1, Math.min(N - 2, px)), y: Math.max(1, Math.min(N - 2, py)) };
+}
+
+function meteorTick(gdt) {
+  if (!G || G.over || !(gdt > 0)) return;
+  const st = ensureMeteorState();
+  /* 冲击波 / 火光的淡出 */
+  if (G.meteorFx.length) {
+    for (let i = G.meteorFx.length - 1; i >= 0; i--) {
+      const fx = G.meteorFx[i];
+      fx.t += gdt;
+      if (fx.t >= fx.dur) G.meteorFx.splice(i, 1);
+    }
+  }
+  /* 已预警的陨石倒计时落地 */
+  if (G.meteors.length) {
+    for (let i = G.meteors.length - 1; i >= 0; i--) {
+      const m = G.meteors[i];
+      m.t -= gdt;
+      if (m.t <= 0) {
+        G.meteors.splice(i, 1);
+        meteorImpact(m);
+        if (G.over) return;
+        st.nextAt = G.gm + meteorRandGap();
+      }
+    }
+    return; // 同一时间只落一颗
+  }
+  /* 到点触发：先拉响 2.6 秒预警，再落地 */
+  if (st.nextAt > 0 && G.gm >= st.nextAt) {
+    const tgt = findMeteorTarget();
+    G.meteors.push({ x: tgt.x + 0.5, y: tgt.y + 0.5, tx: tgt.x, ty: tgt.y, t: METEOR_WARN_SEC, dur: METEOR_WARN_SEC });
+    st.nextAt = 0; // 落地后再排下一颗
+    toast('天空突然暗了一下，一道赤红尾迹呼啸着朝岛上砸来——陨石要落地了！', 'warn');
+    if (typeof sfx === 'function') sfx('thunder');
+  }
+}
+
+/* 落地结算：毁植被 / 毁建筑 / 重创庇护所 / 放陨石岩 / 冲击玩家 */
+function meteorImpact(m) {
+  if (!G || G.over) return;
+  const N = G.size, st = ensureMeteorState();
+  const tx = clamp(Math.floor(m.x), 0, N - 1), ty = clamp(Math.floor(m.y), 0, N - 1);
+  const cx = tx + 0.5, cy = ty + 0.5;
+  const p = G.player;
+  const near = p && Math.hypot(p.x - cx, p.y - cy) < 14;
+  const touched = getNearbyObjs(G, cx, cy, METEOR_BLAST_R + 0.8, []).slice();
+  let plants = 0, structures = 0, rocks = 0, sheltersHurt = 0, sheltersLost = 0, cacheLost = 0;
+  const hurtNames = [];
+
+  for (const o of touched) {
+    if (!o || o.id < 0) continue;
+    const d = Math.hypot(o.x + 0.5 - cx, o.y + 0.5 - cy);
+    // 千年巨榕是岛心地标，冲击波只震落几片叶子
+    if (o.t === 'greatbanyan') continue;
+    if (SHELTERS[o.t]) {
+      if (d > METEOR_SHELTER_R) continue;
+      ensureShelterFields(o);
+      if (d <= 1.25) {
+        // 正中落点：直接砸塌；把废墟挪到旁边空地，保留按 F 回收材料的机会
+        const sx0 = o.x, sy0 = o.y;
+        destroyShelter(o, 'meteor');
+        sheltersLost++;
+        const ri = sy0 * N + sx0;
+        if (G.grid[ri] >= 0 && G.objs[G.grid[ri]] && G.objs[G.grid[ri]].t === 'ruin') {
+          const ruin0 = G.objs[G.grid[ri]];
+          const loot0 = ruin0.loot, fromT0 = ruin0.fromT;
+          let moved = false;
+          for (let r = 1; r <= 3 && !moved; r++) {
+            for (let dy = -r; dy <= r && !moved; dy++) for (let dx = -r; dx <= r && !moved; dx++) {
+              if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+              const nx = sx0 + dx, ny = sy0 + dy;
+              if (nx < 1 || ny < 1 || nx >= N - 1 || ny >= N - 1) continue;
+              const ni = ny * N + nx;
+              if (!TERRAIN[G.map[ni]] || !TERRAIN[G.map[ni]].walk || G.grid[ni] >= 0) continue;
+              removeObj(ruin0);
+              addObj('ruin', nx, ny, { loot: loot0, fromT: fromT0, avail: true, regrow: 0 });
+              moved = true;
+            }
+          }
+        }
+      } else {
+        const dmg = Math.max(1, Math.ceil(o.maxDur * METEOR_SHELTER_DMG));
+        o.dur = Math.max(0, o.dur - dmg);
+        sheltersHurt++;
+        if (o.dur <= 0.0001) { destroyShelter(o, 'meteor'); sheltersLost++; }
+        else hurtNames.push(`${SHELTERS[o.t].n}（剩 ${Math.ceil(o.dur)}/${o.maxDur} 耐久）`);
+      }
+      continue;
+    }
+    if (METEOR_STRUCTURES[o.t]) {
+      if (d > METEOR_STRUCT_R) continue;
+      if (o.t === 'cache') { if (!o.looted) cacheLost++; else continue; }
+      else structures++;
+      removeObj(o);
+      continue;
+    }
+    if (o.t === 'ruin') {
+      if (d <= METEOR_STRUCT_R) removeObj(o);
+      continue;
+    }
+    if (METEOR_PLANTS[o.t]) {
+      if (d > METEOR_BLAST_R) continue;
+      // 被野兽 / 野人占用的动物类不在这里；纯植被整株拔除
+      removeObj(o);
+      plants++;
+      continue;
+    }
+    if (o.t === 'rock') {
+      if (d <= METEOR_BLAST_R * 0.82) { removeObj(o); rocks++; }
+    }
+  }
+
+  let mx = tx, my = ty;
+  // 落点格必须空出来才能生成陨石岩（极端情况：落点被不可摧毁物体占据，就近挪一格）
+  // 若正中庇护所砸出的废墟没挪开、正压在落点上，陨石直接将其吞没
+  const placeable = (x, y) => {
+    if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1) return false;
+    const i = y * N + x;
+    if (!TERRAIN[G.map[i]] || !TERRAIN[G.map[i]].walk) return false;
+    return G.grid[i] < 0;
+  };
+  if (!placeable(mx, my)) {
+    let found = false;
+    for (let r = 1; r <= 3 && !found; r++) {
+      for (let dy = -r; dy <= r && !found; dy++) for (let dx = -r; dx <= r && !found; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        if (placeable(mx + dx, my + dy)) { mx += dx; my += dy; found = true; }
+      }
+    }
+  }
+  let rockObj = null;
+  if (placeable(mx, my)) {
+    rockObj = addObj('meteorite', mx, my, { hits: METEOR_ROCK_HITS, maxHits: METEOR_ROCK_HITS });
+  }
+
+  // 冲击玩家（越靠近越疼，最多 36）
+  let hurtPlayer = 0;
+  if (p) {
+    const pd = Math.hypot(p.x - cx, p.y - cy);
+    if (pd < METEOR_HURT_R) {
+      hurtPlayer = Math.max(1, Math.round(36 * (1 - pd / METEOR_HURT_R)));
+      p.hp = clamp(p.hp - hurtPlayer, 0, 100);
+      p.hurtBy = 'meteor';
+      if (typeof addFloat === 'function') addFloat(p.x, p.y, `-${hurtPlayer}`, { color: '#ff7a52', h: 118, size: 24 });
+      addWild(4, '陨石冲击', { float: true, silent: true });
+    }
+  }
+
+  const fxX = rockObj ? mx + 0.5 : cx, fxY = rockObj ? my + 0.5 : cy;
+  G.meteorFx.push({ x: fxX, y: fxY, t: 0, dur: 1.9, r: METEOR_BLAST_R });
+  st.count++;
+  st.lastAt = G.gm; st.lastX = fxX; st.lastY = fxY;
+
+  if (typeof sfx === 'function') sfx('thunder');
+
+  // 反馈文案：近处详细，远处只报巨响；营地受损无论多远都要明确提醒
+  const parts = [];
+  if (rockObj) parts.push('落点砸出一块陨石岩');
+  if (plants) parts.push(`摧毁了 ${plants} 株植被`);
+  if (rocks) parts.push(`震碎了 ${rocks} 块岩石`);
+  if (structures) parts.push(`摧毁了 ${structures} 座设施`);
+  if (cacheLost) parts.push('砸毁了一个遇难者补给箱');
+  if (sheltersLost) parts.push(`砸塌了 ${sheltersLost} 座庇护所`);
+  if (near) {
+    let msg = '陨石轰然落地！' + (parts.length ? parts.join('，') + '。' : '地面被砸出一个焦黑的坑。');
+    if (hurtNames.length) msg += '冲击波重创了：' + hurtNames.join('、') + '。';
+    if (hurtPlayer) msg += `你被气浪掀翻，受了 ${hurtPlayer} 点伤！`;
+    msg += '陨石岩里嵌着金子，带镐去挖。';
+    toast(msg, hurtPlayer ? 'warn' : 'good');
+  } else if (sheltersLost || sheltersHurt || structures) {
+    let msg = '远处一声闷雷般的巨响——有陨石落在岛上了。';
+    if (sheltersLost) msg += `你的 ${sheltersLost} 座庇护所被砸塌了！`;
+    if (hurtNames.length) msg += '冲击波重创了：' + hurtNames.join('、') + '。';
+    if (structures) msg += `另有 ${structures} 座设施被毁。`;
+    toast(msg, 'warn');
+  } else {
+    let dir = '';
+    if (p) {
+      const dx = fxX - p.x, dy = fxY - p.y;
+      const ns = dy < -Math.abs(dx) * 0.5 ? '北' : dy > Math.abs(dx) * 0.5 ? '南' : '';
+      const ew = dx > Math.abs(dy) * 0.5 ? '东' : dx < -Math.abs(dy) * 0.5 ? '西' : '';
+      dir = (ew + ns) || '近旁';
+    }
+    toast(`远处传来一声闷雷般的巨响，地面都震了一下——有陨石落在你的${dir}方向！落点会留下含金子的陨石岩，小地图上的金点就是它。`, 'warn');
+  }
+  if (p && p.hp <= 0) { if (typeof ending === 'function') ending('meteor'); }
+}
+
+/* ===== js/40-logic/shelter.js (155 行) ===== */
 /* =========================================================
  * 庇护所与风灾系统（v0.19）
  *   - 风灾：G.wind = 0/1/2/3（无风 / 小风 / 中风 / 大风），每天 0 点按天气重掷；
@@ -10985,6 +11381,8 @@ function destroyShelter(o, cause, byName) {
     toast(`${nm}被${byName || '野兽'}撞塌了！废墟里还能捡回：${lootText(loot)}（按 F 回收）。`, 'warn');
   } else if (cause === 'raider') {
     toast(`${nm}被野人砸塌了！废墟里还能捡回：${lootText(loot)}（按 F 回收）。`, 'warn');
+  } else if (cause === 'meteor') {
+    toast(`${nm}被陨石砸塌了！废墟里还能捡回：${lootText(loot)}（按 F 回收）。`, 'warn');
   } else {
     toast(`${nm}被大风撕碎了！废墟里还能捡回：${lootText(loot)}（按 F 回收）。`, 'warn');
   }
@@ -11338,7 +11736,7 @@ function doExercise() {
   p.action = { o, label: '锻炼', start: G.gm, dur: dur * gameMinPerSec(G), end: G.gm + dur * gameMinPerSec(G) };
 }
 
-/* ===== js/40-logic/beasts.js (213 行) ===== */
+/* ===== js/40-logic/beasts.js (217 行) ===== */
 /* =========================================================
  * 夜间野兽袭击逻辑（v0.20）
  *   - 概率状态存在 G.beast：{ prob, timer, nightId, attacks, misses, last }
@@ -11436,7 +11834,11 @@ function beastBitePlayer(key, opts) {
   }
   let dmg = c.dmg;
   let how;
-  if (hasSpear()) { dmg = Math.max(1, Math.ceil(dmg * (has('iron_spear') ? 0.36 : 0.45))); how = has('iron_spear') ? '你横起铁矛顶住它，被撕开一道口子' : '你横起竹矛顶住它，被撕开一道口子'; }
+  if (hasSpear()) {
+    const gs = has('gold_spear'), is = has('iron_spear');
+    dmg = Math.max(1, Math.ceil(dmg * (gs ? 0.30 : is ? 0.36 : 0.45)));
+    how = gs ? '你横起金矛稳稳顶住它，只被撕开一道口子' : is ? '你横起铁矛顶住它，被撕开一道口子' : '你横起竹矛顶住它，被撕开一道口子';
+  }
   else how = '你手里没有长兵器，只能硬挨这一下';
   p.hp = clamp(p.hp - dmg, 0, 100);
   p.san = clamp(p.san - (beast.san || 6), 0, 100);
@@ -11553,7 +11955,7 @@ function simulateSleepNight(o, startGm, endGm, forcedRoll) {
   return res;
 }
 
-/* ===== js/40-logic/wild.js (117 行) ===== */
+/* ===== js/40-logic/wild.js (119 行) ===== */
 /* =========================================================
  * 人性 / 野性值系统（v0.33 / v0.34 重平衡）
  *   - G.wild ∈ [0, 100]：野性值，初始 0；人性值 = 100 - 野性值
@@ -11602,6 +12004,8 @@ function wildSanCap() {
 function addWild(amount, reason, opts) {
   if (!G || G.over || !amount || !isFinite(amount)) return 0;
   opts = opts || {};
+  // v0.35：随身带着金护符，所有推高野性的来源 -20%（烤熟热食 / 刻痕 / 安睡等恢复不受影响）
+  if (amount > 0 && has('gold_charm')) amount *= 0.8;
   const before = ensureWild();
   const after = clamp(before + amount, 0, WILD_MAX);
   if (after === before) return 0;
@@ -11995,7 +12399,7 @@ function raiderHitPlayer(r, rolls) {
     return false;
   }
   let dmg = c.dmg;
-  if (hasSpear()) dmg = Math.max(1, Math.ceil(dmg * (has('iron_spear') ? 0.62 : 0.75))); // 横起长矛挡掉一部分力道
+  if (hasSpear()) dmg = Math.max(1, Math.ceil(dmg * (has('gold_spear') ? 0.52 : has('iron_spear') ? 0.62 : 0.75))); // 横起长矛挡掉一部分力道
   p.hp = clamp(p.hp - dmg, 0, 100);
   p.san = clamp(p.san - (r.elite ? 5 : 3), 0, 100);
   p.hurtBy = 'raider';
@@ -12144,7 +12548,7 @@ function settleTraps() {
   if (got > 0) toast('潮水退下去，竹鱼笼里有动静了——去收笼！', 'good');
 }
 
-/* ===== js/40-logic/targeting.js (142 行) ===== */
+/* ===== js/40-logic/targeting.js (151 行) ===== */
 /* ---------- 距离 / 邻近判定（v0.30：空间桶近邻查询，大岛不再全量扫 G.objs） ---------- */
 function nearLitFire(x, y, r) {
   const rr = r || 3.4;
@@ -12236,6 +12640,11 @@ function actionInfo(o) {
     else if (hasPick()) { label = '凿开石窟'; dur = 2.6; } else { label = '查看石窟'; dur = 0.5; }
   }
   if (o.t === 'fish') { label = '抓鱼'; if (G.perk.fishDur) dur *= G.perk.fishDur; }
+  if (o.t === 'meteorite') {
+    if (!o.avail || !(o.hits > 0)) { label = '看看挖空的陨石壳'; dur = 0.4; }
+    else if (!hasPick()) { label = '查看陨石岩（需要镐）'; dur = 0.5; }
+    else { label = `开采陨石岩（剩 ${o.hits} 层）`; dur = has('gold_pick') ? 1.25 : has('iron_pick') ? 1.55 : 1.8; }
+  }
   if (o.t === 'palm' && !o.avail) { label = '看看椰子树'; dur = 0.3; }
   if (o.t === 'palm' && o.avail) dur = 0.7;
   if (o.t === 'stove') {
@@ -12252,9 +12661,12 @@ function actionInfo(o) {
   }
   if (o.t === 'trap') { label = o.catch ? '收笼（有货）' : '看看鱼笼'; dur = o.catch ? 0.6 : 0.4; }
   if (o.t === 'snare') { label = o.catch ? '收获猎物' : '查看套索'; dur = o.catch ? 0.6 : 0.4; }
-  if (o.t === 'fish' && hasSpear()) dur *= (has('iron_spear') ? 0.6 : 0.7);
+  if (o.t === 'fish' && hasSpear()) dur *= (has('gold_spear') ? 0.48 : has('iron_spear') ? 0.6 : 0.7);
   if (['banyan', 'ironwood', 'teak', 'fir'].includes(o.t)) { if (has('knife')) dur *= 0.6; }
-  if (has('iron_axe') && ['tree', 'bamboo', 'palm', 'banyan', 'ironwood', 'teak', 'fir', 'rock'].includes(o.t)) dur *= 0.8;
+  if (has('gold_pick') && ['rock', 'cave', 'meteorite'].includes(o.t)) dur *= 0.72;
+  else if (has('iron_pick') && ['rock', 'cave', 'meteorite'].includes(o.t)) dur *= 0.86;
+  if (has('gold_axe') && ['tree', 'bamboo', 'palm', 'banyan', 'ironwood', 'teak', 'fir'].includes(o.t)) dur *= 0.68;
+  else if (has('iron_axe') && ['tree', 'bamboo', 'palm', 'banyan', 'ironwood', 'teak', 'fir'].includes(o.t)) dur *= 0.8;
   if (o.t === 'turtlenest' && !o.avail) { label = '看看蛋窝'; dur = 0.4; }
   if (o.t === 'turtle' && !o.avail) { label = '看看海龟'; dur = 0.4; }
   if (o.t === 'birdcolony' && !o.avail) { label = '看看海鸟'; dur = 0.4; }
@@ -12277,9 +12689,10 @@ function tryInteract() {
   // 木箱：直接打开存取面板（暂停游戏，不播采集动作）
   if (o.t === 'chest') { if (typeof openChest === 'function') openChest(o); return; }
   // 前置检查
-  if (o.t === 'tree' && !hasAxe()) { toast('需要石斧（或铁斧）才能砍伐乔木。', 'warn'); return; }
-  if (o.t === 'bamboo' && !hasAxe()) { toast('竹子太韧了，需要石斧（或铁斧）才能砍断。', 'warn'); return; }
-  if (['banyan', 'ironwood', 'teak', 'fir'].includes(o.t) && !hasAxe()) { toast(`${OBJ_DEF[o.t].n}太粗太硬，需要石斧（或铁斧）才能砍伐。`, 'warn'); return; }
+  if (o.t === 'tree' && !hasAxe()) { toast('需要石斧（或铁斧、金斧）才能砍伐乔木。', 'warn'); return; }
+  if (o.t === 'bamboo' && !hasAxe()) { toast('竹子太韧了，需要石斧（或铁斧、金斧）才能砍断。', 'warn'); return; }
+  if (['banyan', 'ironwood', 'teak', 'fir'].includes(o.t) && !hasAxe()) { toast(`${OBJ_DEF[o.t].n}太粗太硬，需要石斧（或铁斧、金斧）才能砍伐。`, 'warn'); return; }
+  if (o.t === 'meteorite' && o.avail && o.hits > 0 && !hasPick()) { toast('陨石岩外壳又硬又烫，需要石镐、铁镐或金镐才能开采。', 'warn'); return; }
   if (o.t === 'fish' && o.regrow > G.gm) { toast('鱼群受惊散开了，过一会儿再来。'); return; }
   if (o.t === 'palm' && !o.avail && o.regrow > G.gm) { toast(`这棵椰子树暂时没椰子了，大约还要 ${fmtDur(o.regrow - G.gm)}。`); return; }
   const info = actionInfo(o);
@@ -12287,13 +12700,13 @@ function tryInteract() {
   G.player.action.end = G.gm + G.player.action.dur;
 }
 
-/* ===== js/40-logic/actions.js (614 行) ===== */
+/* ===== js/40-logic/actions.js (624 行) ===== */
 /* ---------- 采集动作 → 音效（v0.29） ---------- */
 const ACTION_SFX = {
   palm: 'rustle', tree: 'chop', bamboo: 'chop', banyan: 'chop', ironwood: 'chop', teak: 'chop',
   fir: 'chop', birch: 'chop', willow: 'chop', oak: 'chop', betel: 'chop', fanpalm: 'chop',
   pandanus: 'chop', papaya: 'chop', banana: 'chop', mangrove: 'chop',
-  rock: 'pick', cave: 'pick', quarry: 'pick', greatbanyan: 'rustle',
+  rock: 'pick', cave: 'pick', meteorite: 'pick', greatbanyan: 'rustle',
   bush: 'rustle', grass: 'rustle', vine: 'rustle', fern: 'rustle', saltgrass: 'rustle',
   seagrape: 'rustle', herb: 'rustle', flower: 'rustle', seaweed: 'rustle', sargassum: 'rustle',
   mush: 'pickup', potato: 'pickup', chili: 'pickup', garlic: 'pickup', bilberry: 'pickup',
@@ -12308,7 +12721,7 @@ const ACTION_SFX = {
 /* ---------- 动作可能产出的物品（用于背包 20 格容量闸门） ---------- */
 const ACTION_LOOT = {
   palm: ['coconut', 'leaf'], tree: ['wood', 'twig'], bush: ['berry'], grass: ['grass'],
-  rock: ['stone', 'flint'], quarry: ['stone', 'flint'], flint: ['flint'], drift: ['wood'], shell: ['shell'], crab: ['crab'],
+  rock: ['stone', 'flint'], meteorite: ['stone', 'flint', 'gold'], flint: ['flint'], drift: ['wood'], shell: ['shell'], crab: ['crab'],
   shrimp: ['shrimp'], clam: ['shell'], sdead: ['fish_raw'], vine: ['vine'], mush: ['mushroom'],
   fern: ['grass', 'leaf'], cave: ['stone', 'flint', 'rope', 'iron'], bamboo: ['bamboo', 'grass'], potato: ['potato'],
   chili: ['chili'], garlic: ['garlic'], banana: ['banana'], papaya: ['papaya'], herb: ['herb'],
@@ -12333,6 +12746,7 @@ function actionBagGate(o) {
   if ('avail' in o && !o.avail && t !== 'rack') return true;
   if (t === 'saltpan' && !o.ready) return true;
   if (t === 'cave' && (!hasPick() || o.dug)) return true;
+  if (t === 'meteorite' && (!hasPick() || !o.avail || !(o.hits > 0))) return true;
   if (t === 'trap' && !o.catch) return true;
   if (t === 'snare' && !o.catch) return true;
   if (t === 'rack' && (!o.slot || G.gm < o.readyAt)) return true;
@@ -12412,8 +12826,11 @@ function finishAction(a) {
     }
     case 'tree': {
       if (o.avail) {
-        const w = ri(2, 3); give('wood', w);
+        const goldAxe = has('gold_axe');
+        const w = ri(2, 3) + (goldAxe ? 1 : 0);
+        give('wood', w);
         let msg = `砍下 ${w} 份木材。`;
+        if (goldAxe) msg += '金斧落处干脆利落，多带下一截好料。';
         if (rnd() < 0.6) { give('twig', 1); msg += '还有一根树枝。'; }
         toast(msg, 'good');
         o.avail = false; o.regrow = G.gm + respawnCd(o.t);
@@ -12430,19 +12847,7 @@ function finishAction(a) {
       else toast('草还没长回来。');
       break;
     }
-    case 'quarry': {
-      // 山体矿脉：山根与整块山体相连，越挖越深，永不枯竭
-      if (hasPick()) {
-        give('stone', 3);
-        let m = '从山体岩壁上敲下 3 块石料。';
-        if (rnd() < 0.65) { give('flint', 1); m += '碎石里还夹着一块燧石。'; }
-        toast(m + '山体深处的矿脉还厚得很。', 'good');
-      } else {
-        give('stone', 1);
-        toast('徒手从山体表面掰下 1 块石头。带着石镐或铁镐来能一次采 3 块，还更容易敲出燧石。', 'good');
-      }
-      break;
-    }
+    // v0.35：可无限挖矿的山体矿脉已移除（旧档 quarry 读档时已迁成一次性岩石）
     case 'greatbanyan': {
       G.flags = G.flags || {};
       const wait = 360 - (G.gm - (G.flags.banyanRestAt === undefined ? -99999 : G.flags.banyanRestAt));
@@ -12458,15 +12863,33 @@ function finishAction(a) {
       break;
     }
     case 'rock': {
-      if (!o.avail) { toast('石头已经被采过了。'); break; }
+      if (!o.avail) { toast('这块岩石已经被采空了，不会再长出来。'); break; }
       if (hasPick()) {
-        give('stone', 2); let m = '敲下 2 块石头。';
-        if (rnd() < 0.65) { give('flint', 1); m += '还有一块燧石。'; }
-        toast(m, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t);
+        const gp = has('gold_pick');
+        const nSt = gp ? 3 : 2;
+        give('stone', nSt); let m = `敲下 ${nSt} 块石头。`;
+        if (rnd() < (gp ? 0.8 : 0.65)) { give('flint', 1); m += '还有一块燧石。'; }
+        toast(m + (gp ? '（金镐多敲下 1 块）' : '') + '这块岩石已被采空。', 'good');
+        o.avail = false; o.regrow = 0;
       } else {
-        if (rnd() < 0.5) { give('stone', 1); toast('徒手掰下 1 块石头。', 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
-        else toast('这块石头太大了，徒手搬不动，需要石镐或铁镐。', 'warn');
+        if (rnd() < 0.5) { give('stone', 1); toast('徒手掰下 1 块石头。这块岩石已被采空。', 'good'); o.avail = false; o.regrow = 0; }
+        else toast('这块石头太大了，徒手搬不动，需要石镐、铁镐或金镐。', 'warn');
       }
+      break;
+    }
+    case 'meteorite': {
+      if (!o.avail || !(o.hits > 0)) { toast('这块陨石岩已经被挖空了，只剩焦黑的空壳。'); break; }
+      if (!hasPick()) { toast('陨石岩外壳又硬又烫，徒手掰不动——需要石镐、铁镐或金镐。', 'warn'); break; }
+      const gp = has('gold_pick');
+      const nSt = gp ? 3 : 2;
+      const nGold = gp ? 2 : 1;
+      give('stone', nSt); give('gold', nGold);
+      let m = `从陨石岩里凿下 ${nSt} 块石料和 ${nGold} 粒金子`;
+      if (rnd() < (gp ? 0.75 : 0.5)) { give('flint', 1); m += '，还有一块燧石'; }
+      o.hits--;
+      if (o.hits <= 0) { o.avail = false; o.regrow = 0; m += '。这块陨石岩被彻底挖空了。'; }
+      else m += `。岩体里还剩 ${o.hits} 层可挖。`;
+      toast(m, 'good');
       break;
     }
     case 'flint': { const n = ri(1, 2); give('flint', n); toast(`捡到 ${n} 块燧石。这块石头要过一阵子才会重新露出来。`, 'good'); scheduleRespawn(o); break; }
@@ -12495,7 +12918,7 @@ function finishAction(a) {
       let ok = rnd() < 0.55, n = 1, baitUsed = false;
       if (has('bait')) { take('bait', 1); baitUsed = true; ok = true; n += 1; }
       if (G.perk.fish) { ok = true; n = 2; }
-      if (hasSpear()) { ok = true; n = Math.max(n, 2); }
+      if (hasSpear()) { ok = true; n = Math.max(n, has('gold_spear') ? 3 : 2); }
       if (ok) {
         give('fish_raw', n);
         toast(baitUsed ? `撒下鱼饵，鱼儿抢着上钩，抓到 ${n} 条鱼！` : hasSpear() ? `长矛一扎一个准，抓到 ${n} 条鱼！` : `抓到 ${n} 条鱼！`, 'good'); o.regrow = G.gm + respawnCd(o.t);
@@ -13270,7 +13693,7 @@ function onNewDay() {
   }
 }
 
-/* ===== js/40-logic/update.js (294 行) ===== */
+/* ===== js/40-logic/update.js (297 行) ===== */
 /* ---------- 主更新 ---------- */
 let targetTimer = 0;
 let stepAcc = 0, stepAlt = 0;
@@ -13415,6 +13838,9 @@ function updateGame(dt) {
   /* v0.33：野人每 6 天黄昏来袭（实时追击 / 战斗 / 追丢退场） */
   raidTick(gdt, dg);
   if (G.over) return;
+  /* v0.35：无规律陨石事件——预警后落地，砸毁植被 / 建筑并留下含金子的陨石岩 */
+  meteorTick(gdt);
+  if (G.over) return;
 
   /* 状态结算 */
   const nearFire = nearLitFire(p.x, p.y, 3.4);
@@ -13547,7 +13973,7 @@ function landmarkTick() {
     const tt = tileAt(G, p.x, p.y);
     if (tt === T.MOUNTAIN || tt === T.ROCK) {
       G.flags.foundMountain = true;
-      toast('地标发现：中央岩山。山体上有 2~3 处可凿的石窟（一次性物资，会塌）和不枯竭的矿脉——记得带石镐。', 'good');
+      toast('地标发现：中央岩山。山体上有 2~3 处可凿的一次性石窟，会塌不能住人；山体不再有无限矿脉，石材靠一次性岩石和陨石岩补充——记得带镐。', 'good');
     }
   }
   if (!G.flags.foundGroves || typeof G.flags.foundGroves !== 'object') G.flags.foundGroves = {};
@@ -14761,7 +15187,7 @@ function doTally() {
   toast(`你在木签上郑重划下一道刻痕：已刻 ${G.tally} 天。刻痕提醒着你还是个人（野性 -1，但已经压不住多少冲动了）。`, 'good');
 }
 
-/* ===== js/50-ui/hover.js (140 行) ===== */
+/* ===== js/50-ui/hover.js (144 行) ===== */
 /* =========================================================
  * 悬停提示：鼠标指向场景物件 / 物品栏格子时，即时浮出名称
  *   - 场景物件：按绘制高度做椭圆命中，优先小物件（燧石 / 贝壳不会被身后的大树抢走）
@@ -14813,9 +15239,13 @@ function objSubLabel(o) {
   }
   if (o.t === 'cave') {
     if (o.dug) return '已经塌实的石窟 · 不能再当庇护所';
-    return hasPick() ? '山体上的石窟，带镐可以凿开寻宝（但洞会塌，不能住人）' : '山体上的石窟，需要石镐或铁镐才能凿开';
+    return hasPick() ? '山体上的石窟，带镐可以凿开寻宝（但洞会塌，不能住人）' : '山体上的石窟，需要石镐、铁镐或金镐才能凿开';
   }
-  if (o.t === 'quarry') return '嵌在山体里的矿脉 · 石料取之不尽，可反复开采';
+  if (o.t === 'rock') return o.avail ? '一次性岩石 · 可开采石块与燧石，采空后不可再生' : '已经采空的石坑 · 岩石不会再生（等陨石或许能补些石料）';
+  if (o.t === 'meteorite') {
+    if (!o.avail || !(o.hits > 0)) return '挖空的陨石壳 · 不会再长出新的陨石岩';
+    return `陨石岩 · 内含金子，还能开采 ${o.hits} 层（需要镐；金镐每层多出 1 粒金子）`;
+  }
   if (o.t === 'greatbanyan') return '岛中央千年巨榕 · 雨天挡雨、白天遮阴，按 F 可在树下歇脚恢复精神（约 6 小时一次）';
   if (SHELTERS[o.t]) {
     const info = SHELTERS[o.t];

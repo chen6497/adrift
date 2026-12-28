@@ -95,7 +95,11 @@ function beastBitePlayer(key, opts) {
   }
   let dmg = c.dmg;
   let how;
-  if (hasSpear()) { dmg = Math.max(1, Math.ceil(dmg * (has('iron_spear') ? 0.36 : 0.45))); how = has('iron_spear') ? '你横起铁矛顶住它，被撕开一道口子' : '你横起竹矛顶住它，被撕开一道口子'; }
+  if (hasSpear()) {
+    const gs = has('gold_spear'), is = has('iron_spear');
+    dmg = Math.max(1, Math.ceil(dmg * (gs ? 0.30 : is ? 0.36 : 0.45)));
+    how = gs ? '你横起金矛稳稳顶住它，只被撕开一道口子' : is ? '你横起铁矛顶住它，被撕开一道口子' : '你横起竹矛顶住它，被撕开一道口子';
+  }
   else how = '你手里没有长兵器，只能硬挨这一下';
   p.hp = clamp(p.hp - dmg, 0, 100);
   p.san = clamp(p.san - (beast.san || 6), 0, 100);

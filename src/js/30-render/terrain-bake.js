@@ -836,7 +836,7 @@ function drawTerrainChunked(G, g, camX, camY, gxMin, gxMax, gyMin, gyMax) {
   return true;
 }
 
-/* 大岛小地图：预缩放底图 + 已探索区域点亮 + 篝火 / 石窟 / 矿脉 / 巨榕标记；最多 0.45 秒刷新一次 */
+/* 大岛小地图：预缩放底图 + 已探索区域点亮 + 篝火 / 石窟 / 陨石岩 / 巨榕标记；最多 0.45 秒刷新一次 */
 function drawBigMinimap(G, g, mx, my, ms, p) {
   const st = terrainChunkState;
   if (!st || st.G !== G) return false;
@@ -863,19 +863,22 @@ function drawBigMinimap(G, g, mx, my, ms, p) {
     }
     st.miniCtx.putImageData(img, 0, 0);
     const cell = MINI_N / N;
-    const mark = o => {
-      if (!G.seen[o.y * N + o.x]) return;
+    const mark = (o, force) => {
+      if (!force && !G.seen[o.y * N + o.x]) return;
       const x = o.x * cell, y = o.y * cell, sz = Math.max(2.2, cell * 1.4);
       if (((o.t === 'campfire' || o.t === 'stove') && o.lit)) { st.miniCtx.fillStyle = '#ff9d2e'; st.miniCtx.fillRect(x - sz / 2, y - sz / 2, sz, sz); }
       else if (o.t === 'wreck' || o.t === 'greatbanyan') { st.miniCtx.fillStyle = o.t === 'greatbanyan' ? '#7fe08a' : '#e9c46a'; st.miniCtx.fillRect(x - sz / 2, y - sz / 2, sz, sz); }
       else if (o.t === 'cave') { st.miniCtx.fillStyle = 'rgba(216,199,160,.9)'; st.miniCtx.fillRect(x - sz / 2, y - sz / 2, Math.max(2.2, sz * 0.8), Math.max(2.2, sz * 0.8)); }
-      else if (o.t === 'quarry') { st.miniCtx.fillStyle = 'rgba(230,226,216,.85)'; st.miniCtx.fillRect(x - 1, y - 1, 2.2, 2.2); }
+      else if (o.t === 'meteorite' && o.avail !== false && !(o.hits <= 0)) { st.miniCtx.fillStyle = '#ffd24a'; st.miniCtx.fillRect(x - 1.6, y - 1.6, Math.max(3.2, sz * 1.1), Math.max(3.2, sz * 1.1)); }
       else if (o.t === 'cache') { st.miniCtx.fillStyle = o.looted ? 'rgba(140,126,105,.7)' : '#f4b942'; st.miniCtx.fillRect(x - sz / 2, y - sz / 2, Math.max(2.6, sz * 0.9), Math.max(2.6, sz * 0.9)); }
     };
     if (G._tickObjs) for (const o of G._tickObjs) mark(o);
     if (G._shelterObjs) for (const o of G._shelterObjs) mark(o);
     if (G.greatBanyan) mark(G.greatBanyan);
-    if (G.objs) for (const o of G.objs) { if (o.t === 'wreck' || o.t === 'quarry' || o.t === 'cave' || o.t === 'cache') mark(o); }
+    if (G.objs) for (const o of G.objs) {
+      if (o.t === 'meteorite') { if (o.avail !== false && !(o.hits <= 0)) mark(o, true); }
+      else if (o.t === 'wreck' || o.t === 'cave' || o.t === 'cache') mark(o);
+    }
     st.miniSeen = G.seenCount; st.miniAt = now;
   }
   g.imageSmoothingEnabled = false;

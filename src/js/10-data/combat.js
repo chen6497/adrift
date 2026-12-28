@@ -18,9 +18,12 @@ const WEAPONS = {
   iron_pick: { n: '铁镐', ic: '⛏️', dmg: 20, dur: 0.88, critMul: 2.0, d: '硬铁镐头，比石镐快也更扎实。' },
   spear: { n: '竹矛',   ic: '🔱', dmg: 24, dur: 0.85, critMul: 2.0, d: '削尖的竹矛，伤害高；夜里被野兽扑咬时横矛还能减免近半伤害。' },
   iron_axe:  { n: '铁斧', ic: '🪓', dmg: 28, dur: 0.84, critMul: 2.0, d: '沉甸甸的铁斧，砍树和砍兽都比石斧狠。' },
-  iron_spear:{ n: '铁矛', ic: '🔱', dmg: 36, dur: 0.80, critMul: 2.0, d: '铁矛头，岛上最强近战武器；抓鱼更快、也能挡野兽。' },
+  iron_spear:{ n: '铁矛', ic: '🔱', dmg: 36, dur: 0.80, critMul: 2.0, d: '铁矛头，岛上少有的好兵器；抓鱼更快、也能挡野兽。' },
+  gold_pick: { n: '金镐', ic: '⛏️', dmg: 24, dur: 0.78, critMul: 2.1, d: '陨金镐头，又沉又快；开采岩石与陨石岩时出料更多。' },
+  gold_axe:  { n: '金斧', ic: '🪓', dmg: 34, dur: 0.76, critMul: 2.1, d: '陨金斧刃，砍兽和野人又狠又快。' },
+  gold_spear:{ n: '金矛', ic: '🔱', dmg: 46, dur: 0.70, critMul: 2.2, d: '陨金矛头，岛上最强兵器；挡野兽与野人最稳。' },
 };
-const WEAPON_CYCLE = ['fist', 'torch', 'knife', 'pick', 'axe', 'iron_pick', 'spear', 'iron_axe', 'iron_spear'];
+const WEAPON_CYCLE = ['fist', 'torch', 'knife', 'pick', 'axe', 'iron_pick', 'spear', 'iron_axe', 'iron_spear', 'gold_pick', 'gold_axe', 'gold_spear'];
 
 /* 可主动战斗的野生动物：原本一次性随机结算，现在改为有血量的多回合打斗 */
 const WILD_ANIMALS = {
@@ -61,7 +64,7 @@ const ACTION_TRAIN_KIND = {
   tree: 'wood', bamboo: 'wood', palm: 'wood', banyan: 'wood', ironwood: 'wood', teak: 'wood',
   fir: 'wood', banana: 'wood', papaya: 'wood', betel: 'wood', fanpalm: 'wood', willow: 'wood',
   oak: 'wood', birch: 'wood', pandanus: 'wood', mangrove: 'wood',
-  rock: 'rock', cave: 'rock', wreck: 'rock', cache: 'rock',
+  rock: 'rock', cave: 'rock', wreck: 'rock', cache: 'rock', meteorite: 'rock',
   fish: 'fish',
   crab: 'tide', shrimp: 'tide', clam: 'tide', sdead: 'tide', shell: 'tide', hermit: 'tide', starfish: 'tide',
   urchin: 'tide', seaweed: 'tide', sargassum: 'tide', oyster: 'tide', barnacle: 'tide', turtlenest: 'tide',

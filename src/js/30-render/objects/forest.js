@@ -212,43 +212,64 @@ OBJ_PAINTERS['greatbanyan'] = function (o, sx, sy, time, seed) {
   }
 };
 
-/* ---------- 山体矿脉 ----------
- * 把山体岩石画成半嵌在山坡上的大块矿岩，缝里有淡金色石脉，提示可以反复无限采石。 */
-OBJ_PAINTERS['quarry'] = function (o, sx, sy, time, seed) {
-  blobShadow(sx, sy + 4, 34, 13);
-  // 主岩块
-  poly([[sx - 30, sy + 2], [sx - 23, sy - 24], [sx - 6, sy - 44], [sx + 16, sy - 38], [sx + 29, sy - 16], [sx + 26, sy + 3]], '#8e8b84', OUT, 2.6);
-  // 受光面 / 背光面
-  poly([[sx - 23, sy - 24], [sx - 6, sy - 44], [sx + 4, sy - 26], [sx - 12, sy - 10]], '#b6b2a8');
-  poly([[sx + 4, sy - 26], [sx + 16, sy - 38], [sx + 29, sy - 16], [sx + 16, sy - 4]], '#73726e');
-  // 旁边两块小石
-  poly([[sx + 22, sy + 4], [sx + 29, sy - 13], [sx + 42, sy - 8], [sx + 43, sy + 4]], '#7f7c75', OUT, 2.2);
-  poly([[sx - 37, sy + 4], [sx - 31, sy - 9], [sx - 19, sy - 5], [sx - 17, sy + 4]], '#98958d', OUT, 2.2);
-  // 岩缝与层理
-  ctx.lineCap = 'round';
-  line(sx - 18, sy - 18, sx - 4, sy - 30, 'rgba(48,44,40,.6)', 2);
-  line(sx - 4, sy - 30, sx + 8, sy - 20, 'rgba(48,44,40,.55)', 1.8);
-  line(sx - 14, sy - 4, sx + 14, sy - 8, 'rgba(48,44,40,.45)', 1.8);
-  line(sx + 12, sy - 22, sx + 22, sy - 14, 'rgba(48,44,40,.5)', 1.6);
-  // 石脉（淡金 / 石英白）暗示矿脉取之不尽
-  line(sx - 10, sy - 38, sx + 2, sy - 22, '#efe3b8', 2.2);
-  line(sx - 2, sy - 24, sx + 12, sy - 12, '#e8d39a', 1.8);
-  line(sx - 26, sy - 12, sx - 19, sy - 2, 'rgba(239,227,184,.8)', 1.6);
-  circ(sx + 6, sy - 34, 1.8, '#fff4d2');
-  circ(sx - 20, sy - 22, 1.5, '#f4e6b6');
+/* ---------- 陨石岩（v0.35） ----------
+ * 陨石砸出的焦黑环形坑 + 半埋的暗色天外岩体：裂缝里透出将熄未熄的暗红余温，
+ * 岩体上嵌着一粒粒陨金。采空后只剩裂开的焦壳空腔，永远留在原地。 */
+OBJ_PAINTERS['meteorite'] = function (o, sx, sy, time, seed) {
+  const alive = o.avail !== false && !(o.hits <= 0);
+  const pulse = 0.55 + 0.45 * Math.sin(time * 2.4 + seed * 0.7);
+  // 焦土冲击环：无论是否采空都留在地上的焦黑痕迹
+  ctx.save();
+  ctx.fillStyle = 'rgba(30,22,18,.72)';
+  ctx.beginPath(); ctx.ellipse(sx, sy + 2, 36, 14.5, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(74,48,32,.55)';
+  ctx.beginPath(); ctx.ellipse(sx - 2, sy + 1, 27, 10.2, 0, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,154,74,.20)';
+  ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(sx, sy + 2, 31, 12, 0, 0, 6.2832); ctx.stroke();
+  ctx.restore();
+  blobShadow(sx + 2, sy + 5, 27, 10, 0.9);
 
-  // 采石时崩出的细碎火花 / 石屑（轻量动效，不依赖全局粒子）
-  if (o._hit && o._hitAt) {
-    const age = (time - o._hitAt + 60) % 60;
-    if (age < 0.35) {
-      ctx.fillStyle = `rgba(255,238,186,${1 - age / 0.35})`;
-      for (let i = 0; i < 6; i++) {
-        const a = i * 1.1 + hash2(o.x, i, 71) * 2;
-        const rr2 = 8 + age * 70;
-        ctx.fillRect(sx + Math.cos(a) * rr2 - 1, sy - 24 + Math.sin(a) * rr2 * 0.6 - 1, 2.2, 2.2);
-      }
-    }
+  if (!alive) {
+    // 挖空的陨石壳：焦黑、内凹、没有金粒和余温
+    poly([[sx - 24, sy + 2], [sx - 21, sy - 17], [sx - 9, sy - 30], [sx + 8, sy - 27], [sx + 22, sy - 13], [sx + 21, sy + 2]], '#39322f', OUT, 2.6);
+    poly([[sx - 15, sy - 10], [sx - 4, sy - 22], [sx + 10, sy - 16], [sx + 13, sy - 3], [sx - 2, sy + 1], [sx - 12, sy - 1]], '#171412');
+    poly([[sx - 14, sy - 9], [sx - 4, sy - 19], [sx + 6, sy - 14], [sx - 2, sy - 4]], '#2a2420');
+    line(sx - 19, sy - 6, sx - 13, sy + 0, 'rgba(120,104,92,.55)', 1.8);
+    line(sx + 13, sy - 18, sx + 18, sy - 8, 'rgba(120,104,92,.5)', 1.6);
+    return;
   }
+
+  // 半埋的陨石主体：暗褐黑岩壳，棱角比岛上普通岩石更锐利
+  poly([[sx - 26, sy + 2], [sx - 23, sy - 18], [sx - 11, sy - 34], [sx + 4, sy - 41], [sx + 19, sy - 29], [sx + 26, sy - 11], [sx + 22, sy + 2]], '#3c3532', OUT, 2.8);
+  // 受光顶面（左上冷亮）与背光面
+  poly([[sx - 22, sy - 18], [sx - 11, sy - 33], [sx + 3, sy - 39], [sx + 10, sy - 24], [sx - 7, sy - 15]], '#786b62');
+  poly([[sx + 3, sy - 39], [sx + 18, sy - 28], [sx + 25, sy - 11], [sx + 12, sy - 8], [sx + 10, sy - 24]], '#2b2523');
+  poly([[sx - 23, sy - 18], [sx - 7, sy - 15], [sx + 10, sy - 24], [sx + 12, sy - 8], [sx + 20, sy + 1], [sx - 14, sy + 1], [sx - 25, sy - 6]], '#4a3f39');
+  // 顶面高光棱线
+  line(sx - 20, sy - 19, sx - 10, sy - 31, 'rgba(232,214,192,.72)', 2.2);
+  line(sx - 10, sy - 31, sx + 2, sy - 37, 'rgba(232,214,192,.62)', 2);
+  // 熔壳裂缝：暗红余温随呼吸明灭
+  ctx.lineCap = 'round';
+  ctx.save(); ctx.globalAlpha = 0.5 + pulse * 0.45;
+  line(sx - 12, sy - 25, sx - 1, sy - 16, '#ff7b38', 2.2);
+  line(sx - 1, sy - 16, sx + 9, sy - 21, '#ffb15c', 1.8);
+  line(sx - 1, sy - 16, sx + 5, sy - 5, '#e85a2a', 1.8);
+  line(sx + 9, sy - 21, sx + 17, sy - 12, '#ff8b42', 1.5);
+  ctx.restore();
+  // 气印 / 小凹坑
+  circ(sx - 15, sy - 12, 2.3, 'rgba(18,14,12,.7)');
+  circ(sx + 15, sy - 5, 1.9, 'rgba(18,14,12,.65)');
+  circ(sx - 4, sy - 4, 1.5, 'rgba(18,14,12,.6)');
+  // 嵌在岩体里的金粒（剩余层数越多，金粒越多）
+  const nug = [[-8, -27, 2.4], [8, -30, 2.0], [-17, -19, 1.8], [13, -16, 2.1], [2, -10, 1.7], [-10, -11, 1.4], [19, -8, 1.6], [-20, -8, 1.4]];
+  const cnt = Math.min(nug.length, 4 + Math.max(0, o.hits | 0) * 2);
+  for (let i = 0; i < cnt; i++) { const [dx, dy, r] = nug[i]; circ(sx + dx, sy + dy, r, '#ffd24a'); circ(sx + dx - 0.5, sy + dy - 0.5, r * 0.42, '#fff3b0'); }
+  // 落地不久后的余烬微光（仅视觉）
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const gg = ctx.createRadialGradient(sx, sy - 16, 2, sx, sy - 16, 40);
+  gg.addColorStop(0, `rgba(255,132,54,${0.16 + pulse * 0.10})`); gg.addColorStop(1, 'rgba(255,100,40,0)');
+  ctx.fillStyle = gg; ctx.fillRect(sx - 42, sy - 58, 84, 84);
+  ctx.restore();
 };
 
 OBJ_PAINTERS['ironwood'] = function (o, sx, sy, time, seed) {

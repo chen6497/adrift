@@ -103,7 +103,7 @@ const WIND_PLANTS = {
  * 静态植被与地面小物件首次出现时离屏画成一张小贴图（每种 8 个形态 × 左右翻转），
  * 之后每帧只 drawImage；有风时在贴图上做锚定根部的轻微剪切摆动，保持「无风静止 / 风大更晃」。 */
 const OBJ_SPRITE_TYPES = Object.assign({}, WIND_PLANTS, {
-  rock: 1, flint: 1, drift: 1, shell: 1, clam: 1, sdead: 1, turtlenest: 1, oyster: 1, barnacle: 1, quarry: 1,
+  rock: 1, flint: 1, drift: 1, shell: 1, clam: 1, sdead: 1, turtlenest: 1, oyster: 1, barnacle: 1,
 });
 const OBJ_SPRITE_BUCKETS = 8, OBJ_SPRITE_PIXEL_CAP = 26e6; // 约 100MB 封顶，超出按插入顺序淘汰
 let objSpriteCache = new Map(), objSpritePixels = 0;

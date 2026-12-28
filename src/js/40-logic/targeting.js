@@ -89,6 +89,11 @@ function actionInfo(o) {
     else if (hasPick()) { label = '凿开石窟'; dur = 2.6; } else { label = '查看石窟'; dur = 0.5; }
   }
   if (o.t === 'fish') { label = '抓鱼'; if (G.perk.fishDur) dur *= G.perk.fishDur; }
+  if (o.t === 'meteorite') {
+    if (!o.avail || !(o.hits > 0)) { label = '看看挖空的陨石壳'; dur = 0.4; }
+    else if (!hasPick()) { label = '查看陨石岩（需要镐）'; dur = 0.5; }
+    else { label = `开采陨石岩（剩 ${o.hits} 层）`; dur = has('gold_pick') ? 1.25 : has('iron_pick') ? 1.55 : 1.8; }
+  }
   if (o.t === 'palm' && !o.avail) { label = '看看椰子树'; dur = 0.3; }
   if (o.t === 'palm' && o.avail) dur = 0.7;
   if (o.t === 'stove') {
@@ -105,9 +110,12 @@ function actionInfo(o) {
   }
   if (o.t === 'trap') { label = o.catch ? '收笼（有货）' : '看看鱼笼'; dur = o.catch ? 0.6 : 0.4; }
   if (o.t === 'snare') { label = o.catch ? '收获猎物' : '查看套索'; dur = o.catch ? 0.6 : 0.4; }
-  if (o.t === 'fish' && hasSpear()) dur *= (has('iron_spear') ? 0.6 : 0.7);
+  if (o.t === 'fish' && hasSpear()) dur *= (has('gold_spear') ? 0.48 : has('iron_spear') ? 0.6 : 0.7);
   if (['banyan', 'ironwood', 'teak', 'fir'].includes(o.t)) { if (has('knife')) dur *= 0.6; }
-  if (has('iron_axe') && ['tree', 'bamboo', 'palm', 'banyan', 'ironwood', 'teak', 'fir', 'rock'].includes(o.t)) dur *= 0.8;
+  if (has('gold_pick') && ['rock', 'cave', 'meteorite'].includes(o.t)) dur *= 0.72;
+  else if (has('iron_pick') && ['rock', 'cave', 'meteorite'].includes(o.t)) dur *= 0.86;
+  if (has('gold_axe') && ['tree', 'bamboo', 'palm', 'banyan', 'ironwood', 'teak', 'fir'].includes(o.t)) dur *= 0.68;
+  else if (has('iron_axe') && ['tree', 'bamboo', 'palm', 'banyan', 'ironwood', 'teak', 'fir'].includes(o.t)) dur *= 0.8;
   if (o.t === 'turtlenest' && !o.avail) { label = '看看蛋窝'; dur = 0.4; }
   if (o.t === 'turtle' && !o.avail) { label = '看看海龟'; dur = 0.4; }
   if (o.t === 'birdcolony' && !o.avail) { label = '看看海鸟'; dur = 0.4; }
@@ -130,9 +138,10 @@ function tryInteract() {
   // 木箱：直接打开存取面板（暂停游戏，不播采集动作）
   if (o.t === 'chest') { if (typeof openChest === 'function') openChest(o); return; }
   // 前置检查
-  if (o.t === 'tree' && !hasAxe()) { toast('需要石斧（或铁斧）才能砍伐乔木。', 'warn'); return; }
-  if (o.t === 'bamboo' && !hasAxe()) { toast('竹子太韧了，需要石斧（或铁斧）才能砍断。', 'warn'); return; }
-  if (['banyan', 'ironwood', 'teak', 'fir'].includes(o.t) && !hasAxe()) { toast(`${OBJ_DEF[o.t].n}太粗太硬，需要石斧（或铁斧）才能砍伐。`, 'warn'); return; }
+  if (o.t === 'tree' && !hasAxe()) { toast('需要石斧（或铁斧、金斧）才能砍伐乔木。', 'warn'); return; }
+  if (o.t === 'bamboo' && !hasAxe()) { toast('竹子太韧了，需要石斧（或铁斧、金斧）才能砍断。', 'warn'); return; }
+  if (['banyan', 'ironwood', 'teak', 'fir'].includes(o.t) && !hasAxe()) { toast(`${OBJ_DEF[o.t].n}太粗太硬，需要石斧（或铁斧、金斧）才能砍伐。`, 'warn'); return; }
+  if (o.t === 'meteorite' && o.avail && o.hits > 0 && !hasPick()) { toast('陨石岩外壳又硬又烫，需要石镐、铁镐或金镐才能开采。', 'warn'); return; }
   if (o.t === 'fish' && o.regrow > G.gm) { toast('鱼群受惊散开了，过一会儿再来。'); return; }
   if (o.t === 'palm' && !o.avail && o.regrow > G.gm) { toast(`这棵椰子树暂时没椰子了，大约还要 ${fmtDur(o.regrow - G.gm)}。`); return; }
   const info = actionInfo(o);

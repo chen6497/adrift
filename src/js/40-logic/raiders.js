@@ -320,7 +320,7 @@ function raiderHitPlayer(r, rolls) {
     return false;
   }
   let dmg = c.dmg;
-  if (hasSpear()) dmg = Math.max(1, Math.ceil(dmg * (has('iron_spear') ? 0.62 : 0.75))); // 横起长矛挡掉一部分力道
+  if (hasSpear()) dmg = Math.max(1, Math.ceil(dmg * (has('gold_spear') ? 0.52 : has('iron_spear') ? 0.62 : 0.75))); // 横起长矛挡掉一部分力道
   p.hp = clamp(p.hp - dmg, 0, 100);
   p.san = clamp(p.san - (r.elite ? 5 : 3), 0, 100);
   p.hurtBy = 'raider';

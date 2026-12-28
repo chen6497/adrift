@@ -49,9 +49,13 @@ function objSubLabel(o) {
   }
   if (o.t === 'cave') {
     if (o.dug) return '已经塌实的石窟 · 不能再当庇护所';
-    return hasPick() ? '山体上的石窟，带镐可以凿开寻宝（但洞会塌，不能住人）' : '山体上的石窟，需要石镐或铁镐才能凿开';
+    return hasPick() ? '山体上的石窟，带镐可以凿开寻宝（但洞会塌，不能住人）' : '山体上的石窟，需要石镐、铁镐或金镐才能凿开';
   }
-  if (o.t === 'quarry') return '嵌在山体里的矿脉 · 石料取之不尽，可反复开采';
+  if (o.t === 'rock') return o.avail ? '一次性岩石 · 可开采石块与燧石，采空后不可再生' : '已经采空的石坑 · 岩石不会再生（等陨石或许能补些石料）';
+  if (o.t === 'meteorite') {
+    if (!o.avail || !(o.hits > 0)) return '挖空的陨石壳 · 不会再长出新的陨石岩';
+    return `陨石岩 · 内含金子，还能开采 ${o.hits} 层（需要镐；金镐每层多出 1 粒金子）`;
+  }
   if (o.t === 'greatbanyan') return '岛中央千年巨榕 · 雨天挡雨、白天遮阴，按 F 可在树下歇脚恢复精神（约 6 小时一次）';
   if (SHELTERS[o.t]) {
     const info = SHELTERS[o.t];

@@ -14,10 +14,10 @@ function gameMinPerSec(g) { return 1440 / daySecOf(g); }
 const wxName = { clear: '晴朗', cloud: '多云', rain: '下雨', storm: '暴风雨' };
 
 function has(id, n) { return (G.inv[id] || 0) >= (n || 1); }
-/* v0.34：铁器工具视作同类的升级版（铁斧=斧、铁镐=镐、铁矛=矛） */
-function hasAxe() { return has('iron_axe') || has('axe'); }
-function hasPick() { return has('iron_pick') || has('pick'); }
-function hasSpear() { return has('iron_spear') || has('spear'); }
+/* v0.34：铁器工具视作同类的升级版（铁斧=斧、铁镐=镐、铁矛=矛）；v0.35 陨金器为最高级 */
+function hasAxe() { return has('gold_axe') || has('iron_axe') || has('axe'); }
+function hasPick() { return has('gold_pick') || has('iron_pick') || has('pick'); }
+function hasSpear() { return has('gold_spear') || has('iron_spear') || has('spear'); }
 function take(id, n) { const c = n || 1; G.inv[id] = (G.inv[id] || 0) - c; if (G.inv[id] <= 0) delete G.inv[id]; }
 function invCount(id) { return G.inv[id] || 0; }
 

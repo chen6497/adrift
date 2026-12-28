@@ -88,7 +88,7 @@ function saveGame() {
   try {
     const s = {};
     for (const k in G) {
-      if (k[0] === '_' || k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx' || k === 'groves' || k === 'floats' || k === 'greatBanyan') continue;
+      if (k[0] === '_' || k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx' || k === 'groves' || k === 'floats' || k === 'greatBanyan' || k === 'meteors' || k === 'meteorFx') continue;
       s[k] = G[k];
     }
     if (!G._mapEnc) G._mapEnc = encodeMapBytes(G.map);
@@ -126,6 +126,15 @@ function loadGame() {
         o.t = 'cave'; o.dug = true; o.avail = false;
         delete o.dur; delete o.maxDur; delete o.warned;
       }
+      // v0.35：可无限挖矿的山体矿脉已移除——旧档里的 quarry 就地改成一次性普通岩石
+      if (o.t === 'quarry') { o.t = 'rock'; o.avail = true; o.regrow = 0; delete o.infinite; }
+      // v0.35：普通岩石改为一次性，旧档里正在等待刷新的空岩石永久保持采空
+      if (o.t === 'rock' && o.regrow) o.regrow = 0;
+      // 旧档陨石岩补齐可挖层数
+      if (o.t === 'meteorite') {
+        if (!(o.hits > 0)) o.hits = (o.avail === false) ? 0 : METEOR_ROCK_HITS;
+        if (!(o.maxHits > 0)) o.maxHits = METEOR_ROCK_HITS;
+      }
       if (SHELTERS[o.t]) ensureShelterFields(o);
       // v0.29：木箱储物 & 开盖动画字段兼容
       if (o.t === 'chest') { if (!o.store || typeof o.store !== 'object') o.store = {}; }
@@ -141,6 +150,12 @@ function loadGame() {
     s.showMap = (s.showMap === undefined) ? (s.size >= 300) : !!s.showMap; s.paused = false; s.speed = 1;
     if (s.player) { s.player.action = null; s.player.strike = null; s.player.hasTorch = false; s.player.runMode = !!s.player.runMode; if (s.player.gender !== 'f') s.player.gender = (s.cfg && s.cfg.gender === 'f') ? 'f' : 'm'; }
     if (!Array.isArray(s.respawns)) s.respawns = [];
+    s.respawns = s.respawns.filter(r => r && r.t !== 'rock' && r.t !== 'quarry');
+    /* v0.35：陨石事件状态兼容旧存档 */
+    const md = defaultMeteorState();
+    if (!s.meteor || typeof s.meteor !== 'object') s.meteor = md;
+    else { for (const k in md) if (typeof s.meteor[k] !== 'number' || !isFinite(s.meteor[k])) s.meteor[k] = md[k]; }
+    s.meteors = []; s.meteorFx = [];
     if (!s.beast || typeof s.beast !== 'object') s.beast = { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null };
     if (!(s.beast.prob > 0 && s.beast.prob <= 1)) s.beast.prob = BEAST_START_CHANCE;
     if (!(s.beast.timer >= 0)) s.beast.timer = 0;

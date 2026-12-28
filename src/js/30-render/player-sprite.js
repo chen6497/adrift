@@ -116,7 +116,7 @@ function drawPlayerSprite(sx, sy, p, time) {
   let tool = null, toolAng = 0, toolX = 11, toolY = -52;
 
   // ---------- 1) 持续采集 / 制作动作（专用 4 式帧） ----------
-  if (at === 'tree' || at === 'bamboo' || at === 'rock' || at === 'cave') {
+  if (at === 'tree' || at === 'bamboo' || at === 'rock' || at === 'cave' || at === 'meteorite') {
     // 砍树 / 砍竹 / 敲石 / 挖洞：专用举斧挥砍 4 式（帧内自带石斧）
     key = fSeq('chop', time * 2.6);
     lean = 0.04 + Math.sin(time * 5) * 0.015;

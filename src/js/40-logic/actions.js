@@ -3,7 +3,7 @@ const ACTION_SFX = {
   palm: 'rustle', tree: 'chop', bamboo: 'chop', banyan: 'chop', ironwood: 'chop', teak: 'chop',
   fir: 'chop', birch: 'chop', willow: 'chop', oak: 'chop', betel: 'chop', fanpalm: 'chop',
   pandanus: 'chop', papaya: 'chop', banana: 'chop', mangrove: 'chop',
-  rock: 'pick', cave: 'pick', quarry: 'pick', greatbanyan: 'rustle',
+  rock: 'pick', cave: 'pick', meteorite: 'pick', greatbanyan: 'rustle',
   bush: 'rustle', grass: 'rustle', vine: 'rustle', fern: 'rustle', saltgrass: 'rustle',
   seagrape: 'rustle', herb: 'rustle', flower: 'rustle', seaweed: 'rustle', sargassum: 'rustle',
   mush: 'pickup', potato: 'pickup', chili: 'pickup', garlic: 'pickup', bilberry: 'pickup',
@@ -18,7 +18,7 @@ const ACTION_SFX = {
 /* ---------- 动作可能产出的物品（用于背包 20 格容量闸门） ---------- */
 const ACTION_LOOT = {
   palm: ['coconut', 'leaf'], tree: ['wood', 'twig'], bush: ['berry'], grass: ['grass'],
-  rock: ['stone', 'flint'], quarry: ['stone', 'flint'], flint: ['flint'], drift: ['wood'], shell: ['shell'], crab: ['crab'],
+  rock: ['stone', 'flint'], meteorite: ['stone', 'flint', 'gold'], flint: ['flint'], drift: ['wood'], shell: ['shell'], crab: ['crab'],
   shrimp: ['shrimp'], clam: ['shell'], sdead: ['fish_raw'], vine: ['vine'], mush: ['mushroom'],
   fern: ['grass', 'leaf'], cave: ['stone', 'flint', 'rope', 'iron'], bamboo: ['bamboo', 'grass'], potato: ['potato'],
   chili: ['chili'], garlic: ['garlic'], banana: ['banana'], papaya: ['papaya'], herb: ['herb'],
@@ -43,6 +43,7 @@ function actionBagGate(o) {
   if ('avail' in o && !o.avail && t !== 'rack') return true;
   if (t === 'saltpan' && !o.ready) return true;
   if (t === 'cave' && (!hasPick() || o.dug)) return true;
+  if (t === 'meteorite' && (!hasPick() || !o.avail || !(o.hits > 0))) return true;
   if (t === 'trap' && !o.catch) return true;
   if (t === 'snare' && !o.catch) return true;
   if (t === 'rack' && (!o.slot || G.gm < o.readyAt)) return true;
@@ -122,8 +123,11 @@ function finishAction(a) {
     }
     case 'tree': {
       if (o.avail) {
-        const w = ri(2, 3); give('wood', w);
+        const goldAxe = has('gold_axe');
+        const w = ri(2, 3) + (goldAxe ? 1 : 0);
+        give('wood', w);
         let msg = `砍下 ${w} 份木材。`;
+        if (goldAxe) msg += '金斧落处干脆利落，多带下一截好料。';
         if (rnd() < 0.6) { give('twig', 1); msg += '还有一根树枝。'; }
         toast(msg, 'good');
         o.avail = false; o.regrow = G.gm + respawnCd(o.t);
@@ -140,19 +144,7 @@ function finishAction(a) {
       else toast('草还没长回来。');
       break;
     }
-    case 'quarry': {
-      // 山体矿脉：山根与整块山体相连，越挖越深，永不枯竭
-      if (hasPick()) {
-        give('stone', 3);
-        let m = '从山体岩壁上敲下 3 块石料。';
-        if (rnd() < 0.65) { give('flint', 1); m += '碎石里还夹着一块燧石。'; }
-        toast(m + '山体深处的矿脉还厚得很。', 'good');
-      } else {
-        give('stone', 1);
-        toast('徒手从山体表面掰下 1 块石头。带着石镐或铁镐来能一次采 3 块，还更容易敲出燧石。', 'good');
-      }
-      break;
-    }
+    // v0.35：可无限挖矿的山体矿脉已移除（旧档 quarry 读档时已迁成一次性岩石）
     case 'greatbanyan': {
       G.flags = G.flags || {};
       const wait = 360 - (G.gm - (G.flags.banyanRestAt === undefined ? -99999 : G.flags.banyanRestAt));
@@ -168,15 +160,33 @@ function finishAction(a) {
       break;
     }
     case 'rock': {
-      if (!o.avail) { toast('石头已经被采过了。'); break; }
+      if (!o.avail) { toast('这块岩石已经被采空了，不会再长出来。'); break; }
       if (hasPick()) {
-        give('stone', 2); let m = '敲下 2 块石头。';
-        if (rnd() < 0.65) { give('flint', 1); m += '还有一块燧石。'; }
-        toast(m, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t);
+        const gp = has('gold_pick');
+        const nSt = gp ? 3 : 2;
+        give('stone', nSt); let m = `敲下 ${nSt} 块石头。`;
+        if (rnd() < (gp ? 0.8 : 0.65)) { give('flint', 1); m += '还有一块燧石。'; }
+        toast(m + (gp ? '（金镐多敲下 1 块）' : '') + '这块岩石已被采空。', 'good');
+        o.avail = false; o.regrow = 0;
       } else {
-        if (rnd() < 0.5) { give('stone', 1); toast('徒手掰下 1 块石头。', 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
-        else toast('这块石头太大了，徒手搬不动，需要石镐或铁镐。', 'warn');
+        if (rnd() < 0.5) { give('stone', 1); toast('徒手掰下 1 块石头。这块岩石已被采空。', 'good'); o.avail = false; o.regrow = 0; }
+        else toast('这块石头太大了，徒手搬不动，需要石镐、铁镐或金镐。', 'warn');
       }
+      break;
+    }
+    case 'meteorite': {
+      if (!o.avail || !(o.hits > 0)) { toast('这块陨石岩已经被挖空了，只剩焦黑的空壳。'); break; }
+      if (!hasPick()) { toast('陨石岩外壳又硬又烫，徒手掰不动——需要石镐、铁镐或金镐。', 'warn'); break; }
+      const gp = has('gold_pick');
+      const nSt = gp ? 3 : 2;
+      const nGold = gp ? 2 : 1;
+      give('stone', nSt); give('gold', nGold);
+      let m = `从陨石岩里凿下 ${nSt} 块石料和 ${nGold} 粒金子`;
+      if (rnd() < (gp ? 0.75 : 0.5)) { give('flint', 1); m += '，还有一块燧石'; }
+      o.hits--;
+      if (o.hits <= 0) { o.avail = false; o.regrow = 0; m += '。这块陨石岩被彻底挖空了。'; }
+      else m += `。岩体里还剩 ${o.hits} 层可挖。`;
+      toast(m, 'good');
       break;
     }
     case 'flint': { const n = ri(1, 2); give('flint', n); toast(`捡到 ${n} 块燧石。这块石头要过一阵子才会重新露出来。`, 'good'); scheduleRespawn(o); break; }
@@ -205,7 +215,7 @@ function finishAction(a) {
       let ok = rnd() < 0.55, n = 1, baitUsed = false;
       if (has('bait')) { take('bait', 1); baitUsed = true; ok = true; n += 1; }
       if (G.perk.fish) { ok = true; n = 2; }
-      if (hasSpear()) { ok = true; n = Math.max(n, 2); }
+      if (hasSpear()) { ok = true; n = Math.max(n, has('gold_spear') ? 3 : 2); }
       if (ok) {
         give('fish_raw', n);
         toast(baitUsed ? `撒下鱼饵，鱼儿抢着上钩，抓到 ${n} 条鱼！` : hasSpear() ? `长矛一扎一个准，抓到 ${n} 条鱼！` : `抓到 ${n} 条鱼！`, 'good'); o.regrow = G.gm + respawnCd(o.t);

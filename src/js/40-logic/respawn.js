@@ -33,8 +33,9 @@ function respawnTick() {
       G.respawns.splice(i, 1);
     }
   }
-  /* B. 采空型资源到点恢复 */
+  /* B. 采空型资源到点恢复；v0.35 起普通岩石 / 陨石岩为一次性资源，永不恢复 */
   for (const o of G.objs) {
+    if (o.t === 'rock' || o.t === 'meteorite') continue;
     if (!o.avail && o.regrow && G.gm >= o.regrow) { o.avail = true; o.regrow = 0; }
   }
 }
