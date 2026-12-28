@@ -6,7 +6,7 @@
  *     庇护所被打塌的瞬间把玩家惊醒，再结算同一只野兽对玩家的扑咬
  * ========================================================= */
 function defaultBeastState() {
-  return { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null };
+  return { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null, warnedNight: false };
 }
 function ensureBeastState() {
   if (!G.beast || typeof G.beast !== 'object') G.beast = defaultBeastState();
@@ -17,6 +17,7 @@ function ensureBeastState() {
   if (b.attacks === undefined) b.attacks = 0;
   if (b.misses === undefined) b.misses = 0;
   if (b.last === undefined) b.last = null;
+  if (b.warnedNight === undefined) b.warnedNight = false;
   return b;
 }
 
@@ -112,11 +113,11 @@ function beastTick(gdt) {
   const nid = beastNightIdOf(G.gm);
   const fresh = b.nightId !== nid;
   if (fresh) {
-    b.nightId = nid; b.timer = 0; b.prob = BEAST_START_CHANCE;
+    b.nightId = nid; b.timer = 0; b.prob = BEAST_START_CHANCE; b.warnedNight = false;
   }
   // 附近有燃着的火堆 → 野兽不敢靠近：不累计判定并重置概率
   if (playerProtectedByFire()) {
-    b.timer = 0; b.prob = BEAST_START_CHANCE;
+    b.timer = 0; b.prob = BEAST_START_CHANCE; b.warnedNight = false;
     return false;
   }
   const hour = hourOf(G);
@@ -124,12 +125,18 @@ function beastTick(gdt) {
     toast('天黑了，四周传来野兽的低吼——生一堆火，或者回庇护所关好门。', 'warn');
   }
   b.timer += gdt;
+  // v0.31：袭击前兆——概率已经翻到 40% 以上、本次判定即将到来时提醒一次，给玩家点火 / 回庇护所的反应窗口
+  if (!b.warnedNight && b.prob >= 0.4 && b.timer >= BEAST_CHECK_SEC * 0.55 && b.timer < BEAST_CHECK_SEC) {
+    b.warnedNight = true;
+    toast('树影里传来沉重的喘息和踩断枯枝的声音——有什么东西在靠近。快生火，或退回有火的庇护所！', 'warn');
+  }
   let any = false;
   while (b.timer >= BEAST_CHECK_SEC) {
     b.timer -= BEAST_CHECK_SEC;
     const key = beastCheckRoll(b);
     if (key) {
       any = true;
+      b.warnedNight = false;
       const r = beastBitePlayer(key, { wake: false });
       if (r.dead || G.over) return true;
     }
@@ -173,7 +180,7 @@ function simulateSleepNight(o, startGm, endGm, forcedRoll) {
       if (!key) continue;
       res.attacks.push(key);
       const beast = BEASTS[key];
-      if (o.t !== 'cavehome' && isFinite(o.maxDur)) {
+      if (isFinite(o.maxDur)) {
         ensureShelterFields(o);
         o.dur = Math.max(0, o.dur - beast.shelterDmg);
         const frac = o.dur / o.maxDur;

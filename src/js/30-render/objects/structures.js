@@ -406,8 +406,8 @@ OBJ_PAINTERS['bamboohut'] = function (o, sx, sy, time, seed) {
   OBJ_PAINTERS['shelter'](o2, sx, sy, time, seed);
 };
 
-OBJ_PAINTERS['cave'] = OBJ_PAINTERS['cavehome'] = function (o, sx, sy, time, seed) {
-  const isHome = o.t === 'cavehome';
+OBJ_PAINTERS['cave'] = function (o, sx, sy, time, seed) {
+  const dug = !!o.dug;
   blobShadow(sx, sy + 5, 40, 13);
   // 山体
   poly([[sx - 37, sy], [sx - 32, sy - 29], [sx - 15, sy - 50], [sx + 8, sy - 56], [sx + 29, sy - 37], [sx + 37, sy - 2]], '#88857a', OUT, 2.7);
@@ -420,26 +420,19 @@ OBJ_PAINTERS['cave'] = OBJ_PAINTERS['cavehome'] = function (o, sx, sy, time, see
   // 岩缝
   line(sx - 27, sy - 22, sx - 11, sy - 32, '#5f5c52', 1.7); line(sx + 12, sy - 31, sx + 27, sy - 18, '#55524a', 1.7);
   line(sx - 22, sy - 8, sx - 13, sy - 12, '#6f6c60', 1.4); line(sx + 22, sy - 8, sx + 30, sy - 5, '#55524a', 1.4);
-  // 入口
-  if (isHome) {
-    ctx.beginPath(); ctx.moveTo(sx - 16, sy - 1); ctx.quadraticCurveTo(sx - 16, sy - 33, sx, sy - 35); ctx.quadraticCurveTo(sx + 16, sy - 33, sx + 16, sy - 1); ctx.closePath();
-    ctx.fillStyle = '#1d160f'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.4; ctx.stroke();
-    // 洞口石圈
-    for (const [ax, ay, r] of [[-16, -8, 4.4], [-15, -20, 4.2], [-10, -30, 4.4], [0, -34.6, 4.6], [10, -30, 4.4], [15, -20, 4.2], [16, -8, 4.4]]) {
-      circ(sx + ax, sy + ay, r, '#8d8a7c', OUT, 1.7); circ(sx + ax - 1, sy + ay - 1.2, r * 0.44, 'rgba(215,212,196,.4)');
-    }
-    // 洞内暖光
-    ctx.beginPath(); ctx.moveTo(sx - 10, sy - 2); ctx.quadraticCurveTo(sx - 9, sy - 19, sx, sy - 21); ctx.quadraticCurveTo(sx + 9, sy - 19, sx + 10, sy - 2); ctx.closePath();
-    ctx.fillStyle = 'rgba(255,146,54,.55)'; ctx.fill();
-    ell(sx, sy - 3, 6, 2.4, 'rgba(255,220,130,.6)');
-    drawFlame(sx, sy - 4, time, 0.5);
-    drawFlame(sx - 8, sy - 19, time + 3, 0.42);
-    ell(sx, sy + 2, 19, 6.6, '#c9b06c', OUT, 1.7);
-    for (let i = -2; i <= 2; i++) line(sx + i * 6, sy - 3 + Math.abs(i) * 0.8, sx + i * 6, sy + 4 - Math.abs(i) * 0.6, 'rgba(140,110,60,.45)', 1.2);
-    // 洞口垂藤
-    line(sx - 22, sy - 37, sx - 26, sy - 14, '#3f7a3c', 2.4);
-    line(sx - 20, sy - 35, sx - 22, sy - 24, '#57a24f', 2);
-    ell(sx - 26, sy - 15, 3, 1.6, '#4d9443', OUT, 1.1);
+  // 入口：v0.31 永久洞穴庇护所已移除，凿开后石窟会塌实封口，不再画成能住人的暖光山洞
+  if (dug) {
+    ctx.beginPath(); ctx.moveTo(sx - 16, sy - 1); ctx.quadraticCurveTo(sx - 16, sy - 27, sx, sy - 30); ctx.quadraticCurveTo(sx + 16, sy - 27, sx + 16, sy - 1); ctx.closePath();
+    ctx.fillStyle = '#241d16'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2.4; ctx.stroke();
+    // 塌下来的乱石把洞口堵死
+    circ(sx - 8, sy - 6, 8.2, '#8b8779', OUT, 1.8); circ(sx - 9.4, sy - 8.4, 2.8, 'rgba(225,220,205,.36)');
+    circ(sx + 8, sy - 7.4, 8.8, '#777468', OUT, 1.8); circ(sx + 6.4, sy - 10, 2.8, 'rgba(225,220,205,.32)');
+    circ(sx, sy - 17, 7.6, '#9a9788', OUT, 1.8); circ(sx - 1.6, sy - 19.4, 2.4, 'rgba(235,230,215,.4)');
+    circ(sx - 10, sy - 16, 5.2, '#84816f', OUT, 1.6); circ(sx + 10, sy - 16.6, 5, '#8f8c7d', OUT, 1.6);
+    circ(sx + 2, sy - 2.6, 5, '#6f6c60', OUT, 1.6); circ(sx - 14, sy - 2.4, 3.6, '#7d7a6e', OUT, 1.5);
+    // 落石扬起的灰土
+    ell(sx, sy + 4, 30, 6.4, 'rgba(156,148,130,.28)');
+    for (let i = 0; i < 3; i++) circ(sx - 22 + i * 21, sy - 2 + (i % 2) * 4, 2.2, '#8a8779');
   } else {
     ctx.beginPath(); ctx.moveTo(sx - 13, sy - 1); ctx.quadraticCurveTo(sx - 13, sy - 29, sx, sy - 31); ctx.quadraticCurveTo(sx + 13, sy - 29, sx + 13, sy - 1); ctx.closePath();
     ctx.fillStyle = '#17120d'; ctx.fill();

@@ -21,7 +21,7 @@ const FIRSTS = {
   firstFire: { n: '第一次点燃营火', pts: 4 },
   firstCook: { n: '第一次烤熟食物', pts: 3 },
   firstShelter: { n: '第一次搭起窝棚', pts: 5 },
-  firstCave: { n: '第一次凿开洞穴庇护所', pts: 6 },
+  firstCave: { n: '第一次凿开山体石窟', pts: 6 },
   firstCrop: { n: '第一次种下作物', pts: 4 },
   firstTide: { n: '第一次赶海（退潮捡海鲜）', pts: 4 },
   firstSalt: { n: '第一次晒出海盐', pts: 5 },

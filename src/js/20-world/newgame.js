@@ -67,13 +67,13 @@ function newGame(cfg) {
   plantPopulations(map, N, S, rich, grid, addObj, groves, sx + 0.5, sy + 0.5);
   addObj('wreck', wx, wy);
 
-  /* 0c) 岛中央唯一一棵「千年巨榕」：暂时只遮雨挡雨，不提供睡眠 / 防风等其他效果 */
+  /* 0c) 岛中央唯一一棵「千年巨榕」：雨天挡雨、白天遮阴，按 F 可歇脚恢复精神（v0.31） */
   const shape = WORLD_SHAPE || { bx: Math.round(c), by: Math.round(c), mx: c + N * 0.09, my: c, mR: N * 0.095, mountainN: 0 };
   if (!shape.bx && shape.bx !== 0) shape.bx = Math.round(c);
   const banyanX = Math.max(1, Math.min(N - 2, shape.bx)), banyanY = Math.max(1, Math.min(N - 2, shape.by));
   const banyanObj = addObj('greatbanyan', banyanX, banyanY);
 
-  /* 0d) 山体洞穴 / 山体矿脉：删掉旧版散落在全岛的小洞穴，只在岩石山体上布置 2~3 处可挖洞穴 */
+  /* 0d) 山体石窟 / 山体矿脉：只在岩石山体上布置 2~3 处可凿石窟（v0.31 起只出一次性物资、不能住人） */
   const nearMt = (tx, ty, tiers, maxR) => {
     let best = -1, bd = 1e9;
     for (let dy = -maxR; dy <= maxR; dy++) for (let dx = -maxR; dx <= maxR; dx++) {
@@ -289,7 +289,7 @@ function newGame(cfg) {
     fireMode: diff.fire, env: diff.env, sickMul: diff.sick,
     char: cfg.char, perk,
     map, seen: new Uint8Array(N * N), objs, grid, groves,
-    greatBanyan: banyanObj,              // 岛中央唯一千年巨榕（挡雨用，读档时会重新定位）
+    greatBanyan: banyanObj,              // 岛中央唯一千年巨榕（挡雨 / 遮阴 / 歇脚，读档时会重新定位）
     tidal: computeTidal(map, N), tide: 0.6, tideExposed: false,
     inv, lighterFuel,
     player: {
@@ -298,7 +298,7 @@ function newGame(cfg) {
       action: null, hurtBy: '', strike: null, runMode: false   // v0.24：Shift 切换走路/跑步，默认走路
     },
     gm: 420,           // 第 1 天 07:00
-    speed: 1, paused: false, over: false, showMap: false,
+    speed: 1, paused: false, over: false, showMap: N >= 300,
     weather: { type: 'clear', day: 1 },
     wind: 1,            // 风力 0 无风 / 1 小风 / 2 中风 / 3 大风（每天 0 点随天气重掷）
     beast: { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null }, // 夜间野兽概率状态

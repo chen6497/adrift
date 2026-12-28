@@ -66,8 +66,10 @@ function actionInfo(o) {
     const ready = G.gm >= (o.growAt || 0);
     label = ready ? '收获' : '查看作物'; dur = ready ? 0.7 : 0.4;
   }
-  if (o.t === 'cavehome') { label = (hourOf(G) >= 18.5 || hourOf(G) < 5) ? '回洞睡觉' : '查看洞穴'; dur = 0.4; }
-  if (o.t === 'cave') { if (has('pick')) { label = '凿开洞穴'; dur = 2.6; } else { label = '查看洞穴'; dur = 0.5; } }
+  if (o.t === 'cave') {
+    if (o.dug) { label = '看看塌实的石窟'; dur = 0.4; }
+    else if (has('pick')) { label = '凿开石窟'; dur = 2.6; } else { label = '查看石窟'; dur = 0.5; }
+  }
   if (o.t === 'fish') { label = '抓鱼'; if (G.perk.fishDur) dur *= G.perk.fishDur; }
   if (o.t === 'palm' && !o.avail) { label = '看看椰子树'; dur = 0.3; }
   if (o.t === 'palm' && o.avail) dur = 0.7;

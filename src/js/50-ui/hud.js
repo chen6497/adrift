@@ -110,9 +110,12 @@ function updateHUD(force) {
   if (p.temp < 35) tags.push('<span class="tag">失温</span>');
   if (p.temp > 38.5) tags.push('<span class="tag">中暑</span>');
   const nearFire = nearLitFire(p.x, p.y, 3.4), shel = nearShelter(p.x, p.y, 3.2);
+  const banyanNear = typeof nearGreatBanyan === 'function' && nearGreatBanyan(p.x, p.y, GREAT_BANYAN_RAIN_R);
+  const hNow = hourOf(G), isRainNow = G.weather && (G.weather.type === 'rain' || G.weather.type === 'storm');
   if (nearFire) tags.push('<span class="tag ok">火堆取暖</span>');
   if (shel) tags.push('<span class="tag ok">庇护所避雨</span>');
-  else if (G.weather && (G.weather.type === 'rain' || G.weather.type === 'storm') && typeof nearGreatBanyan === 'function' && nearGreatBanyan(p.x, p.y, GREAT_BANYAN_RAIN_R)) tags.push('<span class="tag ok">巨榕树冠挡雨</span>');
+  else if (banyanNear && isRainNow) tags.push('<span class="tag ok">巨榕树冠挡雨</span>');
+  else if (banyanNear && hNow >= 8 && hNow < 17) tags.push('<span class="tag ok">巨榕树荫</span>');
   if (G.wind > 0) tags.push(`<span class="tag ${G.wind >= 2 ? '' : 'info'}">${windName(G.wind)}</span>`);
   if (typeof isBeastNightNow === 'function' && isBeastNightNow()) {
     if (nearFire) tags.push('<span class="tag ok">火堆驱兽</span>');
@@ -121,7 +124,7 @@ function updateHUD(force) {
       tags.push(`<span class="tag">夜·无火 · 野兽 ${bp}%</span>`);
     }
   }
-  if ((G._shelterObjs || G.objs).some(o => SHELTERS[o.t] && o.t !== 'cavehome' && o.maxDur && o.dur / o.maxDur <= 0.35)) tags.push('<span class="tag">庇护所耐久告急</span>');
+  if ((G._shelterObjs || G.objs).some(o => SHELTERS[o.t] && o.maxDur && o.dur / o.maxDur <= 0.35)) tags.push('<span class="tag">庇护所耐久告急</span>');
   if (G.tideExposed && G.tidal && G.tidal[Math.floor(p.y) * G.size + Math.floor(p.x)]) tags.push('<span class="tag info">滩涂赶海</span>');
   const wx = G.weather.type;
   if (wx === 'rain' || wx === 'storm') tags.push('<span class="tag info">' + wxName[wx] + '</span>');
@@ -161,14 +164,14 @@ function updateHUD(force) {
     const w = currentWeapon();
     cwp.textContent = `武器：${w.ic} ${w.n}（伤害约 ${Math.round(w.dmg * attrDamageMul())} · 20% 效果拔群）`;
   }
-  cw.textContent = `${wxName[wx]} · ${windName(G.wind || 0)} · 体感${Math.round(26 + 6 * Math.cos((hour - 14) / 24 * 6.2832) - ((hour >= 19 || hour < 6) ? 5 : 0) - (wx === 'rain' ? 6 : wx === 'storm' ? 8 : 0))}°C`;
+  cw.textContent = `${wxName[wx]} · ${windName(G.wind || 0)} · 体感${Math.round(26 + 6 * Math.cos((hour - 14) / 24 * 6.2832) - ((hour >= 19 || hour < 6) ? 5 : 0) - (wx === 'rain' ? 6 : wx === 'storm' ? 8 : 0) - (banyanNear && !isRainNow && hour >= 8 && hour < 17 ? 2 : 0))}°C`;
 
   // 提示
   const hint = $('hint');
   if (G.target && !p.action) {
     const info = actionInfo(G.target);
     const extra = ((G.target.t === 'campfire' || G.target.t === 'stove') && !G.target.lit && !(G.lighterFuel > 0) && !has('torch')) ? '（需火源：镁棒+引火物 / 燧石+干草 / 木材+树枝）' : '';
-    const dem = (SHELTERS[G.target.t] && G.target.t !== 'cavehome') ? ' · <b>X</b> 拆除回收部分材料'
+    const dem = SHELTERS[G.target.t] ? ' · <b>X</b> 拆除回收部分材料'
       : (G.target.t === 'chest' && chestUsed(G.target.store || {}) === 0 ? ' · <b>X</b> 拆掉木箱（回收 3 木材）' : '');
     const nightBeast = (SHELTERS[G.target.t] && typeof isBeastNightNow === 'function' && isBeastNightNow() && !shelterHasFire(G.target)) ? ' · 屋里没火，睡觉得防野兽撞门' : '';
     const atkTip = WILD_ANIMALS[G.target.t] ? ' · <b>J</b> 手击 · <b>K</b> 脚踢 · <b>Q</b> 换武器' : '';

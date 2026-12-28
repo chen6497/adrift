@@ -43,14 +43,16 @@ function objSubLabel(o) {
     if (o.avail !== false) return '';
     return o.regrow > G.gm ? `约 ${fmtDur(o.regrow - G.gm)}后刷新` : '';
   }
-  if (o.t === 'cave') return has('pick') ? '山体上的洞口，带着石镐可以凿开' : '山体上的洞口，需要石镐才能凿开';
+  if (o.t === 'cave') {
+    if (o.dug) return '已经塌实的石窟 · 不能再当庇护所';
+    return has('pick') ? '山体上的石窟，带着石镐可以凿开寻宝（但洞会塌，不能住人）' : '山体上的石窟，需要石镐才能凿开';
+  }
   if (o.t === 'quarry') return '嵌在山体里的矿脉 · 石料取之不尽，可反复开采';
-  if (o.t === 'greatbanyan') return '岛中央唯一的千年巨榕 · 树冠如伞：雨天站在树下可挡雨（暂时没有其他效果）';
+  if (o.t === 'greatbanyan') return '岛中央千年巨榕 · 雨天挡雨、白天遮阴，按 F 可在树下歇脚恢复精神（约 6 小时一次）';
   if (SHELTERS[o.t]) {
     const info = SHELTERS[o.t];
     const nightNow = (typeof isBeastNightNow === 'function' && isBeastNightNow());
     const beastTail = nightNow ? (shelterHasFire(o) ? ' · 屋里有火，野兽不敢靠近' : ' · 屋里没火：关门睡觉也会被野兽撞门，耐久先掉、塌了再咬人') : '';
-    if (o.t === 'cavehome') return shelterDurText(o) + ((hourOf(G) >= 18.5 || hourOf(G) < 5) ? ' · 夜里可以在这里过夜' : '') + beastTail;
     const wn = windName(G.wind || 0);
     const hurt = (G.wind || 0) >= info.minWind ? `当前${wn}会磨损它` : `当前${wn}伤不到它`;
     return shelterDurText(o) + ' · ' + hurt + beastTail;
@@ -112,7 +114,7 @@ function updateHoverTip() {
       const def = OBJ_DEF[obj.t];
       const sub = objSubLabel(obj);
       const isT = G.target === obj && !G.player.action;
-      const canDem = isT && !!SHELTERS[obj.t] && obj.t !== 'cavehome';
+      const canDem = isT && !!SHELTERS[obj.t];
       const canAtk = isT && !!WILD_ANIMALS[obj.t];
       key = 'o:' + obj.id + ':' + sub + ':' + (isT ? actionInfo(obj).label : '') + ':' + (canDem ? 'x' : '') + ':' + (obj.hp !== undefined ? Math.ceil(obj.hp) : '');
       html = `<div class="tipName">${def.n}</div>` + (sub ? `<div class="tipSub">${sub}</div>` : '') +

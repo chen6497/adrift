@@ -20,7 +20,7 @@ const ACTION_LOOT = {
   palm: ['coconut', 'leaf'], tree: ['wood', 'twig'], bush: ['berry'], grass: ['grass'],
   rock: ['stone', 'flint'], quarry: ['stone', 'flint'], flint: ['flint'], drift: ['wood'], shell: ['shell'], crab: ['crab'],
   shrimp: ['shrimp'], clam: ['shell'], sdead: ['fish_raw'], vine: ['vine'], mush: ['mushroom'],
-  fern: ['grass', 'leaf'], cave: ['stone'], bamboo: ['bamboo', 'grass'], potato: ['potato'],
+  fern: ['grass', 'leaf'], cave: ['stone', 'flint', 'rope', 'iron'], bamboo: ['bamboo', 'grass'], potato: ['potato'],
   chili: ['chili'], garlic: ['garlic'], banana: ['banana'], papaya: ['papaya'], herb: ['herb'],
   hive: ['honey'], mudpit: ['mud'], saltpan: ['salt'], snare: ['rabbit'],
   pandanus: ['pandan', 'leaf'], seagrape: ['vine', 'leaf'], saltgrass: ['grass'], glasswort: ['glasswort'],
@@ -42,7 +42,7 @@ function actionBagGate(o) {
   // 这些状态下动作不会产出任何新物品，直接放行
   if ('avail' in o && !o.avail && t !== 'rack') return true;
   if (t === 'saltpan' && !o.ready) return true;
-  if (t === 'cave' && !has('pick')) return true;
+  if (t === 'cave' && (!has('pick') || o.dug)) return true;
   if (t === 'trap' && !o.catch) return true;
   if (t === 'snare' && !o.catch) return true;
   if (t === 'rack' && (!o.slot || G.gm < o.readyAt)) return true;
@@ -144,7 +144,16 @@ function finishAction(a) {
       break;
     }
     case 'greatbanyan': {
-      toast('这棵千年巨榕的树冠像一把撑开的巨伞，雨天站在树冠下不会淋湿。暂时没有其他效果。', 'good');
+      G.flags = G.flags || {};
+      const wait = 360 - (G.gm - (G.flags.banyanRestAt === undefined ? -99999 : G.flags.banyanRestAt));
+      if (wait > 0) {
+        toast(`你刚在树荫下歇过脚，还不算累。过 ${fmtDur(wait)} 再回来坐坐吧。`);
+        break;
+      }
+      p.san = clamp(p.san + 14, 0, 100);
+      p.thirst = clamp(p.thirst - 5, 0, 100);
+      G.flags.banyanRestAt = G.gm;
+      toast('你靠在千年巨榕的气根旁歇了一会儿，听着树叶沙沙响，心慢慢静下来……（精神 +14，水分 -5）', 'good');
       break;
     }
     case 'rock': {
@@ -240,15 +249,15 @@ function finishAction(a) {
     }
     case 'cave': {
       if (!has('pick')) { toast('洞口被碎石堵住了。需要石镐才能把它凿开。', 'warn'); break; }
-      o.t = 'cavehome'; o.avail = true;
-      give('stone', 2);
+      if (o.dug) { toast('石窟已经塌实了，洞里只剩碎石，不能再当庇护所。', 'warn'); break; }
+      // v0.31：砍掉永久洞穴庇护所——石窟只能凿开一次，翻出石料和前人遗落的物资，随后塌实作废
+      o.dug = true; o.avail = false;
+      give('stone', 2); give('flint', 1); give('rope', 1);
+      let extra = '';
+      if (rnd() < 0.5) { give('iron', 1); extra = '，还翻出一块锈铁片'; }
+      G.flags = G.flags || {};
       G.flags.cave = true; G.flags.firstCave = true;
-      toast('你凿开了堵住洞口的碎石——洞里干燥避风，还自带一个生火的石坑！', 'good');
-      break;
-    }
-    case 'cavehome': {
-      if (hourOf(G) >= 18.5 || hourOf(G) < 5) sleepInShelter('cave', o);
-      else toast('洞穴里干燥凉爽。可以避雨、过夜睡觉——永久属于你的庇护所。');
+      toast(`你凿开堵住洞口的碎石，洞顶却簌簌往下掉石块——石窟很快塌实了，不能住人。你抢出石料×2、燧石×1、绳索×1${extra}。`, 'good');
       break;
     }
     case 'bamboo': {

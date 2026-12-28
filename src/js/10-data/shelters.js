@@ -34,10 +34,6 @@ const SHELTERS = {
     mats: { hardwood: 6, stone: 8, mud: 6, rope: 2 },
     d: '硬木为梁、石块砌墙、湿泥勾缝。只在大风天里轻微受损，暴风雨也很难撼动。',
   },
-  cavehome: {
-    lv: 5, n: '洞穴庇护所', dur: Infinity, resist: 0, minWind: 9,
-    d: '天生岩洞，不惧风雨，也不能拆除。',
-  },
 };
 
 /* 风力档位：0 无风 / 1 小风 / 2 中风 / 3 大风 */

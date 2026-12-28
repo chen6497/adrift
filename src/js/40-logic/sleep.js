@@ -12,19 +12,19 @@ function sleepInShelter(kind, o) {
   if (toNext < 30) { toast('还不算太晚，再撑一会儿。'); return; }
   const startGm = G.gm, endGm = startGm + toNext;
   ensureBeastState();
-  // 在庇护所里关好门：先按整夜时间轴模拟野兽判定（cavehome 不会破，只记录抓挠）
+  // 在庇护所里关好门：先按整夜时间轴模拟野兽判定
   const sim = (o && SHELTERS[o.t]) ? simulateSleepNight(o, startGm, endGm) : { attacks: [], broke: false };
   const woke = !!sim.broke;
   const actualToNext = woke ? Math.max(1, Math.min(toNext, sim.wakeGm - startGm)) : toNext;
   const rec = actualToNext / toNext;   // 被提前惊醒时，恢复 / 消耗都按睡着的比例算
   const f = 0.55;
-  const inCave = kind === 'cave', inBam = kind === 'bamhouse', inHut = kind === 'bamboohut', inStone = kind === 'stonehouse';
+  const inBam = kind === 'bamhouse', inHut = kind === 'bamboohut', inStone = kind === 'stonehouse';
   p.hunger = clamp(p.hunger - 0.032 * f * actualToNext, 0, 100);
   p.thirst = clamp(p.thirst - 0.042 * f * actualToNext, 0, 100);
-  p.san = clamp(p.san + (inCave ? 40 : inStone ? 48 : inBam ? 44 : inHut ? 38 : 34) * rec, 0, 100);
-  p.hp = clamp(p.hp + (inCave ? 20 : inStone ? 30 : inBam ? 26 : inHut ? 20 : 14) * rec, 0, 100);
+  p.san = clamp(p.san + (inStone ? 48 : inBam ? 44 : inHut ? 38 : 34) * rec, 0, 100);
+  p.hp = clamp(p.hp + (inStone ? 30 : inBam ? 26 : inHut ? 20 : 14) * rec, 0, 100);
   p.temp = lerp(p.temp, 36.6, 0.6 * Math.min(1, rec + 0.15));
-  p.wet = clamp(p.wet - (inCave ? 45 : inStone ? 65 : inBam ? 55 : inHut ? 40 : 20) * rec, 0, 100);
+  p.wet = clamp(p.wet - (inStone ? 65 : inBam ? 55 : inHut ? 40 : 20) * rec, 0, 100);
   const nm = (o && SHELTERS[o.t]) ? SHELTERS[o.t].n : '窝棚';
   const hadFire = !!(o && shelterHasFire(o));
   G.gm += actualToNext;
@@ -40,12 +40,10 @@ function sleepInShelter(kind, o) {
   // 没被撞塌：正常睡到天亮，结算这一觉跨过的风损
   tickShelterWeather(toNext);
   if (sim.attacks.length) {
-    const where = o && o.t === 'cavehome' ? '洞口外' : `${nm}外`;
-    toast(`夜里 ${beastsSummary(sim.attacks)} 摸到${where}使劲撞门，${nm}硬撑到了天亮——${hadFire ? '' : '屋里没生火，野兽才敢靠这么近。'}`, 'warn');
+    toast(`夜里 ${beastsSummary(sim.attacks)} 摸到${nm}外使劲撞门，${nm}硬撑到了天亮——${hadFire ? '' : '屋里没生火，野兽才敢靠这么近。'}`, 'warn');
   }
   const fireTail = hadFire ? '屋里（附近）的火堆一直亮着，野兽没敢靠近。' : '';
-  const slMsg = (kind === 'cave' ? '你缩进干燥的洞穴里睡了一觉，浑身暖烘烘的，醒来时天已经亮了。'
-    : kind === 'stonehouse' ? '你躺在石木屋厚实的墙里睡了一觉，外面的风再大也像隔了一层，醒来精神饱满。'
+  const slMsg = (kind === 'stonehouse' ? '你躺在石木屋厚实的墙里睡了一觉，外面的风再大也像隔了一层，醒来精神饱满。'
     : kind === 'bamhouse' ? '你躺在竹屋的干草铺上，把门闩好，听着外面的海风睡了一觉——这是你在岛上最踏实的一夜。'
     : kind === 'bamboohut' ? '你钻进竹棚、把门关好，在竹竿吱呀声里睡了一觉，风没怎么漏进来。'
     : '你钻进窝棚、把门关好，蜷着睡了一觉，醒来时天已经亮了。') + fireTail;

@@ -131,6 +131,9 @@ function updateGame(dt) {
    v0.30：大岛物件多，改为每 0.2 现实秒全局检查一次（到点即刷新，精度足够且省掉每帧全量扫描） */
   G._respawnAcc = (G._respawnAcc || 0) + gdt;
   if (G._respawnAcc >= 0.2) { G._respawnAcc = 0; respawnTick(); }
+  /* v0.31：地标发现提示（限频检查，不增加每帧对象扫描） */
+  G._lmAcc = (G._lmAcc || 0) + gdt;
+  if (G._lmAcc >= 0.45) { G._lmAcc = 0; landmarkTick(); }
   /* 风损：按游戏分钟全局结算，风越大、庇护所等级越低掉耐久越快，归零即坍塌留废墟 */
   tickShelterWeather(dg);
   /* 夜间野兽：醒着在屋外 / 附近无火时，每 15 游戏秒判定一次（暂停不走、倍速同步加快） */
@@ -164,6 +167,7 @@ function updateGame(dt) {
   if (rain && !shel) dS -= 0.006;
   if (p.sick) dS -= 0.02;
   if (shel) dS += 0.015;
+  if (banyanShel) dS += (hour >= 8 && hour < 17 ? 0.045 : 0.018);   // v0.31：巨榕树荫安神
   if (p.hunger <= 0 || p.thirst <= 0) dS -= 0.035;
   p.san = clamp(p.san + dS * dg, 0, 100);
 
@@ -172,7 +176,7 @@ function updateGame(dt) {
   if (hour >= 19 || hour < 6) env -= 5;
   if (wx === 'rain') env -= 6;
   if (wx === 'storm') env -= 8;
-  const felt = env - p.wet * 0.08 + (nearFire ? (env < 24 ? 14 : 0) : 0) - (shel ? 1 : 0);
+  const felt = env - p.wet * 0.08 + (nearFire ? (env < 24 ? 14 : 0) : 0) - (shel ? 1 : 0) - (banyanShel && !rain && hour >= 8 && hour < 16 ? 2 : 0);
   if (felt < 17) p.temp -= (17 - felt) * 0.0028 * dg;
   else if (felt > 35) p.temp += (felt - 35) * 0.004 * dg;
   else p.temp += (36.6 - p.temp) * 0.02 * dg;
@@ -249,3 +253,35 @@ function updateGame(dt) {
   G.dirtyHud = true;
 }
 let saveTimer = 0;
+
+/* v0.31：探索地标发现——走到巨榕 / 岩山 / 大型竹林附近时提示一次，给跑图一个明确目标 */
+function landmarkTick() {
+  if (!G || G.over) return;
+  const p = G.player;
+  if (!G.flags || typeof G.flags !== 'object') G.flags = {};
+  if (G.greatBanyan && !G.flags.foundBanyan &&
+      Math.hypot(G.greatBanyan.x + 0.5 - p.x, G.greatBanyan.y + 0.5 - p.y) < 7.5) {
+    G.flags.foundBanyan = true;
+    toast('地标发现：千年巨榕。树冠可挡雨遮阴；按 F 在树下歇脚能恢复精神（约 6 小时一次）。', 'good');
+  }
+  if (!G.flags.foundMountain) {
+    const tt = tileAt(G, p.x, p.y);
+    if (tt === T.MOUNTAIN || tt === T.ROCK) {
+      G.flags.foundMountain = true;
+      toast('地标发现：中央岩山。山体上有 2~3 处可凿的石窟（一次性物资，会塌）和不枯竭的矿脉——记得带石镐。', 'good');
+    }
+  }
+  if (!G.flags.foundGroves || typeof G.flags.foundGroves !== 'object') G.flags.foundGroves = {};
+  const grs = G.groves || [];
+  for (let i = 0; i < grs.length; i++) {
+    const gr = grs[i];
+    if (gr.t !== 'bamboo' || G.flags.foundGroves[i]) continue;
+    const dx = (p.x - (gr.x + 0.5)) / Math.max(3, gr.rx + 1.6);
+    const dy = (p.y - (gr.y + 0.5)) / Math.max(3, gr.ry + 1.6);
+    if (dx * dx + dy * dy <= 1) {
+      G.flags.foundGroves[i] = true;
+      toast(`地标发现：大型竹林（约 ${gr.n || 0} 株）。带上石斧来砍竹子，砍过的竹丛会按各自 CD 重新抽竿。`, 'good');
+      break;
+    }
+  }
+}

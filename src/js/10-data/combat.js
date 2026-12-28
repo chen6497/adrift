@@ -63,5 +63,5 @@ const ACTION_TRAIN_KIND = {
   crab: 'tide', shrimp: 'tide', clam: 'tide', sdead: 'tide', shell: 'tide', hermit: 'tide', starfish: 'tide',
   urchin: 'tide', seaweed: 'tide', sargassum: 'tide', oyster: 'tide', barnacle: 'tide', turtlenest: 'tide',
   campfire: 'build', stove: 'build', shelter: 'build', bamboohut: 'build', bamhouse: 'build', stonehouse: 'build',
-  cavehome: 'build', spout: 'build', saltpan: 'build', rack: 'build', trap: 'build', snare: 'build',
+  spout: 'build', saltpan: 'build', rack: 'build', trap: 'build', snare: 'build',
 };

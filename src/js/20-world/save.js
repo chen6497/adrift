@@ -121,6 +121,11 @@ function loadGame() {
     s.objs = (s.objs || []).map(unpackObjV2);
     for (let i = 0; i < s.objs.length; i++) {
       const o = s.objs[i];
+      // v0.31：永久洞穴庇护所已移除——旧档里的 cavehome 迁移成已塌实的山体石窟
+      if (o.t === 'cavehome') {
+        o.t = 'cave'; o.dug = true; o.avail = false;
+        delete o.dur; delete o.maxDur; delete o.warned;
+      }
       if (SHELTERS[o.t]) ensureShelterFields(o);
       // v0.29：木箱储物 & 开盖动画字段兼容
       if (o.t === 'chest') { if (!o.store || typeof o.store !== 'object') o.store = {}; }
@@ -128,10 +133,11 @@ function loadGame() {
       delete o._open;
     }
     if (s.weather && typeof s.weather === 'object') s.weather = s.weather; else s.weather = { type: 'clear', day: 1 };
+    if (!s.flags || typeof s.flags !== 'object') s.flags = {}
     if (s.wind === undefined || s.wind === null) s.wind = 1;
     s.wind = Math.max(0, Math.min(3, s.wind | 0));
     delete s.fogT;
-    s.showMap = false; s.paused = false; s.speed = 1;
+    s.showMap = (s.showMap === undefined) ? (s.size >= 300) : !!s.showMap; s.paused = false; s.speed = 1;
     if (s.player) { s.player.action = null; s.player.strike = null; s.player.hasTorch = false; s.player.runMode = !!s.player.runMode; if (s.player.gender !== 'f') s.player.gender = (s.cfg && s.cfg.gender === 'f') ? 'f' : 'm'; }
     if (!Array.isArray(s.respawns)) s.respawns = [];
     if (!s.beast || typeof s.beast !== 'object') s.beast = { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null };

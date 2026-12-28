@@ -56,7 +56,7 @@ function tickShelterWeather(dg) {
     const info = SHELTERS[o.t];
     if (!info) continue;
     ensureShelterFields(o);
-    if (o.t === 'cavehome' || !isFinite(o.maxDur)) continue;
+    if (!isFinite(o.maxDur)) continue;
     if (base > 0 && wind >= info.minWind) {
       const dmg = base * info.resist * (dg / 60);
       o.dur = Math.max(0, o.dur - dmg);
@@ -93,7 +93,7 @@ function lootText(loot) {
 }
 function destroyShelter(o, cause, byName) {
   const info = SHELTERS[o.t];
-  if (!info || o.t === 'cavehome' || o.t === 'ruin') return false;
+  if (!info || o.t === 'ruin') return false;
   const ratio = cause === 'demolish' ? 0.6 : 0.45;
   const loot = shelterLoot(o.t, ratio);
   const x = o.x, y = o.y, nm = info.n;
@@ -110,7 +110,7 @@ function destroyShelter(o, cause, byName) {
   }
   return true;
 }
-/* X 键：拆除面前的玩家自建庇护所（洞穴庇护所不可拆） */
+/* X 键：拆除面前的玩家自建庇护所 */
 function tryDemolish() {
   if (!G || G.over || G.paused || G.player.action) return;
   const o = G.target;
@@ -121,7 +121,7 @@ function tryDemolish() {
     toast('拆掉了木箱，回收 3 份木材。', 'good');
     return;
   }
-  if (!o || !SHELTERS[o.t] || o.t === 'cavehome') { toast('面前没有可以拆除的庇护所。', 'warn'); return; }
+  if (!o || !SHELTERS[o.t]) { toast('面前没有可以拆除的庇护所。', 'warn'); return; }
   if (destroyShelter(o, 'demolish') && typeof sfx === 'function') sfx('build');
 }
 /* 回收废墟：背包放不下全部材料时先不拆废墟，避免材料凭空消失 */
@@ -145,7 +145,6 @@ function shelterDurText(o) {
   const info = SHELTERS[o.t];
   if (!info) return '';
   ensureShelterFields(o);
-  if (!isFinite(o.maxDur)) return 'Lv.5 · 天生岩洞 · 不惧风雨';
   const pct = Math.max(0, Math.min(100, Math.round(o.dur / o.maxDur * 100)));
   return `Lv.${info.lv} ${info.n} · 耐久 ${Math.ceil(o.dur)}/${o.maxDur}（${pct}%）· 抗风${info.lv <= 2 ? '较弱' : info.lv === 3 ? '中等' : '极强'}`;
 }
