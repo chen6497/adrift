@@ -1,7 +1,7 @@
 /* ---------- 主场景渲染 ---------- */
 let camSX = 0, camSY = 0, camSG = null, grainPat = null;
 /* 各物件从脚底锚点向上的绘制高度（同时用于：遮挡主角时半透明、F 标记位置、鼠标悬停命中框） */
-const OBJ_HOFF = { pond: 36, fish: 36, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cache: 50, quarry: 60, greatbanyan: 265, campfire: 64, chest: 46, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
+const OBJ_HOFF = { pond: 36, fish: 36, raider: 82, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cache: 50, quarry: 60, greatbanyan: 265, campfire: 64, chest: 46, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
   pandanus: 84, seagrape: 26, saltgrass: 24, glasswort: 26, mangrove: 74, oyster: 26, barnacle: 26, turtlenest: 18, turtle: 40, birdcolony: 76,
   betel: 128, fanpalm: 86, banyan: 142, ironwood: 150, teak: 152, fir: 132, oak: 112, birch: 122, willow: 42, bilberry: 36, moss: 20, lichen: 20,
   snake: 34, boar: 54, lizard: 22, gecko: 30, butterfly: 42, beetle: 20, ant: 18, hermit: 20, starfish: 16, urchin: 16, seaweed: 14, sargassum: 18 };
@@ -224,9 +224,21 @@ function renderGame(G, time, dt) {
   }
   const pSx = (p.x - p.y) * hw + camX, pSy = (p.x + p.y) * hh + camY + hh - (p.elevS || 0);
   ents.push({ d: p.x + p.y + 0.01, k: 2, sx: pSx, sy: pSy });
+  // v0.33：野人敌怪按深度插入实体排序（和树木 / 主角互相遮挡）
+  if (Array.isArray(G.raiders) && G.raiders.length) {
+    for (const r of G.raiders) {
+      if (!r || typeof r.x !== 'number') continue;
+      const tx = clamp(Math.floor(r.x), 0, N - 1), ty = clamp(Math.floor(r.y), 0, N - 1);
+      if (!G.seen[ty * N + tx]) continue;
+      const rsx = (r.x - r.y) * hw + camX, rsy = (r.x + r.y) * hh + camY + hh - ELEV[G.map[ty * N + tx]];
+      if (!inView(rsx, rsy)) continue;
+      ents.push({ d: r.x + r.y, k: 3, r, sx: rsx, sy: rsy });
+    }
+  }
   ents.sort((a, b) => a.d - b.d);
   // 挡在主角前面的高物件（树冠、竹丛……）半透明，主角不会被整棵树“吞掉”
   for (const e of ents) {
+    if (e.k === 3) { drawRaider(e.r, e.sx, e.sy, time); continue; }
     if (e.k === 2) { drawPlayerAt(e.sx, e.sy, p, time); drawStrikeFx(p, e.sx, e.sy); continue; }
     const hgt = OBJ_HOFF[e.o.t] || 40;
     // 物件包围盒（宽约 0.6×高）与主角包围盒相交、且物件在前方 → 半透明
@@ -340,6 +352,7 @@ function renderGame(G, time, dt) {
       }
             if (e.k === 1 && e.o.t === 'bamhouse') hole(e.sx, e.sy - 16, 112, 0.82);
       if (e.k === 1 && e.o.t === 'stonehouse') hole(e.sx, e.sy - 20, 118, 0.8);
+      if (e.k === 3 && !e.r.dead) hole(e.sx, e.sy - 22, e.r.elite ? 104 : 82, 0.78);
     }
     if (p.hasTorch) hole(pSx, pSy - 26, 120 + Math.sin(time * 10) * 4, 0.85);
     else hole(pSx, pSy - 14, 74, 0.72);

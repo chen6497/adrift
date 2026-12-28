@@ -37,7 +37,7 @@ function maybeSick(chance) {
 
 /* ---------- 交互目标 ---------- */
 function findTarget() {
-  const p = G.player; let best = null, bestScore = 1.8;
+  const p = G.player; let best = null, bestScore = 1.8, bestDist = 1e9;
   for (const o of getNearbyObjs(G, p.x, p.y, 2.8)) {
     const dx = o.x + 0.5 - p.x, dy = o.y + 0.5 - p.y;
     let d = Math.hypot(dx, dy);
@@ -45,12 +45,26 @@ function findTarget() {
     if (o.t === 'pond') d -= 0.25;
     if (o.t === 'wreck') d -= 0.25;
     if (o.t === 'campfire' || o.t === 'chest' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'cache' || o.t === 'stove' || o.t === 'ruin' || o.t === 'greatbanyan') d -= 0.3;
-    if (d < bestScore) { bestScore = d; best = o; }
+    if (d < bestScore) { bestScore = d; bestDist = Math.hypot(dx, dy); best = o; }
   }
+  // v0.33：附近的野人优先成为 F 交互目标（伪物件坐标对齐 obj 的格心约定）
+  let rb = null, rd = 2.45;
+  if (Array.isArray(G.raiders)) {
+    for (const r of G.raiders) {
+      if (!r || r.dead) continue;
+      const d = Math.hypot(r.x - p.x, r.y - p.y);
+      if (d < rd) { rd = d; rb = r; }
+    }
+  }
+  if (rb && (!best || rd <= bestDist + 0.35)) return { t: 'raider', x: rb.x - 0.5, y: rb.y - 0.5, _r: rb };
   return best;
 }
 
 function actionInfo(o) {
+  if (o && o.t === 'raider' && o._r) {
+    const wpn = currentWeapon();
+    return { label: `攻击${o._r.name}（${wpn.n}）`, dur: wpn.dur / attrAgiSpeed() };
+  }
   const def = OBJ_DEF[o.t]; let dur = def.dur, label = def.verb;
   if (o.t === 'chest') return { label: '打开木箱', dur: 0.3 };
   if (o.t === 'campfire') {

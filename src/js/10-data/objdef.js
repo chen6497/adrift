@@ -24,6 +24,7 @@ const OBJ_DEF = {
   flower:  { n: '野花',   verb: '采摘',    dur: 0.4, block: false },
   cave:    { n: '山体石窟', verb: '凿开', dur: 2.6, block: true },
   cache:   { n: '遇难者补给箱', verb: '撬开补给箱', dur: 1.2, block: true },
+  raider:  { n: '野人', verb: '攻击', dur: 0.8, block: false },
   bamboo:  { n: '竹丛',   verb: '砍伐',    dur: 1.0, block: true },
   potato:  { n: '野土豆', verb: '挖掘',    dur: 0.8, block: false },
   chili:   { n: '野辣椒', verb: '采摘',    dur: 0.5, block: false },

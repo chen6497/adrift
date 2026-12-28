@@ -312,7 +312,7 @@ select:focus,.txt:focus{border-color:var(--gold);}
 #cgSkip:hover{border-color:#ffb27a;color:#fff;background:rgba(40,60,80,.7);transform:translateY(-1px);}
 
 /* ---------- 结算 ---------- */
-#scr-end .panel{width:560px;text-align:center;}
+#scr-end .panel{width:560px;max-width:calc(100vw - 24px);text-align:center;}
 #endTitle{font-family:"STKaiti","KaiTi","Songti SC",serif;font-size:44px;color:#f6e6c0;margin:0;letter-spacing:8px;text-shadow:0 3px 0 #6b3f12;}
 #endSub{color:var(--sub);margin:8px 0 16px;font-size:14px;letter-spacing:1px;}
 #endStats{text-align:left;font-size:13.5px;margin:6px 0 12px;}
@@ -735,6 +735,7 @@ select:focus,.txt:focus{border-color:var(--gold);}
       <div class="wx" id="cWx"></div>
       <div class="wx" id="cTide"></div>
       <div class="wx" id="cWeapon"></div>
+      <div class="wx" id="cRaid"></div>
       <div id="speedBtns">
         <button data-sp="0">⏸</button><button data-sp="1" class="on">1x</button><button data-sp="2">2x</button><button data-sp="4">4x</button>
       </div>
@@ -1018,7 +1019,7 @@ const SHOP_PRICE = {}; SHOP_ITEMS.forEach(s => SHOP_PRICE[s.id] = s.price);
 /* 携带即生效的被动道具 */
 const PASSIVE = { watch: 1, knife: 1, raincoat: 1, tarp: 1, binoc: 1 };
 
-/* ===== js/10-data/endings.js (17 行) ===== */
+/* ===== js/10-data/endings.js (19 行) ===== */
 /* 结局表 */
 /* ---------- 结局 ---------- */
 const ENDINGS = {
@@ -1030,13 +1031,15 @@ const ENDINGS = {
   insane:  { n: '精神崩塌',   sub: '黑暗和孤独，比饥饿更早把你吞没。', bonus: 0,  hint: '精神归零' },
   poison:  { n: '蛇毒发作',   sub: '花斑蛇的毒顺着血走到了心里，你没能撑到天亮。', bonus: 0, hint: '被蛇咬伤后没及时嚼清热草' },
   beast:   { n: '死于野兽',   sub: '黑夜里的獠牙，比你想的还要快。没火的夜，野兽真的会来。', bonus: 0, hint: '夜里不生火堆，或在没火的庇护所里硬睡' },
+  raider:  { n: '死于野人',   sub: '他们曾经也是落难的人。黄昏的骨哨声里，你没能撑过这一波。', bonus: 0, hint: '被每 6 天来袭的野人击倒' },
+  feral:   { n: '沦为野人',   sub: '你活了下来，却忘了自己是谁。野性吞没了最后一点人性——从此岛上多了一个只会嘶吼的野人。', bonus: 0, hint: '野性值达到 100（生食、生水、受伤、低精神都会推高野性）' },
   rescued: { n: '获救 · 回家', sub: '直升机的轰鸣穿过海风——你点燃的那堆火，他们看见了。', bonus: 15, hint: '救援日当天在火堆旁' },
   missed:  { n: '错过救援',   sub: '飞机在岛上盘旋了一圈，然后飞走了。他们没看见你。', bonus: 3,  hint: '救援日当天附近没有燃烧的营火' },
   islander:{ n: '岛之主人',   sub: '一年又一年，你已经不需要救援，也不再计算日子。', bonus: 25, hint: '无限模式存活 60 天' },
 };
-const ENDING_ORDER = ['rescued', 'missed', 'islander', 'starve', 'thirst', 'cold', 'heat', 'sick', 'insane', 'poison', 'beast'];
+const ENDING_ORDER = ['rescued', 'missed', 'islander', 'starve', 'thirst', 'cold', 'heat', 'sick', 'insane', 'poison', 'beast', 'raider', 'feral'];
 
-/* ===== js/10-data/objdef.js (91 行) ===== */
+/* ===== js/10-data/objdef.js (92 行) ===== */
 /* 场景物件：名称 / 交互动词 / 动画时长 / 是否挡路 */
 /* ---------- 场景物件名称与动作 ---------- */
 const OBJ_DEF = {
@@ -1063,6 +1066,7 @@ const OBJ_DEF = {
   flower:  { n: '野花',   verb: '采摘',    dur: 0.4, block: false },
   cave:    { n: '山体石窟', verb: '凿开', dur: 2.6, block: true },
   cache:   { n: '遇难者补给箱', verb: '撬开补给箱', dur: 1.2, block: true },
+  raider:  { n: '野人', verb: '攻击', dur: 0.8, block: false },
   bamboo:  { n: '竹丛',   verb: '砍伐',    dur: 1.0, block: true },
   potato:  { n: '野土豆', verb: '挖掘',    dur: 0.8, block: false },
   chili:   { n: '野辣椒', verb: '采摘',    dur: 0.5, block: false },
@@ -1348,6 +1352,31 @@ const ACTION_TRAIN_KIND = {
   spout: 'build', saltpan: 'build', rack: 'build', trap: 'build', snare: 'build',
 };
 
+/* ===== js/10-data/raiders.js (23 行) ===== */
+/* =========================================================
+ * 野人袭击事件数据（v0.33）
+ *   - 每 6 天（第 6、12、18… 天）17:00 来一波野人，16:00 提前预警
+ *   - 第 N 波人数 = N（首波 1 人，之后每波 +1 人）
+ *   - 每个野人独立 30% 概率成为「精英野人」：
+ *       主角选男 → 精英是未选女性角色的野人版（女野人）；
+ *       主角选女 → 精英是未选男性角色的野人版（男野人）
+ * ========================================================= */
+const RAID_FIRST_DAY = 6;
+const RAID_INTERVAL_DAYS = 6;
+const RAID_WARN_HOUR = 16;        // 提前一小时预警
+const RAID_SPAWN_HOUR = 17;       // 黄昏来袭（入睡 18:30 之前，必须应对或甩开）
+const RAID_ELITE_CHANCE = 0.30;
+
+const RAIDER_BASE = {
+  hp: 52, dmg: 8, speed: 2.05, attackCd: 1.65, windup: 0.38, reach: 1.15, radius: 0.30,
+};
+const RAIDER_ELITE = {
+  hp: 92, dmg: 12, speed: 2.38, attackCd: 1.30, windup: 0.30, reach: 1.22, radius: 0.33,
+};
+const RAIDER_NAMES = ['野人斥候', '野人猎手', '野人战士', '野人狂徒', '野人头目'];
+const RAID_LOOT_BASE = { cloth: 1, chance: [{ id: 'biscuit', n: 1, p: 0.45 }] };
+const RAID_LOOT_ELITE = { iron: 1, cloth: 1, chance: [{ id: 'bandage', n: 1, p: 0.55 }, { id: 'biscuit', n: 1, p: 0.7 }] };
+
 /* ===== js/20-world/meta.js (31 行) ===== */
 /* 元存档：生存点 / 解锁 / 图鉴 / 首次成就 */
 /* ---------- 元存档（生存点 / 解锁 / 图鉴） ---------- */
@@ -1630,7 +1659,7 @@ function plantPopulations(map, N, S, rich, grid, addObj, groves, sx, sy) {
   }
 }
 
-/* ===== js/20-world/newgame.js (364 行) ===== */
+/* ===== js/20-world/newgame.js (367 行) ===== */
 /* 新开一局：初始化玩家、背包、世界物件、天气与潮汐 */
 function newGame(cfg) {
   const N = cfg.size, S = cfg.seedInt, rich = cfg.rich, diff = DIFFS[cfg.diffKey];
@@ -1979,6 +2008,9 @@ function newGame(cfg) {
     floats: [],         // v0.29：世界坐标浮动文字（伤害数字 / 暴击 / 闪避 / 回复，不存档）
     lightning: 0,
     flags: {},
+    wild: 0,            // v0.33：野性值 0~100（人性值 = 100 - 野性值），满 100 沦为野人
+    raid: defaultRaidState(), // v0.33：野人袭击排期 / 战绩状态
+    raiders: [],        // v0.33：场上存活的野人敌怪（实时追击，随存档保存）
     respawns: [],       // 消失型可再生资源的重生队列（按 G.gm 到点原地重生）
     attrs: normalizeAttrs(null), // 五维属性：力量/体魄/敏捷/耐力/巧手（初始 10，上限 20）
     attrMilestone: {},  // 属性成长到整数时的提示记录（随存档保存，避免读档后重复提示）
@@ -2123,7 +2155,7 @@ function movePlayerSmooth(p, dx, dy) {
   return { dx: p.x - ox, dy: p.y - oy, hit };
 }
 
-/* ===== js/20-world/save.js (168 行) ===== */
+/* ===== js/20-world/save.js (193 行) ===== */
 /* 存档读写（localStorage）
  * v0.30 大岛存档压缩：
  *   - map：优先 RLE 游程编码 + base64（880 / 1400 的 % 深海连续区域压缩率极高；短数组回退原字节 base64）
@@ -2276,6 +2308,31 @@ function loadGame() {
     if (s.beast.last === undefined) s.beast.last = null;
     s.beastFx = null;
     s.floats = [];       // v0.29：浮动伤害数字不存档
+    /* v0.33：人性 / 野性值与野人袭击状态兼容旧存档 */
+    s.wild = clamp(typeof s.wild === 'number' && isFinite(s.wild) ? s.wild : 0, 0, 100);
+    const rd = defaultRaidState();
+    if (!s.raid || typeof s.raid !== 'object') s.raid = rd;
+    else {
+      for (const k in rd) if (typeof s.raid[k] !== typeof rd[k] || (typeof rd[k] === 'number' && !isFinite(s.raid[k]))) s.raid[k] = rd[k];
+    }
+    if (!Array.isArray(s.raiders)) s.raiders = [];
+    s.raiders = s.raiders.filter(r => r && typeof r === 'object' && typeof r.x === 'number' && typeof r.y === 'number');
+    for (const r of s.raiders) {
+      if (!(r.maxHp > 0)) r.maxHp = r.elite ? RAIDER_ELITE.hp : RAIDER_BASE.hp;
+      if (!(r.hp >= 0)) r.hp = r.maxHp;
+      if (!r.gender) r.gender = r.elite ? (s.player && s.player.gender === 'f' ? 'm' : 'f') : 'm';
+      if (!r.name) r.name = r.elite ? (r.gender === 'f' ? '精英女野人' : '精英男野人') : '野人';
+      if (!(r.dmg > 0)) r.dmg = r.elite ? RAIDER_ELITE.dmg : RAIDER_BASE.dmg;
+      if (!(r.speed > 0)) r.speed = r.elite ? RAIDER_ELITE.speed : RAIDER_BASE.speed;
+      if (!(r.reach > 0)) r.reach = r.elite ? RAIDER_ELITE.reach : RAIDER_BASE.reach;
+      if (!(r.radius > 0)) r.radius = r.elite ? RAIDER_ELITE.radius : RAIDER_BASE.radius;
+      if (typeof r.attackCd !== 'number') r.attackCd = 0.5;
+      if (typeof r.windup !== 'number') r.windup = 0;
+      if (typeof r.stagger !== 'number') r.stagger = 0;
+      if (typeof r.anim !== 'number') r.anim = 0;
+      if (r.dirv === undefined) r.dirv = 0;
+      if (!r.face) r.face = 1;
+    }
     /* v0.29 背包上限 20 格：旧存档如果已经带了超过 20 种物品，不强行删物品，只是补新种类前必须先腾格子 */
     /* v0.21 属性与武器兼容旧存档：旧档没有这些字段就从初始值补起 */
     s.attrs = normalizeAttrs(s.attrs);
@@ -8244,11 +8301,206 @@ function drawFemaleSprite(sx, sy, p, time) {
   return drawPlayerSprite(sx, sy, Object.assign({}, p, { gender: 'f' }), time);
 }
 
-/* ===== js/30-render/scene.js (537 行) ===== */
+/* ===== js/30-render/raiders.js (193 行) ===== */
+/* =========================================================
+ * 野人渲染（v0.33）
+ *   - 普通野人：随机男女角色帧 + 泥渍兽皮色调 + 赭黄战纹
+ *   - 精英野人：主角未选性别的角色帧（男→女野人 / 女→男野人），
+ *               暗红战纹、骨饰项圈、体型略大、骨槌
+ *   - 复用角色精灵帧做离屏调色缓存，不新增素材体积
+ * ========================================================= */
+const SAVAGE_FRAME_CACHE = {};
+
+function getSavageFrame(gender, frameName, elite) {
+  const key = gender + '|' + frameName + '|' + (elite ? 'e' : 'n');
+  if (SAVAGE_FRAME_CACHE[key]) return SAVAGE_FRAME_CACHE[key];
+  const src = SPRITE_IMG[gender] && SPRITE_IMG[gender][frameName];
+  if (!src || !src.complete || !src.naturalWidth) return null;
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = src.naturalWidth; cv.height = src.naturalHeight;
+    const c = cv.getContext('2d');
+    const w = cv.width, h = cv.height;
+    c.filter = elite
+      ? 'sepia(0.38) saturate(0.92) brightness(0.82) contrast(1.22) hue-rotate(-12deg)'
+      : 'sepia(0.52) saturate(0.62) brightness(0.76) contrast(1.14)';
+    c.drawImage(src, 0, 0);
+    c.filter = 'none';
+    // 以下全部用 source-atop：只给人物像素上色，透明背景保持透明
+    c.globalCompositeOperation = 'source-atop';
+    const grad = c.createLinearGradient(0, h * 0.16, 0, h);
+    grad.addColorStop(0, elite ? 'rgba(96,24,18,.18)' : 'rgba(74,54,28,.24)');
+    grad.addColorStop(0.55, elite ? 'rgba(92,44,20,.20)' : 'rgba(92,66,34,.22)');
+    grad.addColorStop(1, elite ? 'rgba(34,16,10,.36)' : 'rgba(38,28,16,.38)');
+    c.fillStyle = grad; c.fillRect(0, 0, w, h);
+    c.lineCap = 'round';
+    // 面部战纹（横过颧骨/眼周）
+    c.strokeStyle = elite ? 'rgba(184,36,24,.86)' : 'rgba(206,150,56,.62)';
+    c.lineWidth = Math.max(2, w * 0.030);
+    c.beginPath(); c.moveTo(w * 0.39, h * 0.165); c.lineTo(w * 0.61, h * 0.142); c.stroke();
+    c.beginPath(); c.moveTo(w * 0.41, h * 0.195); c.lineTo(w * 0.59, h * 0.180); c.stroke();
+    // 胸口三道爪痕战纹
+    c.strokeStyle = elite ? 'rgba(202,42,26,.72)' : 'rgba(112,72,36,.58)';
+    c.lineWidth = Math.max(2, w * 0.022);
+    for (let i = 0; i < 3; i++) {
+      c.beginPath(); c.moveTo(w * (0.425 + i * 0.052), h * 0.285); c.lineTo(w * (0.365 + i * 0.052), h * 0.475); c.stroke();
+    }
+    // 手臂与裤腿泥痕
+    c.strokeStyle = elite ? 'rgba(58,26,16,.5)' : 'rgba(60,44,24,.55)';
+    c.lineWidth = Math.max(2, w * 0.028);
+    c.beginPath(); c.moveTo(w * 0.54, h * 0.52); c.lineTo(w * 0.63, h * 0.60); c.stroke();
+    c.beginPath(); c.moveTo(w * 0.35, h * 0.68); c.lineTo(w * 0.48, h * 0.74); c.stroke();
+    if (elite) {
+      // 骨饰项圈（5 颗兽牙）
+      c.fillStyle = 'rgba(240,231,208,.95)';
+      for (let i = 0; i < 5; i++) {
+        c.beginPath();
+        c.arc(w * (0.425 + i * 0.034), h * (0.262 + Math.abs(i - 2) * 0.009), w * 0.012, 0, 6.2832);
+        c.fill();
+      }
+    }
+    c.globalCompositeOperation = 'source-over';
+    SAVAGE_FRAME_CACHE[key] = cv;
+    return cv;
+  } catch (e) {
+    return src;
+  }
+}
+
+function raiderFrameName(r, time) {
+  if (r.attackAnim > 0 || r.windup > 0) {
+    let u = 0.68;
+    if (r.windup > 0 && r.windupTotal > 0) u = clamp(1 - r.windup / r.windupTotal, 0, 1);
+    else if (r.attackAnim > 0) u = clamp(1 - r.attackAnim / 0.38, 0.55, 1);
+    return F_SEQ.punch[clamp(Math.floor(u * 4), 0, 3)];
+  }
+  const dir = r.dirv === undefined ? 0 : r.dirv;
+  if (!r.moving) return dir === 1 ? 'idle_front' : dir === -1 ? 'idle_back' : 'idle_side';
+  if (dir === 1) return F_SEQ.frontwalk[((Math.floor(r.anim * 8.4) % 8) + 8) % 8];
+  if (dir === -1) return F_SEQ.backwalk[((Math.floor(r.anim * 8.4) % 8) + 8) % 8];
+  const seq = r.elite ? F_SEQ.run : F_SEQ.walk;
+  const k = r.elite ? 9.2 : 8.4;
+  return seq[((Math.floor(r.anim * k) % 8) + 8) % 8];
+}
+
+/* 粗制木槌 / 精英骨槌：斜靠在肩侧，作为野人的剪影识别 */
+function drawRaiderClub(sx, sy, H, r) {
+  const side = r.face < 0 ? -1 : 1;
+  ctx.save();
+  ctx.translate(sx + (r.dirv === 0 ? side * 15 : side * 11), sy - H * 0.56);
+  const swing = (r.windup > 0 || r.attackAnim > 0) ? Math.sin((1 - (r.windup / Math.max(0.01, r.windupTotal || 0.38))) * Math.PI) * 0.9 : 0;
+  ctx.rotate((r.dirv === 0 ? -0.55 * side : -0.35) + swing);
+  ctx.lineCap = 'round';
+  // 木柄
+  ctx.strokeStyle = '#3a2716'; ctx.lineWidth = r.elite ? 5.4 : 4.6;
+  ctx.beginPath(); ctx.moveTo(0, 16); ctx.lineTo(0, -20); ctx.stroke();
+  ctx.strokeStyle = '#8a5b32'; ctx.lineWidth = r.elite ? 3.0 : 2.4;
+  ctx.beginPath(); ctx.moveTo(0, 15); ctx.lineTo(0, -19); ctx.stroke();
+  // 槌头：普通是绑石木槌，精英是惨白兽骨槌
+  ctx.fillStyle = r.elite ? '#efe6cf' : '#6f6a60';
+  ctx.strokeStyle = r.elite ? '#7a2a1e' : '#241a10'; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-6.5, -22); ctx.quadraticCurveTo(-8.5, -29, -2, -34);
+  ctx.lineTo(3.5, -30); ctx.quadraticCurveTo(8.5, -27, 6, -21); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  if (r.elite) {
+    ctx.fillStyle = '#b43a28';
+    ctx.beginPath(); ctx.arc(0, -26.5, 1.8, 0, 6.2832); ctx.fill();
+  } else {
+    ctx.strokeStyle = '#c9b88a'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(-5.5, -23.5); ctx.lineTo(5.5, -30); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawRaider(r, sx, sy, time) {
+  if (!r) return;
+  const elite = !!r.elite;
+  const H = elite ? 112 : 100;
+  const frameName = r.dead ? 'idle_front' : raiderFrameName(r, time);
+  const img = r.dead ? null : getSavageFrame(r.gender, frameName, elite);
+  // 地面软阴影
+  const fEll = (x, y, rx, ry, col) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.2832); ctx.fillStyle = col; ctx.fill(); };
+  if (!r.dead) {
+    const shW = elite ? 20 : 17;
+    fEll(sx, sy + 1.6, shW, 6.2, 'rgba(0,0,0,.12)');
+    fEll(sx, sy + 1.2, shW * 0.7, 4.2, 'rgba(0,0,0,.17)');
+    if (elite) { // 精英脚下一圈暗红煞气
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, 34);
+      g.addColorStop(0, 'rgba(200,54,30,.16)'); g.addColorStop(1, 'rgba(200,54,30,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(sx, sy, 34, 14, 0, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
+    if (img) drawRaiderClub(sx, sy, H, r);
+    if (img) {
+      const W = img.width * (H / img.height);
+      ctx.save();
+      ctx.translate(sx, sy);
+      if (r.dirv === 0 && r.face < 0) ctx.scale(-1, 1);
+      if (r.hurtFlash > 0) ctx.filter = `brightness(${1 + r.hurtFlash * 0.55}) saturate(${1 + r.hurtFlash * 0.3})`;
+      ctx.drawImage(img, -W / 2, -H, W, H);
+      ctx.restore();
+    } else {
+      // 帧图没来得及加载：兜底画一个粗犷的人形剪影，不出现空白敌怪
+      ctx.save(); ctx.translate(sx, sy);
+      ctx.fillStyle = elite ? '#6e2a20' : '#5c452c';
+      ctx.beginPath(); ctx.ellipse(0, -H * 0.42, H * 0.16, H * 0.34, 0, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -H * 0.82, H * 0.13, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
+    // 头顶血条 + 名字（精英常显，普通受伤后或近身时显示）
+    const p = G && G.player;
+    const near = p && Math.hypot(p.x - r.x, p.y - r.y) < 13;
+    if (elite || r.hp < r.maxHp || near) {
+      const bw = elite ? 52 : 40, bh = elite ? 5.4 : 4.6;
+      const bx = sx - bw / 2, by = sy - H - 14;
+      ctx.fillStyle = 'rgba(12,10,14,.82)'; ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, bh + 3);
+      const pct = clamp(r.hp / r.maxHp, 0, 1);
+      ctx.fillStyle = pct > 0.5 ? (elite ? '#e7b34c' : '#d1604f') : pct > 0.25 ? '#e9a84c' : '#d9534f';
+      ctx.fillRect(bx, by, bw * pct, bh);
+      if (elite) {
+        ctx.strokeStyle = 'rgba(255,209,102,.85)'; ctx.lineWidth = 1.2; ctx.strokeRect(bx - 1.5, by - 1.5, bw + 3, bh + 3);
+      }
+      if (near || elite) {
+        ctx.save();
+        ctx.font = elite ? '800 11px "Noto Sans SC","Microsoft YaHei",sans-serif' : '700 10px "Noto Sans SC","Microsoft YaHei",sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineJoin = 'round';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(14,10,8,.9)';
+        ctx.strokeText(r.name, sx, by - 3);
+        ctx.fillStyle = elite ? '#ffd166' : '#ffe1cf';
+        ctx.fillText(r.name, sx, by - 3);
+        ctx.restore();
+      }
+    }
+    if (r.stagger > 0) {
+      ctx.save();
+      ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffe066'; ctx.fillText('✶ 踉跄', sx, sy - H - 24);
+      ctx.restore();
+    }
+  } else {
+    // 倒地淡出
+    const img2 = SPRITE_IMG[r.gender] && SPRITE_IMG[r.gender]['hurt_00'];
+    const a = clamp(1 - (r.deadT || 0) / 2.4, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = a * 0.8;
+    fEll(sx, sy + 2, 22, 7, 'rgba(60,8,8,.24)');
+    if (img2 && img2.complete && img2.naturalWidth) {
+      const W2 = img2.naturalWidth * (82 / img2.naturalHeight);
+      ctx.translate(sx, sy - 4); ctx.rotate(Math.PI / 2 * (r.face < 0 ? -1 : 1));
+      ctx.filter = 'sepia(.45) brightness(.72) saturate(.7)';
+      ctx.drawImage(img2, -W2 / 2, -76, W2, 82);
+    }
+    ctx.restore();
+  }
+}
+
+/* ===== js/30-render/scene.js (550 行) ===== */
 /* ---------- 主场景渲染 ---------- */
 let camSX = 0, camSY = 0, camSG = null, grainPat = null;
 /* 各物件从脚底锚点向上的绘制高度（同时用于：遮挡主角时半透明、F 标记位置、鼠标悬停命中框） */
-const OBJ_HOFF = { pond: 36, fish: 36, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cache: 50, quarry: 60, greatbanyan: 265, campfire: 64, chest: 46, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
+const OBJ_HOFF = { pond: 36, fish: 36, raider: 82, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cache: 50, quarry: 60, greatbanyan: 265, campfire: 64, chest: 46, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
   pandanus: 84, seagrape: 26, saltgrass: 24, glasswort: 26, mangrove: 74, oyster: 26, barnacle: 26, turtlenest: 18, turtle: 40, birdcolony: 76,
   betel: 128, fanpalm: 86, banyan: 142, ironwood: 150, teak: 152, fir: 132, oak: 112, birch: 122, willow: 42, bilberry: 36, moss: 20, lichen: 20,
   snake: 34, boar: 54, lizard: 22, gecko: 30, butterfly: 42, beetle: 20, ant: 18, hermit: 20, starfish: 16, urchin: 16, seaweed: 14, sargassum: 18 };
@@ -8471,9 +8723,21 @@ function renderGame(G, time, dt) {
   }
   const pSx = (p.x - p.y) * hw + camX, pSy = (p.x + p.y) * hh + camY + hh - (p.elevS || 0);
   ents.push({ d: p.x + p.y + 0.01, k: 2, sx: pSx, sy: pSy });
+  // v0.33：野人敌怪按深度插入实体排序（和树木 / 主角互相遮挡）
+  if (Array.isArray(G.raiders) && G.raiders.length) {
+    for (const r of G.raiders) {
+      if (!r || typeof r.x !== 'number') continue;
+      const tx = clamp(Math.floor(r.x), 0, N - 1), ty = clamp(Math.floor(r.y), 0, N - 1);
+      if (!G.seen[ty * N + tx]) continue;
+      const rsx = (r.x - r.y) * hw + camX, rsy = (r.x + r.y) * hh + camY + hh - ELEV[G.map[ty * N + tx]];
+      if (!inView(rsx, rsy)) continue;
+      ents.push({ d: r.x + r.y, k: 3, r, sx: rsx, sy: rsy });
+    }
+  }
   ents.sort((a, b) => a.d - b.d);
   // 挡在主角前面的高物件（树冠、竹丛……）半透明，主角不会被整棵树“吞掉”
   for (const e of ents) {
+    if (e.k === 3) { drawRaider(e.r, e.sx, e.sy, time); continue; }
     if (e.k === 2) { drawPlayerAt(e.sx, e.sy, p, time); drawStrikeFx(p, e.sx, e.sy); continue; }
     const hgt = OBJ_HOFF[e.o.t] || 40;
     // 物件包围盒（宽约 0.6×高）与主角包围盒相交、且物件在前方 → 半透明
@@ -8587,6 +8851,7 @@ function renderGame(G, time, dt) {
       }
             if (e.k === 1 && e.o.t === 'bamhouse') hole(e.sx, e.sy - 16, 112, 0.82);
       if (e.k === 1 && e.o.t === 'stonehouse') hole(e.sx, e.sy - 20, 118, 0.8);
+      if (e.k === 3 && !e.r.dead) hole(e.sx, e.sy - 22, e.r.elite ? 104 : 82, 0.78);
     }
     if (p.hasTorch) hole(pSx, pSy - 26, 120 + Math.sin(time * 10) * 4, 0.85);
     else hole(pSx, pSy - 14, 74, 0.72);
@@ -10734,7 +10999,7 @@ function shelterDurText(o) {
 }
 function ruinLootText(o) { return '可回收：' + lootText(o.loot); }
 
-/* ===== js/40-logic/combat.js (284 行) ===== */
+/* ===== js/40-logic/combat.js (303 行) ===== */
 /* =========================================================
  * 战斗与属性成长逻辑（v0.21）
  *   - 属性：五维浮点存储，初始 10，上限 20（初始 2 倍）；trainAttr 统一封顶
@@ -10926,6 +11191,7 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
   }
   p.hp = clamp(p.hp - c.dmg, 0, 100);
   p.hurtBy = 'beast';
+  addWild(1.5, '受伤', { float: true, silent: true });
   trainMany(def.onHurt);
   addFloat(p.x, p.y, '-' + c.dmg, {
     h: 112, color: c.crit ? '#ff4d4d' : '#ff8a7a', size: c.crit ? 32 : 24,
@@ -10934,7 +11200,7 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
   if (typeof sfx === 'function') sfx(c.crit ? 'critHurt' : 'hurt');
   if (def.poison && p.hp > 0) {
     const poisoned = (rolls && rolls.counter && typeof rolls.counter.poison === 'boolean') ? rolls.counter.poison : rnd() < 0.45;
-    if (poisoned) { p.poison = true; toast('伤口一阵发麻——蛇毒在身体里蔓延，嚼清热草能解！', 'warn'); }
+    if (poisoned) { p.poison = true; addWild(1, '中毒', { float: true, silent: true }); toast('伤口一阵发麻——蛇毒在身体里蔓延，嚼清热草能解！', 'warn'); }
   }
   if (p.hp <= 0) { p.hp = 0; ending('beast'); }
 }
@@ -10984,6 +11250,21 @@ function findStrikeTarget(kind) {
     const score = d - dot * 0.35;
     if (score < bestScore) { bestScore = score; best = o; }
   }
+  // v0.33：野人也可以被 J 手击 / K 脚踢直接打到（伪物件携带 _r 引用）
+  if (Array.isArray(G.raiders)) {
+    for (const r of G.raiders) {
+      if (!r || r.dead) continue;
+      const dx = r.x - p.x, dy = r.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d > reach + 0.2) continue;
+      const sdx = (dx - dy) * 32, sdy = (dx + dy) * 16;
+      const sl = Math.hypot(sdx, sdy) || 1;
+      const dot = (sdx * f[0] + sdy * f[1]) / sl;
+      if (dot < 0.05) continue;
+      const score = d - dot * 0.35;
+      if (score < bestScore) { bestScore = score; best = { t: 'raider', x: r.x - 0.5, y: r.y - 0.5, _r: r }; }
+    }
+  }
   return best;
 }
 function tryStrike(kind, rolls) {
@@ -10996,7 +11277,10 @@ function tryStrike(kind, rolls) {
   const dur = kind === 'kick' ? 0.46 : 0.30;
   const o = findStrikeTarget(kind);
   p.strike = { type: kind === 'kick' ? 'kick' : 'hand', t: 0, dur, hit: !!o };
-  if (o) {
+  if (o && o.t === 'raider') {
+    const wpn = kind === 'kick' ? KICK_WEAPON : currentWeapon();
+    playerAttackRaider(o._r, rolls, wpn);
+  } else if (o) {
     const wpn = kind === 'kick' ? KICK_WEAPON : currentWeapon();
     playerAttackAnimal(o, rolls, wpn);
   } else if (typeof sfx === 'function') {
@@ -11020,7 +11304,7 @@ function doExercise() {
   p.action = { o, label: '锻炼', start: G.gm, dur: dur * gameMinPerSec(G), end: G.gm + dur * gameMinPerSec(G) };
 }
 
-/* ===== js/40-logic/beasts.js (210 行) ===== */
+/* ===== js/40-logic/beasts.js (213 行) ===== */
 /* =========================================================
  * 夜间野兽袭击逻辑（v0.20）
  *   - 概率状态存在 G.beast：{ prob, timer, nightId, attacks, misses, last }
@@ -11123,6 +11407,7 @@ function beastBitePlayer(key, opts) {
   p.hp = clamp(p.hp - dmg, 0, 100);
   p.san = clamp(p.san - (beast.san || 6), 0, 100);
   p.hurtBy = 'beast';
+  addWild(2, '受伤', { float: true, silent: true });
   trainAttr('vit', 0.05);
   showBeastFx(key);
   addFloat(p.x, p.y, '-' + Math.round(dmg), {
@@ -11140,6 +11425,8 @@ function beastBitePlayer(key, opts) {
 /* 醒着在屋外时每帧调用（gdt = 扣掉暂停的模拟秒数，倍速会同步加快） */
 function beastTick(gdt) {
   if (!G || G.over) return false;
+  // v0.33：野人正在袭击时，普通夜兽不敢靠近 / 先不叠加双份夜袭
+  if (typeof hasActiveRaid === 'function' && hasActiveRaid()) return false;
   const b = ensureBeastState();
   if (!isBeastNightNow()) {
     b.nightId = 0; b.timer = 0; b.prob = BEAST_START_CHANCE;
@@ -11232,6 +11519,462 @@ function simulateSleepNight(o, startGm, endGm, forcedRoll) {
   return res;
 }
 
+/* ===== js/40-logic/wild.js (90 行) ===== */
+/* =========================================================
+ * 人性 / 野性值系统（v0.33）
+ *   - G.wild ∈ [0, 100]：野性值，初始 0；人性值 = 100 - 野性值
+ *   - 野性值越高越接近退化；到 100 触发失败结局 ending('feral')「沦为野人」
+ *   - 野性增长：吃生肉/生鱼/生贝等生食、直接喝生水、受伤（每次受击 + 重伤）、
+ *               精神低于 30 持续滋长（低于 15 更快）、饥渴归零时缓慢滋长
+ *   - 人性恢复：吃烤熟的热食、在庇护所里安睡一夜、每天刻痕记事、在巨榕下静心、
+ *               在吃饱喝足且精神安稳、有火或有屋檐的生活里缓慢回落
+ *   - 阈值提示：25 / 50 / 75 各提醒一次，HUD 始终显示人性、野性两条
+ * ========================================================= */
+const WILD_MAX = 100;
+const WILD_WARN_MARKS = [25, 50, 75];
+
+function ensureWild() {
+  if (!G) return 0;
+  if (typeof G.wild !== 'number' || !isFinite(G.wild)) G.wild = 0;
+  G.wild = clamp(G.wild, 0, WILD_MAX);
+  return G.wild;
+}
+function wildVal() { return ensureWild(); }
+function humanityVal() { return WILD_MAX - ensureWild(); }
+
+/* 增减野性：amount > 0 推高野性，amount < 0 恢复人性（降低野性）
+ * opts: { float:true 在角色头顶弹 +N 浮字；toast:false 不弹提示；silent:true 不弹浮字也不弹阈值提示 } */
+function addWild(amount, reason, opts) {
+  if (!G || G.over || !amount || !isFinite(amount)) return 0;
+  opts = opts || {};
+  const before = ensureWild();
+  const after = clamp(before + amount, 0, WILD_MAX);
+  if (after === before) return 0;
+  G.wild = after;
+  const p = G.player;
+  if (opts.float && p && typeof addFloat === 'function') {
+    const d = after - before;
+    const txt = (d > 0 ? '野性 +' : '野性 ') + (Math.abs(d) >= 1 ? Math.round(d) : d.toFixed(1));
+    addFloat(p.x, p.y, txt, { h: 134, color: d > 0 ? '#ff6b57' : '#9fe0a8', size: d > 0 ? 21 : 18 });
+  }
+  G.dirtyHud = true;
+  if (after > before && !opts.noWarn) {
+    G.flags = G.flags || {};
+    for (const m of WILD_WARN_MARKS) {
+      if (before < m && after >= m && !G.flags['wildWarn' + m]) {
+        G.flags['wildWarn' + m] = true;
+        if (typeof toast === 'function') {
+          const msg = m === 25 ? '你开始习惯生食与血味，偶尔会对着海面低吼——野性在悄悄滋长。（野性 25）'
+            : m === 50 ? '镜中的自己眼神越来越陌生。再这样下去，人性会被野性吞没。（野性 50）'
+            : '你几乎要忘了怎么说话，只想凭本能活下去……再往前一步，就再也回不来了。（野性 75）';
+          toast(msg, 'warn');
+        }
+      }
+    }
+  }
+  if (after >= WILD_MAX && typeof ending === 'function') ending('feral');
+  return after - before;
+}
+
+/* 吃生食：rawSick 越高的生肉，野性增长越多（贝壳/藤壶 +4，鱼/蟹/兔/猪等 +5） */
+function wildFromRawFood(it) {
+  if (!it || !it.rawSick) return 0;
+  return it.rawSick >= 0.25 ? 5 : 4;
+}
+/* 每帧（按游戏分钟 dg）结算持续来源：低精神、饥渴、重伤、安稳生活缓慢恢复人性 */
+function wildTick(dg, p, nearFire, shel) {
+  if (!G || G.over || !(dg > 0) || !p) return;
+  ensureWild();
+  if (p.san < 15) addWild(0.024 * dg, '精神濒危', { silent: true });
+  else if (p.san < 30) addWild(0.012 * dg, '精神低迷', { silent: true });
+  if (p.hunger <= 0 || p.thirst <= 0) addWild(0.006 * dg, '饥渴煎熬', { silent: true });
+  if (p.san < 30) {
+    G.flags = G.flags || {};
+    const day = dayOf(G);
+    if (G.flags.lowSanWarnDay !== day) {
+      G.flags.lowSanWarnDay = day;
+      toast('精神跌进了低谷，脑子里全是原始的嘶吼——野性正在滋长。烤点热食、回庇护所睡一觉，或刻痕记事 / 去巨榕下静心稳住自己。', 'warn');
+    }
+  }
+  if (G.over) return;
+  if (G.wild > 0 && p.hunger >= 55 && p.thirst >= 55 && p.san >= 60 && (shel || nearFire)) {
+    addWild(-0.003 * dg, '安稳生活', { silent: true });
+  }
+  if (p.hp < 35 && !p.lowHpWild) {
+    p.lowHpWild = true;
+    addWild(3, '重伤', { float: true, silent: true });
+  } else if (p.hp >= 50) p.lowHpWild = false;
+}
+/* 是否是烤熟 / 风干的热食（吃熟食可安抚野性） */
+function isCookedMeal(id, it) {
+  if (!it || it.k !== 'food' || it.rawSick || it.cook) return false;
+  return /_c$/.test(id) || id === 'fish_dry';
+}
+
+/* ===== js/40-logic/raiders.js (362 行) ===== */
+/* =========================================================
+ * 野人袭击事件逻辑（v0.33）
+ *   - 每 6 天一波：第 6、12、18… 天 16:00 预警、17:00 来袭；第 N 波 N 人
+ *   - 每个野人 30% 概率精英；精英用主角未选性别的角色精灵（野人化涂装）
+ *   - 野人是实时敌怪：从四周逼近、蓄力挥棒、可被 J/K/F 与当前武器击退
+ *   - 打不过可以跑：野人追丢 14 秒后会退回丛林；入夜前没解决也可以继续打
+ *   - 全部击退：野性 -3（守住营地也守住人性），掉落破布 / 铁片 / 饼干 / 急救包
+ *   - 精英属性约为普通 1.8 倍生命、1.5 倍伤害、更快出手
+ * ========================================================= */
+function defaultRaidState() {
+  return { doneDay: 0, warnedDay: 0, wave: 0, active: false, killed: 0, lost: 0, cleared: 0, lastResult: null, nextDay: RAID_FIRST_DAY };
+}
+function ensureRaidState() {
+  if (!G) return null;
+  if (!G.raid || typeof G.raid !== 'object') G.raid = defaultRaidState();
+  const st = G.raid;
+  if (!Array.isArray(G.raiders)) G.raiders = [];
+  for (const k of ['doneDay', 'warnedDay', 'wave', 'killed', 'lost', 'cleared']) {
+    if (typeof st[k] !== 'number' || !isFinite(st[k])) st[k] = 0;
+  }
+  st.active = !!st.active;
+  for (const r of G.raiders) {
+    if (!r || typeof r !== 'object') continue;
+    if (!(r.maxHp > 0)) r.maxHp = r.elite ? RAIDER_ELITE.hp : RAIDER_BASE.hp;
+    if (!(r.hp >= 0)) r.hp = r.maxHp;
+    if (typeof r.attackCd !== 'number') r.attackCd = 0.5;
+    if (typeof r.windup !== 'number') r.windup = 0;
+    if (typeof r.stagger !== 'number') r.stagger = 0;
+    if (typeof r.anim !== 'number') r.anim = 0;
+    if (typeof r.x !== 'number' || typeof r.y !== 'number') { r.x = G.player ? G.player.x + 2 : 1; r.y = G.player ? G.player.y : 1; }
+    if (!r.gender) r.gender = r.elite ? (G.player && G.player.gender === 'f' ? 'm' : 'f') : 'm';
+    if (!r.dirv && r.dirv !== 0) r.dirv = 1;
+    if (!r.face) r.face = 1;
+  }
+  return st;
+}
+function raidWaveForDay(day) {
+  return (day >= RAID_FIRST_DAY && day % RAID_INTERVAL_DAYS === 0) ? Math.floor(day / RAID_INTERVAL_DAYS) : 0;
+}
+function nextRaidDay() {
+  if (!G) return RAID_FIRST_DAY;
+  const st = ensureRaidState();
+  const day = dayOf(G);
+  let next = Math.max(RAID_FIRST_DAY, (Math.floor(st.doneDay / RAID_INTERVAL_DAYS) + 1) * RAID_INTERVAL_DAYS);
+  while (next < day) next += RAID_INTERVAL_DAYS;
+  return next;
+}
+function aliveRaiders() {
+  if (!G || !Array.isArray(G.raiders)) return [];
+  return G.raiders.filter(r => r && !r.dead);
+}
+function hasActiveRaid() {
+  if (!G || !G.raid || !G.raid.active) return false;
+  return aliveRaiders().length > 0;
+}
+function raidEnemyGender(role) {
+  // 主角男 → 未选女角色（f）；主角女 → 未选男角色（m）；普通野人随机
+  const hero = G && G.player && G.player.gender === 'f' ? 'f' : 'm';
+  if (role === 'elite') return hero === 'f' ? 'm' : 'f';
+  return rnd() < 0.5 ? 'f' : 'm';
+}
+
+/* 在玩家周围 9~14 格的可行走陆地上找一个野人落脚点 */
+function findRaiderSpawn(idx, count) {
+  const p = G.player, N = G.size;
+  const ok = (x, y) => {
+    if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1) return false;
+    if (tileBlockedForCircle(G, Math.floor(x), Math.floor(y))) return false;
+    if (blockedAt(G, x, y)) return false;
+    return true;
+  };
+  for (let attempt = 0; attempt < 72; attempt++) {
+    const base = count > 1 ? (idx / count) * Math.PI * 2 : 0;
+    const ang = base + 0.35 + (attempt % 6) * 0.35 + rnd() * 0.5;
+    const rad = 9 + rnd() * 5;
+    let x = p.x + Math.cos(ang) * rad, y = p.y + Math.sin(ang) * rad;
+    if (!ok(x, y)) continue;
+    const res = resolveCircleWorld(G, x, y, 0.31);
+    if (Math.hypot(res.x - p.x, res.y - p.y) < 5.5) continue;
+    return { x: res.x, y: res.y };
+  }
+  // 兜底：由近到远找第一块可行走陆地
+  for (let rad = 3; rad <= 15; rad++) {
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const x = p.x + Math.cos(a) * rad, y = p.y + Math.sin(a) * rad;
+      if (!ok(x, y)) continue;
+      const res = resolveCircleWorld(G, x, y, 0.31);
+      return { x: res.x, y: res.y };
+    }
+  }
+  return { x: p.x + 1.5, y: p.y + 0.5 };
+}
+
+/* 生成第 day 天的一波野人；测试可通过 opts.eliteFlags 指定每个野人是否精英 */
+function spawnRaid(day, opts) {
+  if (!G || G.over) return [];
+  const st = ensureRaidState();
+  opts = opts || {};
+  const wave = Math.max(1, Math.floor(day / RAID_INTERVAL_DAYS));
+  const count = opts.count === undefined ? wave : Math.max(1, opts.count | 0);
+  const p = G.player;
+  const spawned = [];
+  for (let i = 0; i < count; i++) {
+    const elite = opts.eliteFlags ? !!opts.eliteFlags[i] : rnd() < RAID_ELITE_CHANCE;
+    const gender = elite ? raidEnemyGender('elite') : raidEnemyGender('normal');
+    const def = elite ? RAIDER_ELITE : RAIDER_BASE;
+    const pos = opts.positions && opts.positions[i] ? opts.positions[i] : findRaiderSpawn(i, count);
+    const r = {
+      id: 'r' + day + '_' + i + '_' + (G.seedInt || 0),
+      x: pos.x, y: pos.y,
+      gender, elite,
+      name: elite ? (gender === 'f' ? '精英女野人' : '精英男野人') : '野人',
+      hp: def.hp, maxHp: def.hp, dmg: def.dmg, speed: def.speed,
+      attackCd: 0.55 + i * 0.22, windup: 0, windupTotal: 0, attackAnim: 0,
+      reach: def.reach, radius: def.radius,
+      face: p.x >= pos.x ? 1 : -1, dirv: 0, anim: rnd() * 2, moving: false,
+      stagger: 0, hurtFlash: 0, lostT: 0, side: i % 2 ? 1 : -1,
+      dead: false, deadT: 0, cause: null,
+    };
+    G.raiders.push(r);
+    spawned.push(r);
+  }
+  st.doneDay = day; st.wave = wave; st.active = true; st.killed = 0; st.lost = 0; st.lastResult = null;
+  const eliteNames = spawned.filter(r => r.elite).map(r => r.name);
+  const eliteTxt = eliteNames.length ? `其中 ${eliteNames.length} 个是精英（${eliteNames.join('、')}）！` : '';
+  toast(`🔥 黄昏的丛林里响起嚎叫——第 ${wave} 波野人杀过来了：${count} 个野人！${eliteTxt}按 J / K 迎战，或趁现在跑远甩开他们。`, 'warn');
+  if (typeof sfx === 'function') sfx('warn');
+  G.flags = G.flags || {};
+  G.flags.raidWaves = (G.flags.raidWaves || 0) + 1;
+  G.dirtyHud = true;
+  return spawned;
+}
+
+/* 每帧更新：日期预警 / 生成 / 追击 / 攻击 / 脱离 */
+function raidTick(gdt, dg) {
+  if (!G || G.over) return;
+  const st = ensureRaidState();
+  const p = G.player;
+  const day = dayOf(G), hour = hourOf(G);
+  const wave = raidWaveForDay(day);
+  if (wave > 0) {
+    if (hour >= RAID_WARN_HOUR && st.warnedDay < day && st.doneDay < day) {
+      st.warnedDay = day;
+      toast(`⚠️ 远处传来断断续续的骨哨声——今天 ${RAID_SPAWN_HOUR}:00 黄昏，大约 ${wave} 个野人会来袭（每个约 30% 概率是精英）。趁现在备好武器、火把和体力，或者提前远离营地。`, 'warn');
+      if (typeof sfx === 'function') sfx('warn');
+    }
+    if (hour >= RAID_SPAWN_HOUR && st.doneDay < day && !st.active) {
+      spawnRaid(day);
+    }
+  }
+  if (!G.raiders.length) return;
+
+  /* 野人之间的简单分离，避免叠成一个人 */
+  const alive = G.raiders.filter(r => !r.dead);
+  for (let i = 0; i < alive.length; i++) {
+    for (let j = i + 1; j < alive.length; j++) {
+      const a = alive[i], b = alive[j];
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+      if (d > 1e-4 && d < 0.78) {
+        const push = (0.78 - d) * 0.5;
+        const ux = dx / d, uy = dy / d;
+        a.x -= ux * push; a.y -= uy * push;
+        b.x += ux * push; b.y += uy * push;
+      }
+    }
+  }
+
+  for (const r of G.raiders) {
+    if (r.dead) { r.deadT = (r.deadT || 0) + gdt; continue; }
+    r.hurtFlash = Math.max(0, r.hurtFlash - gdt * 3.2);
+    r.stagger = Math.max(0, r.stagger - gdt);
+    r.attackCd = Math.max(0, r.attackCd - gdt);
+    r.attackAnim = Math.max(0, r.attackAnim - gdt);
+    const dx = p.x - r.x, dy = p.y - r.y;
+    const dist = Math.hypot(dx, dy) || 0.0001;
+    const ux = dx / dist, uy = dy / dist;
+    /* 蓄力挥棒：玩家可在 windup 期间走开躲掉 */
+    if (r.windup > 0) {
+      r.windup -= gdt;
+      // 蓄力时面向玩家
+      faceRaiderToward(r, ux, uy);
+      if (r.windup <= 0) {
+        r.windup = 0;
+        r.attackCd = r.elite ? RAIDER_ELITE.attackCd : RAIDER_BASE.attackCd;
+        if (dist <= r.reach + 0.5) {
+          const dead = raiderHitPlayer(r);
+          if (dead || G.over) return;
+        } else {
+          addFloat(r.x, r.y, '落空', { h: 96, color: '#e6e0c8', size: 18 });
+          if (typeof sfx === 'function') sfx('swing');
+        }
+      }
+      r.moving = false;
+      continue;
+    }
+    /* 追丢：跑得够远、足够久，野人骂骂咧咧退回丛林 */
+    if (dist > 24) {
+      r.lostT += gdt;
+      if (r.lostT > 14) {
+        r.dead = true; r.cause = 'retreated'; r.deadT = 1.2;
+        st.lost++;
+        continue;
+      }
+    } else r.lostT = 0;
+
+    if (r.stagger > 0) { r.moving = false; faceRaiderToward(r, ux, uy); continue; }
+
+    /* 近身：开始蓄力 */
+    if (dist <= r.reach && r.attackCd <= 0) {
+      r.windupTotal = r.elite ? RAIDER_ELITE.windup : RAIDER_BASE.windup;
+      r.windup = r.windupTotal;
+      r.attackAnim = 0.38;
+      r.moving = false;
+      faceRaiderToward(r, ux, uy);
+      continue;
+    }
+    /* 否则向玩家逼近 */
+    if (dist > r.reach * 0.86) {
+      const step = r.speed * gdt;
+      let nx = r.x + ux * step, ny = r.y + uy * step;
+      let res = resolveCircleWorld(G, nx, ny, r.radius || 0.3);
+      let moved = Math.hypot(res.x - r.x, res.y - r.y);
+      if (moved < step * 0.32) {
+        // 被树 / 石头卡住：沿切线方向绕一步
+        const s = r.side || 1, c = 0.7071;
+        const ax = ux * c + uy * c * s, ay = -ux * c * s + uy * c;
+        const res2 = resolveCircleWorld(G, r.x + ax * step, r.y + ay * step, r.radius || 0.3);
+        const moved2 = Math.hypot(res2.x - r.x, res2.y - r.y);
+        if (moved2 > moved) { res = res2; moved = moved2; }
+      }
+      const mvx = res.x - r.x, mvy = res.y - r.y;
+      r.x = res.x; r.y = res.y;
+      if (moved > 1e-4) {
+        const dxs = mvx - mvy, dys = mvx + mvy;
+        if (Math.abs(dys) > 0.9 * Math.abs(dxs)) { r.dirv = dys < 0 ? -1 : 1; }
+        else { r.dirv = 0; r.face = dxs > 0 ? 1 : -1; }
+        r.moving = true;
+        r.anim += gdt * (r.speed / 2.55) * 1.12;
+      } else r.moving = false;
+    } else {
+      r.moving = false;
+      faceRaiderToward(r, ux, uy);
+    }
+  }
+
+  /* 清理退场 / 尸体，并检查这一波是否结束 */
+  G.raiders = G.raiders.filter(r => !(r.dead && (r.deadT || 0) > 2.6));
+  if (st.active && aliveRaiders().length === 0) endRaid(st.killed > 0 && st.lost === 0);
+}
+
+function faceRaiderToward(r, ux, uy) {
+  const dxs = ux - uy, dys = ux + uy;
+  if (Math.abs(dys) > 0.9 * Math.abs(dxs)) r.dirv = dys < 0 ? -1 : 1;
+  else { r.dirv = 0; r.face = dxs > 0 ? 1 : -1; }
+}
+
+function endRaid(beaten) {
+  if (!G || !G.raid) return;
+  const st = G.raid;
+  if (!st.active && st.lastResult) return;
+  st.active = false;
+  st.lastResult = beaten ? 'cleared' : 'escaped';
+  if (beaten) {
+    st.cleared++;
+    G.flags = G.flags || {};
+    G.flags.raidWins = (G.flags.raidWins || 0) + 1;
+    addWild(-3, '守住营地', { float: true });
+    toast(`⚔️ 第 ${st.wave} 波野人被全部击退！你守住了营地，也守住了自己的人性（野性 -3）。`, 'good');
+    if (typeof sfx === 'function') sfx('victory');
+  } else {
+    toast('野人的嚎叫声渐渐远去——他们追丢了你的踪迹，骂骂咧咧退回了丛林。', 'good');
+  }
+  G.dirtyHud = true;
+}
+
+/* 野人一棒砸在玩家身上：走敏捷闪避 / 20% 效果拔群 / 体魄减伤 */
+function raiderHitPlayer(r, rolls) {
+  const p = G.player;
+  if (G.over) return true;
+  ensureAttrs();
+  const c = calcAnimalAttack(r.dmg, 1.65, rolls);
+  if (c.dodged) {
+    trainAttr('agi', 0.06);
+    addFloat(p.x, p.y, '闪避', { h: 114, color: '#8fe3ff', size: 24 });
+    if (typeof sfx === 'function') sfx('dodge');
+    return false;
+  }
+  let dmg = c.dmg;
+  if (has('spear')) dmg = Math.max(1, Math.ceil(dmg * 0.75)); // 竹矛横架挡掉一部分力道
+  p.hp = clamp(p.hp - dmg, 0, 100);
+  p.san = clamp(p.san - (r.elite ? 5 : 3), 0, 100);
+  p.hurtBy = 'raider';
+  trainAttr('vit', 0.06);
+  addWild(r.elite ? 2 : 1.5, '受伤', { float: true, silent: true });
+  addFloat(p.x, p.y, '-' + dmg, {
+    h: 112, color: c.crit ? '#ff4d4d' : '#ff8a7a', size: c.crit ? 33 : 25,
+    crit: c.crit, sub: c.crit ? '效果拔群！' : '',
+  });
+  if (typeof sfx === 'function') sfx(c.crit ? 'critHurt' : 'hurt');
+  if (c.crit) toast(`${r.name}一棒砸在你身上——效果拔群！`, 'warn');
+  if (p.hp <= 0) { p.hp = 0; ending('raider'); return true; }
+  return false;
+}
+
+/* 玩家一次攻击命中野人（J/K 即时挥击与 F 蓄力攻击共用） */
+function playerAttackRaider(r, rolls, wpnOverride) {
+  const p = G.player;
+  if (!r || r.dead || G.over) return null;
+  ensureAttrs();
+  const wpn = wpnOverride || currentWeapon();
+  const hit = calcPlayerDamage(wpn, true, rolls && rolls.hit);
+  r.hp = Math.max(0, r.hp - hit.dmg);
+  r.hurtFlash = 1;
+  trainMany({ str: 0.06, vit: 0.04, agi: 0.03, sta: 0.02, dex: 0.015 });
+  addFloat(r.x, r.y, '-' + hit.dmg, {
+    h: r.elite ? 92 : 78, color: hit.crit ? '#ffb347' : '#fff3c4', size: hit.crit ? 34 : 25,
+    crit: hit.crit, sub: hit.crit ? '效果拔群！' : '',
+  });
+  if (typeof sfx === 'function') sfx(hit.crit ? 'crit' : 'hit');
+  if (r.hp <= 0) { raiderDefeated(r, wpn); return { dmg: hit.dmg, crit: hit.crit, killed: true }; }
+  if (hit.crit) {
+    r.stagger = 1.15; r.windup = 0;
+    addFloat(r.x, r.y, '踉跄！', { h: r.elite ? 114 : 100, color: '#ffe066', size: 22 });
+    G.flags = G.flags || {};
+    G.flags.critStaggers = (G.flags.critStaggers || 0) + 1;
+  }
+  return { dmg: hit.dmg, crit: hit.crit, killed: false };
+}
+
+function raiderDefeated(r, wpn) {
+  r.dead = true; r.deadT = 0; r.cause = 'killed';
+  const st = ensureRaidState();
+  st.killed++;
+  G.flags = G.flags || {};
+  G.flags.raidersKilled = (G.flags.raidersKilled || 0) + 1;
+  trainMany({ str: 0.08, vit: 0.05, agi: 0.04 });
+  addFloat(r.x, r.y, '击倒！', { h: r.elite ? 122 : 108, color: '#ffe066', size: 26, dur: 1.25 });
+  if (typeof sfx === 'function') sfx('victory');
+  // 战利品：普通野人掉破布（45% 饼干）；精英必掉铁片 + 破布（55% 急救包 / 70% 饼干）
+  const loot = {};
+  const addLoot = (id, n) => { if (id && n > 0) loot[id] = (loot[id] || 0) + n; };
+  if (r.elite) {
+    addLoot('iron', 1); addLoot('cloth', 1);
+    for (const ch of RAID_LOOT_ELITE.chance) if (rnd() < ch.p) addLoot(ch.id, ch.n);
+  } else {
+    addLoot('cloth', 1);
+    for (const ch of RAID_LOOT_BASE.chance) if (rnd() < ch.p) addLoot(ch.id, ch.n);
+  }
+  const got = [], missed = [];
+  for (const id in loot) {
+    if (bagHasRoomFor(id)) { give(id, loot[id]); got.push(`${ITEMS[id].n}×${loot[id]}`); }
+    else missed.push(`${ITEMS[id].n}×${loot[id]}`);
+  }
+  let msg = `你用${wpn.n}击倒了${r.name}！`;
+  if (got.length) msg += `从他身上找到 ${got.join('、')}。`;
+  if (missed.length) msg += `（背包满了，${missed.join('、')}带不走）`;
+  if (r.elite) { G.flags.elitesKilled = (G.flags.elitesKilled || 0) + 1; msg += ' 精英野人的涂面纹身让你心里发寒——他们曾经也是落难的人。'; }
+  toast(msg, 'good');
+  // 如果这是最后一个活着的野人，当场结算这一波（也让 HUD 的袭击标签立即消失）
+  if (G.raid && G.raid.active && aliveRaiders().length === 0) endRaid(G.raid.killed > 0 && G.raid.lost === 0);
+}
+
 /* ===== js/40-logic/tide.js (74 行) ===== */
 /* ---------- 潮汐：12 游戏小时一个周期；高潮约 01:30 / 13:30，低潮约 07:30 / 19:30 ---------- */
 const TIDE_PERIOD = 720, TIDE_PHASE = 90;
@@ -11307,7 +12050,7 @@ function settleTraps() {
   if (got > 0) toast('潮水退下去，竹鱼笼里有动静了——去收笼！', 'good');
 }
 
-/* ===== js/40-logic/targeting.js (127 行) ===== */
+/* ===== js/40-logic/targeting.js (141 行) ===== */
 /* ---------- 距离 / 邻近判定（v0.30：空间桶近邻查询，大岛不再全量扫 G.objs） ---------- */
 function nearLitFire(x, y, r) {
   const rr = r || 3.4;
@@ -11347,7 +12090,7 @@ function maybeSick(chance) {
 
 /* ---------- 交互目标 ---------- */
 function findTarget() {
-  const p = G.player; let best = null, bestScore = 1.8;
+  const p = G.player; let best = null, bestScore = 1.8, bestDist = 1e9;
   for (const o of getNearbyObjs(G, p.x, p.y, 2.8)) {
     const dx = o.x + 0.5 - p.x, dy = o.y + 0.5 - p.y;
     let d = Math.hypot(dx, dy);
@@ -11355,12 +12098,26 @@ function findTarget() {
     if (o.t === 'pond') d -= 0.25;
     if (o.t === 'wreck') d -= 0.25;
     if (o.t === 'campfire' || o.t === 'chest' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'cache' || o.t === 'stove' || o.t === 'ruin' || o.t === 'greatbanyan') d -= 0.3;
-    if (d < bestScore) { bestScore = d; best = o; }
+    if (d < bestScore) { bestScore = d; bestDist = Math.hypot(dx, dy); best = o; }
   }
+  // v0.33：附近的野人优先成为 F 交互目标（伪物件坐标对齐 obj 的格心约定）
+  let rb = null, rd = 2.45;
+  if (Array.isArray(G.raiders)) {
+    for (const r of G.raiders) {
+      if (!r || r.dead) continue;
+      const d = Math.hypot(r.x - p.x, r.y - p.y);
+      if (d < rd) { rd = d; rb = r; }
+    }
+  }
+  if (rb && (!best || rd <= bestDist + 0.35)) return { t: 'raider', x: rb.x - 0.5, y: rb.y - 0.5, _r: rb };
   return best;
 }
 
 function actionInfo(o) {
+  if (o && o.t === 'raider' && o._r) {
+    const wpn = currentWeapon();
+    return { label: `攻击${o._r.name}（${wpn.n}）`, dur: wpn.dur / attrAgiSpeed() };
+  }
   const def = OBJ_DEF[o.t]; let dur = def.dur, label = def.verb;
   if (o.t === 'chest') return { label: '打开木箱', dur: 0.3 };
   if (o.t === 'campfire') {
@@ -11435,7 +12192,7 @@ function tryInteract() {
   G.player.action.end = G.gm + G.player.action.dur;
 }
 
-/* ===== js/40-logic/actions.js (601 行) ===== */
+/* ===== js/40-logic/actions.js (614 行) ===== */
 /* ---------- 采集动作 → 音效（v0.29） ---------- */
 const ACTION_SFX = {
   palm: 'rustle', tree: 'chop', bamboo: 'chop', banyan: 'chop', ironwood: 'chop', teak: 'chop',
@@ -11533,6 +12290,14 @@ function finishAction(a) {
   const sf = ACTION_SFX[o.t];
   if (sf && typeof sfx === 'function') sfx(sf);
   switch (o.t) {
+    case 'raider': {
+      const r = o._r;
+      if (r && !r.dead) {
+        if (Math.hypot(r.x - p.x, r.y - p.y) <= 2.75) playerAttackRaider(r);
+        else { addFloat(p.x, p.y, '扑空', { h: 108, color: '#e6e0c8', size: 20 }); if (typeof sfx === 'function') sfx('swing'); }
+      }
+      break;
+    }
     case 'exercise': {
       p.hunger = clamp(p.hunger - 1.8, 0, 100);
       p.thirst = clamp(p.thirst - 1.8, 0, 100);
@@ -11593,7 +12358,8 @@ function finishAction(a) {
       p.san = clamp(p.san + 14, 0, 100);
       p.thirst = clamp(p.thirst - 5, 0, 100);
       G.flags.banyanRestAt = G.gm;
-      toast('你靠在千年巨榕的气根旁歇了一会儿，听着树叶沙沙响，心慢慢静下来……（精神 +14，水分 -5）', 'good');
+      addWild(-3, '巨榕静心', { float: true });
+      toast('你靠在千年巨榕的气根旁歇了一会儿，听着树叶沙沙响，心慢慢静下来……（精神 +14，水分 -5，野性 -3）', 'good');
       break;
     }
     case 'rock': {
@@ -11621,9 +12387,13 @@ function finishAction(a) {
       const filled = has('cup');
       p.thirst = clamp(p.thirst + 28, 0, 100);
       if (filled) { take('cup', 1); give('cup_w', 1); }
-      if (has('purify')) { take('purify', 1); toast('喝了个饱，还接满了一杯清水。（用了一片净水片）', 'good'); }
-      else if (filled) { toast('先接满一杯竹杯清水收好，又捧水喝了个饱。', 'good'); maybeSick(0.12); }
-      else { toast('你捧起水塘里的水喝了个饱。', 'good'); maybeSick(0.22); }
+      if (has('purify')) { take('purify', 1); if (filled) { take('cup', 1); give('cup_w', 1); } addWild(-1, '净水', { float: true }); toast('喝了个饱，还接满了一杯清水。（用了一片净水片，野性 -1）', 'good'); }
+      else {
+        const gain = filled ? 3 : 4;
+        addWild(gain, '喝生水', { float: true });
+        if (filled) { toast(`先接满一杯竹杯清水收好，又捧着塘边的生水喝了个饱——土腥味让你喉咙发紧（野性 +${gain}）。`, 'warn'); maybeSick(0.12); }
+        else { toast(`你捧起水塘里的生水喝了个饱——水里的泥沙和腥气让你喉咙发紧（野性 +${gain}）。`, 'warn'); maybeSick(0.22); }
+      }
       break;
     }
     case 'fish': {
@@ -12105,7 +12875,7 @@ function tryLightFire(o) {
   toast('没有火源。需要：打火机 / 火把 / 燧石+干草 / 木材+树枝。', 'warn');
 }
 
-/* ===== js/40-logic/sleep.js (51 行) ===== */
+/* ===== js/40-logic/sleep.js (57 行) ===== */
 /* ---------- 睡觉 ----------
  * v0.20：回庇护所睡觉 = 进屋把门关好过夜。
  *   - 屋里 / 3.4 格内有燃着的营火或泥灶：野兽整夜不敢靠近，直接睡到天亮；
@@ -12115,6 +12885,11 @@ function tryLightFire(o) {
  */
 function sleepInShelter(kind, o) {
   const p = G.player;
+  // v0.33：野人正在附近嚎叫，没法合眼
+  if (typeof hasActiveRaid === 'function' && hasActiveRaid()) {
+    toast('野人还在附近嚎叫，现在根本不可能合眼——先击退他们，或跑远甩开再回来睡。', 'warn');
+    return;
+  }
   const tod = G.gm % 1440;
   let toNext = tod < 360 ? (360 - tod) : (1440 - tod + 360);
   if (toNext < 30) { toast('还不算太晚，再撑一会儿。'); return; }
@@ -12133,6 +12908,7 @@ function sleepInShelter(kind, o) {
   p.hp = clamp(p.hp + (inStone ? 30 : inBam ? 26 : inHut ? 20 : 14) * rec, 0, 100);
   p.temp = lerp(p.temp, 36.6, 0.6 * Math.min(1, rec + 0.15));
   p.wet = clamp(p.wet - (inStone ? 65 : inBam ? 55 : inHut ? 40 : 20) * rec, 0, 100);
+  addWild(-3 * rec, '庇护所安眠', { float: true });
   const nm = (o && SHELTERS[o.t]) ? SHELTERS[o.t].n : '窝棚';
   const hadFire = !!(o && shelterHasFire(o));
   G.gm += actualToNext;
@@ -12158,7 +12934,7 @@ function sleepInShelter(kind, o) {
   toast(slMsg, 'good');
 }
 
-/* ===== js/40-logic/use-item.js (76 行) ===== */
+/* ===== js/40-logic/use-item.js (90 行) ===== */
 /* ---------- 物品使用 ---------- */
 function useItem(id) {
   if (!G || G.over || !G.inv[id]) return;
@@ -12177,7 +12953,19 @@ function useItem(id) {
     if (it.heal) p.hp = clamp(p.hp + it.heal, 0, 100);
     if (typeof sfx === 'function') sfx((id === 'cup_w' || id === 'water_bottle') ? 'drink' : 'eat');
     if (it.heal) { const pp = G.player; addFloat(pp.x, pp.y, '+' + it.heal, { color: '#8ee08a', size: 20, h: 108 }); }
-    toast(id === 'cup_w' ? '你端起竹杯，把清水喝了个干净。' : `你吃了${it.n}。`, id === 'cup_w' ? 'good' : undefined);
+    // v0.33：生食推高野性，烤熟 / 风干的热食安抚野性
+    let wildNote = '';
+    if (it.rawSick) {
+      const gain = wildFromRawFood(it);
+      const ch = addWild(gain, '生食', { float: true });
+      if (ch) wildNote = ` 生食让原始冲动在体内翻涌（野性 +${Math.round(gain)}）。`;
+    } else if (isCookedMeal(id, it)) {
+      const beforeW = G.wild;
+      addWild(-1.5, '热食', { float: true });
+      if (G.wild < beforeW) wildNote = ' 一口热食下肚，心绪安稳了些（野性 -1.5）。';
+    }
+    toast((id === 'cup_w' ? '你端起竹杯，把清水喝了个干净。' : `你吃了${it.n}。`) + wildNote, it.rawSick ? 'warn' : (id === 'cup_w' ? 'good' : undefined));
+    if (G.over) return;
     if (it.rawSick) maybeSick(it.rawSick);
     return;
   }
@@ -12202,11 +12990,13 @@ function useItem(id) {
     take(id, 1); const m = G.perk.med ? 2 : 1;
     p.hp = clamp(p.hp + 30 * m, 0, 100);
     if (p.sick) { p.sick = false; p.sickUntil = 0; }
-    toast('处理了伤口，吃了药，感觉好多了。', 'good'); return;
+    addWild(-2, '包扎疗伤', { float: true });
+    toast('处理了伤口，吃了药，感觉好多了。（野性 -2）', 'good'); return;
   }
   if (id === 'purify') {
     take(id, 1); p.thirst = clamp(p.thirst + 22, 0, 100);
-    toast('净水片化开了……你喝下一份干净的水。（下次在水塘喝水会自动使用）', 'good'); return;
+    addWild(-1, '净水', { float: true });
+    toast('净水片化开了……你喝下一份干净的水。（下次在水塘喝水会自动使用；野性 -1）', 'good'); return;
   }
   if (id === 'battery') {
     take(id, 1);
@@ -12385,7 +13175,7 @@ function onNewDay() {
   }
 }
 
-/* ===== js/40-logic/update.js (288 行) ===== */
+/* ===== js/40-logic/update.js (294 行) ===== */
 /* ---------- 主更新 ---------- */
 let targetTimer = 0;
 let stepAcc = 0, stepAlt = 0;
@@ -12527,6 +13317,9 @@ function updateGame(dt) {
   /* 夜间野兽：醒着在屋外 / 附近无火时，每 15 游戏秒判定一次（暂停不走、倍速同步加快） */
   beastTick(gdt);
   if (G.over) return;
+  /* v0.33：野人每 6 天黄昏来袭（实时追击 / 战斗 / 追丢退场） */
+  raidTick(gdt, dg);
+  if (G.over) return;
 
   /* 状态结算 */
   const nearFire = nearLitFire(p.x, p.y, 3.4);
@@ -12558,6 +13351,9 @@ function updateGame(dt) {
   if (banyanShel) dS += (hour >= 8 && hour < 17 ? 0.045 : 0.018);   // v0.31：巨榕树荫安神
   if (p.hunger <= 0 || p.thirst <= 0) dS -= 0.035;
   p.san = clamp(p.san + dS * dg, 0, 100);
+  /* v0.33：人性 / 野性——低精神、饥渴、重伤持续推高野性；安稳有火有屋檐的日常缓慢回落 */
+  wildTick(dg, p, nearFire, shel);
+  if (G.over) return;
 
   // 体温
   let env = 26 + 6 * Math.cos((hour - 14) / 24 * 6.2832);
@@ -13622,7 +14418,7 @@ function showEnding(info) {
   refreshMenu();
 }
 
-/* ===== js/50-ui/hud.js (219 行) ===== */
+/* ===== js/50-ui/hud.js (245 行) ===== */
 /* 游戏内 HUD：状态条 / 环境信息 / 物品栏 / 提示 / 刻日 */
 /* =========================================================
  * HUD
@@ -13655,7 +14451,8 @@ function toggleStatusBars() {
 
 const STAT_DEFS = [
   ['hp', '生命', '#e05a4f'], ['hunger', '饱食', '#e0a04f'], ['thirst', '水分', '#4fa3e0'],
-  ['san', '精神', '#b07fe0'], ['temp', '体温', '#ffd27f'], ['wet', '潮湿', '#7fbfd9']
+  ['san', '精神', '#b07fe0'], ['temp', '体温', '#ffd27f'], ['wet', '潮湿', '#7fbfd9'],
+  ['humanity', '人性', '#d8b45a'], ['wild', '野性', '#c0453a']
 ];
 function buildStatsDom() {
   const box = $('stats'); box.innerHTML = '';
@@ -13739,6 +14536,9 @@ function updateHUD(force) {
   setBar('san', p.san, Math.round(p.san));
   setBar('temp', (p.temp - 32) / (42 - 32) * 100, p.temp.toFixed(1) + '°');
   setBar('wet', p.wet, Math.round(p.wet) + '%');
+  const wildNow = typeof ensureWild === 'function' ? ensureWild() : 0;
+  setBar('humanity', 100 - wildNow, Math.round(100 - wildNow));
+  setBar('wild', wildNow, Math.round(wildNow));
 
   // 状态标签
   const tags = [];
@@ -13757,6 +14557,17 @@ function updateHUD(force) {
   else if (banyanNear && isRainNow) tags.push('<span class="tag ok">巨榕树冠挡雨</span>');
   else if (banyanNear && hNow >= 8 && hNow < 17) tags.push('<span class="tag ok">巨榕树荫</span>');
   if (G.wind > 0) tags.push(`<span class="tag ${G.wind >= 2 ? '' : 'info'}">${windName(G.wind)}</span>`);
+  if (typeof wildNow === 'number') {
+    if (wildNow >= 75) tags.push('<span class="tag">野性失控边缘</span>');
+    else if (wildNow >= 50) tags.push('<span class="tag">野性缠身</span>');
+    else if (wildNow >= 25) tags.push('<span class="tag">野性滋长</span>');
+    else if (wildNow === 0) tags.push('<span class="tag ok">人性完整</span>');
+  }
+  if (typeof hasActiveRaid === 'function' && hasActiveRaid()) {
+    const ra = G.raiders.filter(r => !r.dead);
+    const ec = ra.filter(r => r.elite).length;
+    tags.push(`<span class="tag">⚔ 野人袭击！剩 ${ra.length}${ec ? '（精英 ' + ec + '）' : ''}</span>`);
+  }
   if (typeof isBeastNightNow === 'function' && isBeastNightNow()) {
     if (nearFire) tags.push('<span class="tag ok">火堆驱兽</span>');
     else {
@@ -13804,6 +14615,16 @@ function updateHUD(force) {
     const w = currentWeapon();
     cwp.textContent = `武器：${w.ic} ${w.n}（伤害约 ${Math.round(w.dmg * attrDamageMul())} · 20% 效果拔群）`;
   }
+  const crd = $('cRaid');
+  if (crd && typeof nextRaidDay === 'function') {
+    if (typeof hasActiveRaid === 'function' && hasActiveRaid()) {
+      const ra = G.raiders.filter(r => !r.dead);
+      crd.textContent = `野人袭击：第 ${G.raid.wave} 波 · 还剩 ${ra.length} 个`;
+    } else {
+      const nd = nextRaidDay(), left = nd - day;
+      crd.textContent = `野人：第 ${nd} 天 17:00 来袭（${left <= 0 ? '今天黄昏' : left + ' 天后'}）`;
+    }
+  }
   cw.textContent = `${wxName[wx]} · ${windName(G.wind || 0)} · 体感${Math.round(26 + 6 * Math.cos((hour - 14) / 24 * 6.2832) - ((hour >= 19 || hour < 6) ? 5 : 0) - (wx === 'rain' ? 6 : wx === 'storm' ? 8 : 0) - (banyanNear && !isRainNow && hour >= 8 && hour < 17 ? 2 : 0))}°C`;
 
   // 提示
@@ -13814,7 +14635,7 @@ function updateHUD(force) {
     const dem = SHELTERS[G.target.t] ? ' · <b>X</b> 拆除回收部分材料'
       : (G.target.t === 'chest' && chestUsed(G.target.store || {}) === 0 ? ' · <b>X</b> 拆掉木箱（回收 3 木材）' : '');
     const nightBeast = (SHELTERS[G.target.t] && typeof isBeastNightNow === 'function' && isBeastNightNow() && !shelterHasFire(G.target)) ? ' · 屋里没火，睡觉得防野兽撞门' : '';
-    const atkTip = WILD_ANIMALS[G.target.t] ? ' · <b>J</b> 手击 · <b>K</b> 脚踢 · <b>Q</b> 换武器' : '';
+    const atkTip = (WILD_ANIMALS[G.target.t] || G.target.t === 'raider') ? ' · <b>J</b> 手击 · <b>K</b> 脚踢 · <b>Q</b> 换武器' : '';
     hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}${nightBeast}${atkTip}`;
   } else if (p.action) {
     hint.innerHTML = `正在 ${p.action.label}……`;
@@ -13839,7 +14660,8 @@ function doTally() {
   const d = dayOf(G);
   if (G.tallyDay === d) { toast('今天已经刻过了。'); return; }
   G.tally++; G.tallyDay = d;
-  toast(`你在木签上郑重划下一道刻痕：已刻 ${G.tally} 天。`, 'good');
+  addWild(-2, '刻痕记事', { float: true });
+  toast(`你在木签上郑重划下一道刻痕：已刻 ${G.tally} 天。刻痕提醒着你还是个人（野性 -2）。`, 'good');
 }
 
 /* ===== js/50-ui/hover.js (140 行) ===== */
@@ -14323,7 +15145,7 @@ function startGame(cfg) {
   buildHotbar();
   updateHUD(true);
   updateRunModeUI();
-  const tips = ['你在沙滩上醒来，头还有点晕……', 'WASD 移动，按 Shift 切换走路 / 跑步模式（跑步更耗体力，不用长按），靠近物体按 F 互动。', '摘椰子、找水塘、捡浮木——天黑前生一堆火。', '口袋里的镁棒配干草/棕榈叶就能生火：点营火时自动用。', '岛中央的岩山上有被碎石堵住的石窟：带上石镐凿开能翻出石料和旧物，但洞会塌，不能当庇护所——想安稳过夜还得自己盖。', '岛中央还有一棵千年巨榕：雨天挡雨、白天遮阴，按 F 可在树下歇脚恢复精神。丛林里有竹林、野香蕉丛、野木瓜树和蜂巢；按 C 看看能造什么。', '岛上散落着遇难者留下的补给箱（小地图金色标记），撬开能拿到物资和前人线索；夜里手里有火把，还有机会把扑来的野兽逼退。'];
+  const tips = ['你在沙滩上醒来，头还有点晕……', 'WASD 移动，按 Shift 切换走路 / 跑步模式（跑步更耗体力，不用长按），靠近物体按 F 互动。', '摘椰子、找水塘、捡浮木——天黑前生一堆火。', '口袋里的镁棒配干草/棕榈叶就能生火：点营火时自动用。', '岛中央的岩山上有被碎石堵住的石窟：带上石镐凿开能翻出石料和旧物，但洞会塌，不能当庇护所——想安稳过夜还得自己盖。', '岛中央还有一棵千年巨榕：雨天挡雨、白天遮阴，按 F 可在树下歇脚恢复精神。丛林里有竹林、野香蕉丛、野木瓜树和蜂巢；按 C 看看能造什么。', '岛上散落着遇难者留下的补给箱（小地图金色标记），撬开能拿到物资和前人线索；夜里手里有火把，还有机会把扑来的野兽逼退。', '⚠️ 每 6 天黄昏 17:00 会有一波野人来袭，第 N 波 N 个人，每人 30% 概率是精英野人（主角男→精英女野人 / 主角女→精英男野人）。16:00 会有预警；打不过可以跑远甩开他们。', '左上角多了一条「人性 / 野性」：吃生肉、喝生水、受伤、精神低于 30 都会推高野性；野性满 100 会沦为野人而失败！多吃烤熟的热食、在庇护所安睡、每天按 R 刻痕、去巨榕下静心，都能把人性拉回来。'];
   let i = 0;
   const t = setInterval(() => { if (!G || curScreen !== 'game') { clearInterval(t); return; } toast(tips[i++], 'good'); if (i >= tips.length) clearInterval(t); }, 900);
   saveGame();

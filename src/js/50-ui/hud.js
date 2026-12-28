@@ -30,7 +30,8 @@ function toggleStatusBars() {
 
 const STAT_DEFS = [
   ['hp', '生命', '#e05a4f'], ['hunger', '饱食', '#e0a04f'], ['thirst', '水分', '#4fa3e0'],
-  ['san', '精神', '#b07fe0'], ['temp', '体温', '#ffd27f'], ['wet', '潮湿', '#7fbfd9']
+  ['san', '精神', '#b07fe0'], ['temp', '体温', '#ffd27f'], ['wet', '潮湿', '#7fbfd9'],
+  ['humanity', '人性', '#d8b45a'], ['wild', '野性', '#c0453a']
 ];
 function buildStatsDom() {
   const box = $('stats'); box.innerHTML = '';
@@ -114,6 +115,9 @@ function updateHUD(force) {
   setBar('san', p.san, Math.round(p.san));
   setBar('temp', (p.temp - 32) / (42 - 32) * 100, p.temp.toFixed(1) + '°');
   setBar('wet', p.wet, Math.round(p.wet) + '%');
+  const wildNow = typeof ensureWild === 'function' ? ensureWild() : 0;
+  setBar('humanity', 100 - wildNow, Math.round(100 - wildNow));
+  setBar('wild', wildNow, Math.round(wildNow));
 
   // 状态标签
   const tags = [];
@@ -132,6 +136,17 @@ function updateHUD(force) {
   else if (banyanNear && isRainNow) tags.push('<span class="tag ok">巨榕树冠挡雨</span>');
   else if (banyanNear && hNow >= 8 && hNow < 17) tags.push('<span class="tag ok">巨榕树荫</span>');
   if (G.wind > 0) tags.push(`<span class="tag ${G.wind >= 2 ? '' : 'info'}">${windName(G.wind)}</span>`);
+  if (typeof wildNow === 'number') {
+    if (wildNow >= 75) tags.push('<span class="tag">野性失控边缘</span>');
+    else if (wildNow >= 50) tags.push('<span class="tag">野性缠身</span>');
+    else if (wildNow >= 25) tags.push('<span class="tag">野性滋长</span>');
+    else if (wildNow === 0) tags.push('<span class="tag ok">人性完整</span>');
+  }
+  if (typeof hasActiveRaid === 'function' && hasActiveRaid()) {
+    const ra = G.raiders.filter(r => !r.dead);
+    const ec = ra.filter(r => r.elite).length;
+    tags.push(`<span class="tag">⚔ 野人袭击！剩 ${ra.length}${ec ? '（精英 ' + ec + '）' : ''}</span>`);
+  }
   if (typeof isBeastNightNow === 'function' && isBeastNightNow()) {
     if (nearFire) tags.push('<span class="tag ok">火堆驱兽</span>');
     else {
@@ -179,6 +194,16 @@ function updateHUD(force) {
     const w = currentWeapon();
     cwp.textContent = `武器：${w.ic} ${w.n}（伤害约 ${Math.round(w.dmg * attrDamageMul())} · 20% 效果拔群）`;
   }
+  const crd = $('cRaid');
+  if (crd && typeof nextRaidDay === 'function') {
+    if (typeof hasActiveRaid === 'function' && hasActiveRaid()) {
+      const ra = G.raiders.filter(r => !r.dead);
+      crd.textContent = `野人袭击：第 ${G.raid.wave} 波 · 还剩 ${ra.length} 个`;
+    } else {
+      const nd = nextRaidDay(), left = nd - day;
+      crd.textContent = `野人：第 ${nd} 天 17:00 来袭（${left <= 0 ? '今天黄昏' : left + ' 天后'}）`;
+    }
+  }
   cw.textContent = `${wxName[wx]} · ${windName(G.wind || 0)} · 体感${Math.round(26 + 6 * Math.cos((hour - 14) / 24 * 6.2832) - ((hour >= 19 || hour < 6) ? 5 : 0) - (wx === 'rain' ? 6 : wx === 'storm' ? 8 : 0) - (banyanNear && !isRainNow && hour >= 8 && hour < 17 ? 2 : 0))}°C`;
 
   // 提示
@@ -189,7 +214,7 @@ function updateHUD(force) {
     const dem = SHELTERS[G.target.t] ? ' · <b>X</b> 拆除回收部分材料'
       : (G.target.t === 'chest' && chestUsed(G.target.store || {}) === 0 ? ' · <b>X</b> 拆掉木箱（回收 3 木材）' : '');
     const nightBeast = (SHELTERS[G.target.t] && typeof isBeastNightNow === 'function' && isBeastNightNow() && !shelterHasFire(G.target)) ? ' · 屋里没火，睡觉得防野兽撞门' : '';
-    const atkTip = WILD_ANIMALS[G.target.t] ? ' · <b>J</b> 手击 · <b>K</b> 脚踢 · <b>Q</b> 换武器' : '';
+    const atkTip = (WILD_ANIMALS[G.target.t] || G.target.t === 'raider') ? ' · <b>J</b> 手击 · <b>K</b> 脚踢 · <b>Q</b> 换武器' : '';
     hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}${nightBeast}${atkTip}`;
   } else if (p.action) {
     hint.innerHTML = `正在 ${p.action.label}……`;
@@ -214,5 +239,6 @@ function doTally() {
   const d = dayOf(G);
   if (G.tallyDay === d) { toast('今天已经刻过了。'); return; }
   G.tally++; G.tallyDay = d;
-  toast(`你在木签上郑重划下一道刻痕：已刻 ${G.tally} 天。`, 'good');
+  addWild(-2, '刻痕记事', { float: true });
+  toast(`你在木签上郑重划下一道刻痕：已刻 ${G.tally} 天。刻痕提醒着你还是个人（野性 -2）。`, 'good');
 }

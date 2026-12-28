@@ -28,7 +28,7 @@
 #cgSkip:hover{border-color:#ffb27a;color:#fff;background:rgba(40,60,80,.7);transform:translateY(-1px);}
 
 /* ---------- 结算 ---------- */
-#scr-end .panel{width:560px;text-align:center;}
+#scr-end .panel{width:560px;max-width:calc(100vw - 24px);text-align:center;}
 #endTitle{font-family:"STKaiti","KaiTi","Songti SC",serif;font-size:44px;color:#f6e6c0;margin:0;letter-spacing:8px;text-shadow:0 3px 0 #6b3f12;}
 #endSub{color:var(--sub);margin:8px 0 16px;font-size:14px;letter-spacing:1px;}
 #endStats{text-align:left;font-size:13.5px;margin:6px 0 12px;}

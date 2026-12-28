@@ -150,6 +150,31 @@ function loadGame() {
     if (s.beast.last === undefined) s.beast.last = null;
     s.beastFx = null;
     s.floats = [];       // v0.29：浮动伤害数字不存档
+    /* v0.33：人性 / 野性值与野人袭击状态兼容旧存档 */
+    s.wild = clamp(typeof s.wild === 'number' && isFinite(s.wild) ? s.wild : 0, 0, 100);
+    const rd = defaultRaidState();
+    if (!s.raid || typeof s.raid !== 'object') s.raid = rd;
+    else {
+      for (const k in rd) if (typeof s.raid[k] !== typeof rd[k] || (typeof rd[k] === 'number' && !isFinite(s.raid[k]))) s.raid[k] = rd[k];
+    }
+    if (!Array.isArray(s.raiders)) s.raiders = [];
+    s.raiders = s.raiders.filter(r => r && typeof r === 'object' && typeof r.x === 'number' && typeof r.y === 'number');
+    for (const r of s.raiders) {
+      if (!(r.maxHp > 0)) r.maxHp = r.elite ? RAIDER_ELITE.hp : RAIDER_BASE.hp;
+      if (!(r.hp >= 0)) r.hp = r.maxHp;
+      if (!r.gender) r.gender = r.elite ? (s.player && s.player.gender === 'f' ? 'm' : 'f') : 'm';
+      if (!r.name) r.name = r.elite ? (r.gender === 'f' ? '精英女野人' : '精英男野人') : '野人';
+      if (!(r.dmg > 0)) r.dmg = r.elite ? RAIDER_ELITE.dmg : RAIDER_BASE.dmg;
+      if (!(r.speed > 0)) r.speed = r.elite ? RAIDER_ELITE.speed : RAIDER_BASE.speed;
+      if (!(r.reach > 0)) r.reach = r.elite ? RAIDER_ELITE.reach : RAIDER_BASE.reach;
+      if (!(r.radius > 0)) r.radius = r.elite ? RAIDER_ELITE.radius : RAIDER_BASE.radius;
+      if (typeof r.attackCd !== 'number') r.attackCd = 0.5;
+      if (typeof r.windup !== 'number') r.windup = 0;
+      if (typeof r.stagger !== 'number') r.stagger = 0;
+      if (typeof r.anim !== 'number') r.anim = 0;
+      if (r.dirv === undefined) r.dirv = 0;
+      if (!r.face) r.face = 1;
+    }
     /* v0.29 背包上限 20 格：旧存档如果已经带了超过 20 种物品，不强行删物品，只是补新种类前必须先腾格子 */
     /* v0.21 属性与武器兼容旧存档：旧档没有这些字段就从初始值补起 */
     s.attrs = normalizeAttrs(s.attrs);

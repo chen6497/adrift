@@ -95,6 +95,14 @@ function finishAction(a) {
   const sf = ACTION_SFX[o.t];
   if (sf && typeof sfx === 'function') sfx(sf);
   switch (o.t) {
+    case 'raider': {
+      const r = o._r;
+      if (r && !r.dead) {
+        if (Math.hypot(r.x - p.x, r.y - p.y) <= 2.75) playerAttackRaider(r);
+        else { addFloat(p.x, p.y, '扑空', { h: 108, color: '#e6e0c8', size: 20 }); if (typeof sfx === 'function') sfx('swing'); }
+      }
+      break;
+    }
     case 'exercise': {
       p.hunger = clamp(p.hunger - 1.8, 0, 100);
       p.thirst = clamp(p.thirst - 1.8, 0, 100);
@@ -155,7 +163,8 @@ function finishAction(a) {
       p.san = clamp(p.san + 14, 0, 100);
       p.thirst = clamp(p.thirst - 5, 0, 100);
       G.flags.banyanRestAt = G.gm;
-      toast('你靠在千年巨榕的气根旁歇了一会儿，听着树叶沙沙响，心慢慢静下来……（精神 +14，水分 -5）', 'good');
+      addWild(-3, '巨榕静心', { float: true });
+      toast('你靠在千年巨榕的气根旁歇了一会儿，听着树叶沙沙响，心慢慢静下来……（精神 +14，水分 -5，野性 -3）', 'good');
       break;
     }
     case 'rock': {
@@ -183,9 +192,13 @@ function finishAction(a) {
       const filled = has('cup');
       p.thirst = clamp(p.thirst + 28, 0, 100);
       if (filled) { take('cup', 1); give('cup_w', 1); }
-      if (has('purify')) { take('purify', 1); toast('喝了个饱，还接满了一杯清水。（用了一片净水片）', 'good'); }
-      else if (filled) { toast('先接满一杯竹杯清水收好，又捧水喝了个饱。', 'good'); maybeSick(0.12); }
-      else { toast('你捧起水塘里的水喝了个饱。', 'good'); maybeSick(0.22); }
+      if (has('purify')) { take('purify', 1); if (filled) { take('cup', 1); give('cup_w', 1); } addWild(-1, '净水', { float: true }); toast('喝了个饱，还接满了一杯清水。（用了一片净水片，野性 -1）', 'good'); }
+      else {
+        const gain = filled ? 3 : 4;
+        addWild(gain, '喝生水', { float: true });
+        if (filled) { toast(`先接满一杯竹杯清水收好，又捧着塘边的生水喝了个饱——土腥味让你喉咙发紧（野性 +${gain}）。`, 'warn'); maybeSick(0.12); }
+        else { toast(`你捧起水塘里的生水喝了个饱——水里的泥沙和腥气让你喉咙发紧（野性 +${gain}）。`, 'warn'); maybeSick(0.22); }
+      }
       break;
     }
     case 'fish': {

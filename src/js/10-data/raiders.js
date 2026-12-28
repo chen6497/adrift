@@ -1,0 +1,23 @@
+/* =========================================================
+ * 野人袭击事件数据（v0.33）
+ *   - 每 6 天（第 6、12、18… 天）17:00 来一波野人，16:00 提前预警
+ *   - 第 N 波人数 = N（首波 1 人，之后每波 +1 人）
+ *   - 每个野人独立 30% 概率成为「精英野人」：
+ *       主角选男 → 精英是未选女性角色的野人版（女野人）；
+ *       主角选女 → 精英是未选男性角色的野人版（男野人）
+ * ========================================================= */
+const RAID_FIRST_DAY = 6;
+const RAID_INTERVAL_DAYS = 6;
+const RAID_WARN_HOUR = 16;        // 提前一小时预警
+const RAID_SPAWN_HOUR = 17;       // 黄昏来袭（入睡 18:30 之前，必须应对或甩开）
+const RAID_ELITE_CHANCE = 0.30;
+
+const RAIDER_BASE = {
+  hp: 52, dmg: 8, speed: 2.05, attackCd: 1.65, windup: 0.38, reach: 1.15, radius: 0.30,
+};
+const RAIDER_ELITE = {
+  hp: 92, dmg: 12, speed: 2.38, attackCd: 1.30, windup: 0.30, reach: 1.22, radius: 0.33,
+};
+const RAIDER_NAMES = ['野人斥候', '野人猎手', '野人战士', '野人狂徒', '野人头目'];
+const RAID_LOOT_BASE = { cloth: 1, chance: [{ id: 'biscuit', n: 1, p: 0.45 }] };
+const RAID_LOOT_ELITE = { iron: 1, cloth: 1, chance: [{ id: 'bandage', n: 1, p: 0.55 }, { id: 'biscuit', n: 1, p: 0.7 }] };

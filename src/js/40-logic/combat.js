@@ -189,6 +189,7 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
   }
   p.hp = clamp(p.hp - c.dmg, 0, 100);
   p.hurtBy = 'beast';
+  addWild(1.5, '受伤', { float: true, silent: true });
   trainMany(def.onHurt);
   addFloat(p.x, p.y, '-' + c.dmg, {
     h: 112, color: c.crit ? '#ff4d4d' : '#ff8a7a', size: c.crit ? 32 : 24,
@@ -197,7 +198,7 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
   if (typeof sfx === 'function') sfx(c.crit ? 'critHurt' : 'hurt');
   if (def.poison && p.hp > 0) {
     const poisoned = (rolls && rolls.counter && typeof rolls.counter.poison === 'boolean') ? rolls.counter.poison : rnd() < 0.45;
-    if (poisoned) { p.poison = true; toast('伤口一阵发麻——蛇毒在身体里蔓延，嚼清热草能解！', 'warn'); }
+    if (poisoned) { p.poison = true; addWild(1, '中毒', { float: true, silent: true }); toast('伤口一阵发麻——蛇毒在身体里蔓延，嚼清热草能解！', 'warn'); }
   }
   if (p.hp <= 0) { p.hp = 0; ending('beast'); }
 }
@@ -247,6 +248,21 @@ function findStrikeTarget(kind) {
     const score = d - dot * 0.35;
     if (score < bestScore) { bestScore = score; best = o; }
   }
+  // v0.33：野人也可以被 J 手击 / K 脚踢直接打到（伪物件携带 _r 引用）
+  if (Array.isArray(G.raiders)) {
+    for (const r of G.raiders) {
+      if (!r || r.dead) continue;
+      const dx = r.x - p.x, dy = r.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d > reach + 0.2) continue;
+      const sdx = (dx - dy) * 32, sdy = (dx + dy) * 16;
+      const sl = Math.hypot(sdx, sdy) || 1;
+      const dot = (sdx * f[0] + sdy * f[1]) / sl;
+      if (dot < 0.05) continue;
+      const score = d - dot * 0.35;
+      if (score < bestScore) { bestScore = score; best = { t: 'raider', x: r.x - 0.5, y: r.y - 0.5, _r: r }; }
+    }
+  }
   return best;
 }
 function tryStrike(kind, rolls) {
@@ -259,7 +275,10 @@ function tryStrike(kind, rolls) {
   const dur = kind === 'kick' ? 0.46 : 0.30;
   const o = findStrikeTarget(kind);
   p.strike = { type: kind === 'kick' ? 'kick' : 'hand', t: 0, dur, hit: !!o };
-  if (o) {
+  if (o && o.t === 'raider') {
+    const wpn = kind === 'kick' ? KICK_WEAPON : currentWeapon();
+    playerAttackRaider(o._r, rolls, wpn);
+  } else if (o) {
     const wpn = kind === 'kick' ? KICK_WEAPON : currentWeapon();
     playerAttackAnimal(o, rolls, wpn);
   } else if (typeof sfx === 'function') {

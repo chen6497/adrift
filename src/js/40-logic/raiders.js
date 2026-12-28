@@ -1,0 +1,362 @@
+/* =========================================================
+ * 野人袭击事件逻辑（v0.33）
+ *   - 每 6 天一波：第 6、12、18… 天 16:00 预警、17:00 来袭；第 N 波 N 人
+ *   - 每个野人 30% 概率精英；精英用主角未选性别的角色精灵（野人化涂装）
+ *   - 野人是实时敌怪：从四周逼近、蓄力挥棒、可被 J/K/F 与当前武器击退
+ *   - 打不过可以跑：野人追丢 14 秒后会退回丛林；入夜前没解决也可以继续打
+ *   - 全部击退：野性 -3（守住营地也守住人性），掉落破布 / 铁片 / 饼干 / 急救包
+ *   - 精英属性约为普通 1.8 倍生命、1.5 倍伤害、更快出手
+ * ========================================================= */
+function defaultRaidState() {
+  return { doneDay: 0, warnedDay: 0, wave: 0, active: false, killed: 0, lost: 0, cleared: 0, lastResult: null, nextDay: RAID_FIRST_DAY };
+}
+function ensureRaidState() {
+  if (!G) return null;
+  if (!G.raid || typeof G.raid !== 'object') G.raid = defaultRaidState();
+  const st = G.raid;
+  if (!Array.isArray(G.raiders)) G.raiders = [];
+  for (const k of ['doneDay', 'warnedDay', 'wave', 'killed', 'lost', 'cleared']) {
+    if (typeof st[k] !== 'number' || !isFinite(st[k])) st[k] = 0;
+  }
+  st.active = !!st.active;
+  for (const r of G.raiders) {
+    if (!r || typeof r !== 'object') continue;
+    if (!(r.maxHp > 0)) r.maxHp = r.elite ? RAIDER_ELITE.hp : RAIDER_BASE.hp;
+    if (!(r.hp >= 0)) r.hp = r.maxHp;
+    if (typeof r.attackCd !== 'number') r.attackCd = 0.5;
+    if (typeof r.windup !== 'number') r.windup = 0;
+    if (typeof r.stagger !== 'number') r.stagger = 0;
+    if (typeof r.anim !== 'number') r.anim = 0;
+    if (typeof r.x !== 'number' || typeof r.y !== 'number') { r.x = G.player ? G.player.x + 2 : 1; r.y = G.player ? G.player.y : 1; }
+    if (!r.gender) r.gender = r.elite ? (G.player && G.player.gender === 'f' ? 'm' : 'f') : 'm';
+    if (!r.dirv && r.dirv !== 0) r.dirv = 1;
+    if (!r.face) r.face = 1;
+  }
+  return st;
+}
+function raidWaveForDay(day) {
+  return (day >= RAID_FIRST_DAY && day % RAID_INTERVAL_DAYS === 0) ? Math.floor(day / RAID_INTERVAL_DAYS) : 0;
+}
+function nextRaidDay() {
+  if (!G) return RAID_FIRST_DAY;
+  const st = ensureRaidState();
+  const day = dayOf(G);
+  let next = Math.max(RAID_FIRST_DAY, (Math.floor(st.doneDay / RAID_INTERVAL_DAYS) + 1) * RAID_INTERVAL_DAYS);
+  while (next < day) next += RAID_INTERVAL_DAYS;
+  return next;
+}
+function aliveRaiders() {
+  if (!G || !Array.isArray(G.raiders)) return [];
+  return G.raiders.filter(r => r && !r.dead);
+}
+function hasActiveRaid() {
+  if (!G || !G.raid || !G.raid.active) return false;
+  return aliveRaiders().length > 0;
+}
+function raidEnemyGender(role) {
+  // 主角男 → 未选女角色（f）；主角女 → 未选男角色（m）；普通野人随机
+  const hero = G && G.player && G.player.gender === 'f' ? 'f' : 'm';
+  if (role === 'elite') return hero === 'f' ? 'm' : 'f';
+  return rnd() < 0.5 ? 'f' : 'm';
+}
+
+/* 在玩家周围 9~14 格的可行走陆地上找一个野人落脚点 */
+function findRaiderSpawn(idx, count) {
+  const p = G.player, N = G.size;
+  const ok = (x, y) => {
+    if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1) return false;
+    if (tileBlockedForCircle(G, Math.floor(x), Math.floor(y))) return false;
+    if (blockedAt(G, x, y)) return false;
+    return true;
+  };
+  for (let attempt = 0; attempt < 72; attempt++) {
+    const base = count > 1 ? (idx / count) * Math.PI * 2 : 0;
+    const ang = base + 0.35 + (attempt % 6) * 0.35 + rnd() * 0.5;
+    const rad = 9 + rnd() * 5;
+    let x = p.x + Math.cos(ang) * rad, y = p.y + Math.sin(ang) * rad;
+    if (!ok(x, y)) continue;
+    const res = resolveCircleWorld(G, x, y, 0.31);
+    if (Math.hypot(res.x - p.x, res.y - p.y) < 5.5) continue;
+    return { x: res.x, y: res.y };
+  }
+  // 兜底：由近到远找第一块可行走陆地
+  for (let rad = 3; rad <= 15; rad++) {
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const x = p.x + Math.cos(a) * rad, y = p.y + Math.sin(a) * rad;
+      if (!ok(x, y)) continue;
+      const res = resolveCircleWorld(G, x, y, 0.31);
+      return { x: res.x, y: res.y };
+    }
+  }
+  return { x: p.x + 1.5, y: p.y + 0.5 };
+}
+
+/* 生成第 day 天的一波野人；测试可通过 opts.eliteFlags 指定每个野人是否精英 */
+function spawnRaid(day, opts) {
+  if (!G || G.over) return [];
+  const st = ensureRaidState();
+  opts = opts || {};
+  const wave = Math.max(1, Math.floor(day / RAID_INTERVAL_DAYS));
+  const count = opts.count === undefined ? wave : Math.max(1, opts.count | 0);
+  const p = G.player;
+  const spawned = [];
+  for (let i = 0; i < count; i++) {
+    const elite = opts.eliteFlags ? !!opts.eliteFlags[i] : rnd() < RAID_ELITE_CHANCE;
+    const gender = elite ? raidEnemyGender('elite') : raidEnemyGender('normal');
+    const def = elite ? RAIDER_ELITE : RAIDER_BASE;
+    const pos = opts.positions && opts.positions[i] ? opts.positions[i] : findRaiderSpawn(i, count);
+    const r = {
+      id: 'r' + day + '_' + i + '_' + (G.seedInt || 0),
+      x: pos.x, y: pos.y,
+      gender, elite,
+      name: elite ? (gender === 'f' ? '精英女野人' : '精英男野人') : '野人',
+      hp: def.hp, maxHp: def.hp, dmg: def.dmg, speed: def.speed,
+      attackCd: 0.55 + i * 0.22, windup: 0, windupTotal: 0, attackAnim: 0,
+      reach: def.reach, radius: def.radius,
+      face: p.x >= pos.x ? 1 : -1, dirv: 0, anim: rnd() * 2, moving: false,
+      stagger: 0, hurtFlash: 0, lostT: 0, side: i % 2 ? 1 : -1,
+      dead: false, deadT: 0, cause: null,
+    };
+    G.raiders.push(r);
+    spawned.push(r);
+  }
+  st.doneDay = day; st.wave = wave; st.active = true; st.killed = 0; st.lost = 0; st.lastResult = null;
+  const eliteNames = spawned.filter(r => r.elite).map(r => r.name);
+  const eliteTxt = eliteNames.length ? `其中 ${eliteNames.length} 个是精英（${eliteNames.join('、')}）！` : '';
+  toast(`🔥 黄昏的丛林里响起嚎叫——第 ${wave} 波野人杀过来了：${count} 个野人！${eliteTxt}按 J / K 迎战，或趁现在跑远甩开他们。`, 'warn');
+  if (typeof sfx === 'function') sfx('warn');
+  G.flags = G.flags || {};
+  G.flags.raidWaves = (G.flags.raidWaves || 0) + 1;
+  G.dirtyHud = true;
+  return spawned;
+}
+
+/* 每帧更新：日期预警 / 生成 / 追击 / 攻击 / 脱离 */
+function raidTick(gdt, dg) {
+  if (!G || G.over) return;
+  const st = ensureRaidState();
+  const p = G.player;
+  const day = dayOf(G), hour = hourOf(G);
+  const wave = raidWaveForDay(day);
+  if (wave > 0) {
+    if (hour >= RAID_WARN_HOUR && st.warnedDay < day && st.doneDay < day) {
+      st.warnedDay = day;
+      toast(`⚠️ 远处传来断断续续的骨哨声——今天 ${RAID_SPAWN_HOUR}:00 黄昏，大约 ${wave} 个野人会来袭（每个约 30% 概率是精英）。趁现在备好武器、火把和体力，或者提前远离营地。`, 'warn');
+      if (typeof sfx === 'function') sfx('warn');
+    }
+    if (hour >= RAID_SPAWN_HOUR && st.doneDay < day && !st.active) {
+      spawnRaid(day);
+    }
+  }
+  if (!G.raiders.length) return;
+
+  /* 野人之间的简单分离，避免叠成一个人 */
+  const alive = G.raiders.filter(r => !r.dead);
+  for (let i = 0; i < alive.length; i++) {
+    for (let j = i + 1; j < alive.length; j++) {
+      const a = alive[i], b = alive[j];
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+      if (d > 1e-4 && d < 0.78) {
+        const push = (0.78 - d) * 0.5;
+        const ux = dx / d, uy = dy / d;
+        a.x -= ux * push; a.y -= uy * push;
+        b.x += ux * push; b.y += uy * push;
+      }
+    }
+  }
+
+  for (const r of G.raiders) {
+    if (r.dead) { r.deadT = (r.deadT || 0) + gdt; continue; }
+    r.hurtFlash = Math.max(0, r.hurtFlash - gdt * 3.2);
+    r.stagger = Math.max(0, r.stagger - gdt);
+    r.attackCd = Math.max(0, r.attackCd - gdt);
+    r.attackAnim = Math.max(0, r.attackAnim - gdt);
+    const dx = p.x - r.x, dy = p.y - r.y;
+    const dist = Math.hypot(dx, dy) || 0.0001;
+    const ux = dx / dist, uy = dy / dist;
+    /* 蓄力挥棒：玩家可在 windup 期间走开躲掉 */
+    if (r.windup > 0) {
+      r.windup -= gdt;
+      // 蓄力时面向玩家
+      faceRaiderToward(r, ux, uy);
+      if (r.windup <= 0) {
+        r.windup = 0;
+        r.attackCd = r.elite ? RAIDER_ELITE.attackCd : RAIDER_BASE.attackCd;
+        if (dist <= r.reach + 0.5) {
+          const dead = raiderHitPlayer(r);
+          if (dead || G.over) return;
+        } else {
+          addFloat(r.x, r.y, '落空', { h: 96, color: '#e6e0c8', size: 18 });
+          if (typeof sfx === 'function') sfx('swing');
+        }
+      }
+      r.moving = false;
+      continue;
+    }
+    /* 追丢：跑得够远、足够久，野人骂骂咧咧退回丛林 */
+    if (dist > 24) {
+      r.lostT += gdt;
+      if (r.lostT > 14) {
+        r.dead = true; r.cause = 'retreated'; r.deadT = 1.2;
+        st.lost++;
+        continue;
+      }
+    } else r.lostT = 0;
+
+    if (r.stagger > 0) { r.moving = false; faceRaiderToward(r, ux, uy); continue; }
+
+    /* 近身：开始蓄力 */
+    if (dist <= r.reach && r.attackCd <= 0) {
+      r.windupTotal = r.elite ? RAIDER_ELITE.windup : RAIDER_BASE.windup;
+      r.windup = r.windupTotal;
+      r.attackAnim = 0.38;
+      r.moving = false;
+      faceRaiderToward(r, ux, uy);
+      continue;
+    }
+    /* 否则向玩家逼近 */
+    if (dist > r.reach * 0.86) {
+      const step = r.speed * gdt;
+      let nx = r.x + ux * step, ny = r.y + uy * step;
+      let res = resolveCircleWorld(G, nx, ny, r.radius || 0.3);
+      let moved = Math.hypot(res.x - r.x, res.y - r.y);
+      if (moved < step * 0.32) {
+        // 被树 / 石头卡住：沿切线方向绕一步
+        const s = r.side || 1, c = 0.7071;
+        const ax = ux * c + uy * c * s, ay = -ux * c * s + uy * c;
+        const res2 = resolveCircleWorld(G, r.x + ax * step, r.y + ay * step, r.radius || 0.3);
+        const moved2 = Math.hypot(res2.x - r.x, res2.y - r.y);
+        if (moved2 > moved) { res = res2; moved = moved2; }
+      }
+      const mvx = res.x - r.x, mvy = res.y - r.y;
+      r.x = res.x; r.y = res.y;
+      if (moved > 1e-4) {
+        const dxs = mvx - mvy, dys = mvx + mvy;
+        if (Math.abs(dys) > 0.9 * Math.abs(dxs)) { r.dirv = dys < 0 ? -1 : 1; }
+        else { r.dirv = 0; r.face = dxs > 0 ? 1 : -1; }
+        r.moving = true;
+        r.anim += gdt * (r.speed / 2.55) * 1.12;
+      } else r.moving = false;
+    } else {
+      r.moving = false;
+      faceRaiderToward(r, ux, uy);
+    }
+  }
+
+  /* 清理退场 / 尸体，并检查这一波是否结束 */
+  G.raiders = G.raiders.filter(r => !(r.dead && (r.deadT || 0) > 2.6));
+  if (st.active && aliveRaiders().length === 0) endRaid(st.killed > 0 && st.lost === 0);
+}
+
+function faceRaiderToward(r, ux, uy) {
+  const dxs = ux - uy, dys = ux + uy;
+  if (Math.abs(dys) > 0.9 * Math.abs(dxs)) r.dirv = dys < 0 ? -1 : 1;
+  else { r.dirv = 0; r.face = dxs > 0 ? 1 : -1; }
+}
+
+function endRaid(beaten) {
+  if (!G || !G.raid) return;
+  const st = G.raid;
+  if (!st.active && st.lastResult) return;
+  st.active = false;
+  st.lastResult = beaten ? 'cleared' : 'escaped';
+  if (beaten) {
+    st.cleared++;
+    G.flags = G.flags || {};
+    G.flags.raidWins = (G.flags.raidWins || 0) + 1;
+    addWild(-3, '守住营地', { float: true });
+    toast(`⚔️ 第 ${st.wave} 波野人被全部击退！你守住了营地，也守住了自己的人性（野性 -3）。`, 'good');
+    if (typeof sfx === 'function') sfx('victory');
+  } else {
+    toast('野人的嚎叫声渐渐远去——他们追丢了你的踪迹，骂骂咧咧退回了丛林。', 'good');
+  }
+  G.dirtyHud = true;
+}
+
+/* 野人一棒砸在玩家身上：走敏捷闪避 / 20% 效果拔群 / 体魄减伤 */
+function raiderHitPlayer(r, rolls) {
+  const p = G.player;
+  if (G.over) return true;
+  ensureAttrs();
+  const c = calcAnimalAttack(r.dmg, 1.65, rolls);
+  if (c.dodged) {
+    trainAttr('agi', 0.06);
+    addFloat(p.x, p.y, '闪避', { h: 114, color: '#8fe3ff', size: 24 });
+    if (typeof sfx === 'function') sfx('dodge');
+    return false;
+  }
+  let dmg = c.dmg;
+  if (has('spear')) dmg = Math.max(1, Math.ceil(dmg * 0.75)); // 竹矛横架挡掉一部分力道
+  p.hp = clamp(p.hp - dmg, 0, 100);
+  p.san = clamp(p.san - (r.elite ? 5 : 3), 0, 100);
+  p.hurtBy = 'raider';
+  trainAttr('vit', 0.06);
+  addWild(r.elite ? 2 : 1.5, '受伤', { float: true, silent: true });
+  addFloat(p.x, p.y, '-' + dmg, {
+    h: 112, color: c.crit ? '#ff4d4d' : '#ff8a7a', size: c.crit ? 33 : 25,
+    crit: c.crit, sub: c.crit ? '效果拔群！' : '',
+  });
+  if (typeof sfx === 'function') sfx(c.crit ? 'critHurt' : 'hurt');
+  if (c.crit) toast(`${r.name}一棒砸在你身上——效果拔群！`, 'warn');
+  if (p.hp <= 0) { p.hp = 0; ending('raider'); return true; }
+  return false;
+}
+
+/* 玩家一次攻击命中野人（J/K 即时挥击与 F 蓄力攻击共用） */
+function playerAttackRaider(r, rolls, wpnOverride) {
+  const p = G.player;
+  if (!r || r.dead || G.over) return null;
+  ensureAttrs();
+  const wpn = wpnOverride || currentWeapon();
+  const hit = calcPlayerDamage(wpn, true, rolls && rolls.hit);
+  r.hp = Math.max(0, r.hp - hit.dmg);
+  r.hurtFlash = 1;
+  trainMany({ str: 0.06, vit: 0.04, agi: 0.03, sta: 0.02, dex: 0.015 });
+  addFloat(r.x, r.y, '-' + hit.dmg, {
+    h: r.elite ? 92 : 78, color: hit.crit ? '#ffb347' : '#fff3c4', size: hit.crit ? 34 : 25,
+    crit: hit.crit, sub: hit.crit ? '效果拔群！' : '',
+  });
+  if (typeof sfx === 'function') sfx(hit.crit ? 'crit' : 'hit');
+  if (r.hp <= 0) { raiderDefeated(r, wpn); return { dmg: hit.dmg, crit: hit.crit, killed: true }; }
+  if (hit.crit) {
+    r.stagger = 1.15; r.windup = 0;
+    addFloat(r.x, r.y, '踉跄！', { h: r.elite ? 114 : 100, color: '#ffe066', size: 22 });
+    G.flags = G.flags || {};
+    G.flags.critStaggers = (G.flags.critStaggers || 0) + 1;
+  }
+  return { dmg: hit.dmg, crit: hit.crit, killed: false };
+}
+
+function raiderDefeated(r, wpn) {
+  r.dead = true; r.deadT = 0; r.cause = 'killed';
+  const st = ensureRaidState();
+  st.killed++;
+  G.flags = G.flags || {};
+  G.flags.raidersKilled = (G.flags.raidersKilled || 0) + 1;
+  trainMany({ str: 0.08, vit: 0.05, agi: 0.04 });
+  addFloat(r.x, r.y, '击倒！', { h: r.elite ? 122 : 108, color: '#ffe066', size: 26, dur: 1.25 });
+  if (typeof sfx === 'function') sfx('victory');
+  // 战利品：普通野人掉破布（45% 饼干）；精英必掉铁片 + 破布（55% 急救包 / 70% 饼干）
+  const loot = {};
+  const addLoot = (id, n) => { if (id && n > 0) loot[id] = (loot[id] || 0) + n; };
+  if (r.elite) {
+    addLoot('iron', 1); addLoot('cloth', 1);
+    for (const ch of RAID_LOOT_ELITE.chance) if (rnd() < ch.p) addLoot(ch.id, ch.n);
+  } else {
+    addLoot('cloth', 1);
+    for (const ch of RAID_LOOT_BASE.chance) if (rnd() < ch.p) addLoot(ch.id, ch.n);
+  }
+  const got = [], missed = [];
+  for (const id in loot) {
+    if (bagHasRoomFor(id)) { give(id, loot[id]); got.push(`${ITEMS[id].n}×${loot[id]}`); }
+    else missed.push(`${ITEMS[id].n}×${loot[id]}`);
+  }
+  let msg = `你用${wpn.n}击倒了${r.name}！`;
+  if (got.length) msg += `从他身上找到 ${got.join('、')}。`;
+  if (missed.length) msg += `（背包满了，${missed.join('、')}带不走）`;
+  if (r.elite) { G.flags.elitesKilled = (G.flags.elitesKilled || 0) + 1; msg += ' 精英野人的涂面纹身让你心里发寒——他们曾经也是落难的人。'; }
+  toast(msg, 'good');
+  // 如果这是最后一个活着的野人，当场结算这一波（也让 HUD 的袭击标签立即消失）
+  if (G.raid && G.raid.active && aliveRaiders().length === 0) endRaid(G.raid.killed > 0 && G.raid.lost === 0);
+}

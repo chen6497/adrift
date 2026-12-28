@@ -346,6 +346,9 @@ function newGame(cfg) {
     floats: [],         // v0.29：世界坐标浮动文字（伤害数字 / 暴击 / 闪避 / 回复，不存档）
     lightning: 0,
     flags: {},
+    wild: 0,            // v0.33：野性值 0~100（人性值 = 100 - 野性值），满 100 沦为野人
+    raid: defaultRaidState(), // v0.33：野人袭击排期 / 战绩状态
+    raiders: [],        // v0.33：场上存活的野人敌怪（实时追击，随存档保存）
     respawns: [],       // 消失型可再生资源的重生队列（按 G.gm 到点原地重生）
     attrs: normalizeAttrs(null), // 五维属性：力量/体魄/敏捷/耐力/巧手（初始 10，上限 20）
     attrMilestone: {},  // 属性成长到整数时的提示记录（随存档保存，避免读档后重复提示）

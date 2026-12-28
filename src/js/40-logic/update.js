@@ -139,6 +139,9 @@ function updateGame(dt) {
   /* 夜间野兽：醒着在屋外 / 附近无火时，每 15 游戏秒判定一次（暂停不走、倍速同步加快） */
   beastTick(gdt);
   if (G.over) return;
+  /* v0.33：野人每 6 天黄昏来袭（实时追击 / 战斗 / 追丢退场） */
+  raidTick(gdt, dg);
+  if (G.over) return;
 
   /* 状态结算 */
   const nearFire = nearLitFire(p.x, p.y, 3.4);
@@ -170,6 +173,9 @@ function updateGame(dt) {
   if (banyanShel) dS += (hour >= 8 && hour < 17 ? 0.045 : 0.018);   // v0.31：巨榕树荫安神
   if (p.hunger <= 0 || p.thirst <= 0) dS -= 0.035;
   p.san = clamp(p.san + dS * dg, 0, 100);
+  /* v0.33：人性 / 野性——低精神、饥渴、重伤持续推高野性；安稳有火有屋檐的日常缓慢回落 */
+  wildTick(dg, p, nearFire, shel);
+  if (G.over) return;
 
   // 体温
   let env = 26 + 6 * Math.cos((hour - 14) / 24 * 6.2832);

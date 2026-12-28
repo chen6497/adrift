@@ -100,6 +100,7 @@ function beastBitePlayer(key, opts) {
   p.hp = clamp(p.hp - dmg, 0, 100);
   p.san = clamp(p.san - (beast.san || 6), 0, 100);
   p.hurtBy = 'beast';
+  addWild(2, '受伤', { float: true, silent: true });
   trainAttr('vit', 0.05);
   showBeastFx(key);
   addFloat(p.x, p.y, '-' + Math.round(dmg), {
@@ -117,6 +118,8 @@ function beastBitePlayer(key, opts) {
 /* 醒着在屋外时每帧调用（gdt = 扣掉暂停的模拟秒数，倍速会同步加快） */
 function beastTick(gdt) {
   if (!G || G.over) return false;
+  // v0.33：野人正在袭击时，普通夜兽不敢靠近 / 先不叠加双份夜袭
+  if (typeof hasActiveRaid === 'function' && hasActiveRaid()) return false;
   const b = ensureBeastState();
   if (!isBeastNightNow()) {
     b.nightId = 0; b.timer = 0; b.prob = BEAST_START_CHANCE;
