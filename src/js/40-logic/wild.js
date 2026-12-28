@@ -48,8 +48,8 @@ function wildSanCap() {
 function addWild(amount, reason, opts) {
   if (!G || G.over || !amount || !isFinite(amount)) return 0;
   opts = opts || {};
-  // v0.35：随身带着金护符，所有推高野性的来源 -20%（烤熟热食 / 刻痕 / 安睡等恢复不受影响）
-  if (amount > 0 && has('gold_charm')) amount *= 0.8;
+  // v0.39：随身带着金护符，所有推高野性的来源 -10%（烤熟热食 / 刻痕 / 安睡等恢复不受影响）
+  if (amount > 0 && has('gold_charm')) amount *= 0.9;
   const before = ensureWild();
   const after = clamp(before + amount, 0, WILD_MAX);
   if (after === before) return 0;
@@ -121,9 +121,9 @@ function wildTrialTick(dg) {
   if (G.wild < 35 || G.wild >= 90) return;
   if (typeof hasActiveRaid === 'function' && hasActiveRaid()) return;
   if (dayOf(G) < 2) return;
-  if (typeof G.trialNext !== 'number' || !isFinite(G.trialNext)) G.trialNext = G.gm + 720;
+  if (typeof G.trialNext !== 'number' || !isFinite(G.trialNext)) G.trialNext = G.gm + 1440;
   if (G.gm < G.trialNext) return;
-  G.trialNext = G.gm + 720 + rnd() * 480;
+  G.trialNext = G.gm + 1440 + rnd() * 480;
   if (typeof showTrialModal === 'function') {
     G._trialOpen = true;
     G.paused = true;

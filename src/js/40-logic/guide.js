@@ -27,13 +27,25 @@ function guideArrow(tx, ty) {
   const idx = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
   return { arrow: arrows[idx], dist: Math.round(dist), text: `约 ${Math.round(dist)} 格` };
 }
+function guideHasAxe() {
+  return typeof has === 'function' && (has('axe') || has('iron_axe') || has('gold_axe'));
+}
+function guideWoodTargets() {
+  // 没有斧头时只有沙滩浮木（drift）能给木材；摇椰子树只掉椰子和棕榈叶，不能误导新手
+  return guideHasAxe() ? ['drift', 'tree'] : ['drift'];
+}
 function findGuideStep() {
   const f = G.flags || {};
   // 1. 第一堆火
   if (!f.firstFire) {
     let target = null, desc = '割草、捡浮木，按 C 做营火，靠近按 F 用镁棒点燃。';
     if (invCount('grass') < 3) { target = guideNearestObj(['grass'], 45); if (target) desc = `还差 ${3 - invCount('grass')} 把干草：去割草丛（按 F）。`; }
-    else if (invCount('wood') < 2) { target = guideNearestObj(['drift', 'tree', 'palm'], 35); if (target) desc = `还差 ${2 - invCount('wood')} 份木材：捡浮木或摇椰子树。`; }
+    else if (invCount('wood') < 2) {
+      target = guideNearestObj(guideWoodTargets(), 60);
+      if (target) desc = target.t === 'drift'
+        ? `还差 ${2 - invCount('wood')} 份木材：去沙滩捡浮木（每块 1~2 份木材，按 F）。`
+        : `还差 ${2 - invCount('wood')} 份木材：用斧头砍乔木（按 F）。`;
+    }
     else desc = '材料齐了：按 C 打开制作，做「营火」放在面前，再按 F 点燃。';
     return { n: 1, total: 8, key: 'firstFire', title: '生起第一堆火', desc, target, done: false };
   }
@@ -43,7 +55,10 @@ function findGuideStep() {
     const missing = [];
     for (const k in need) { const lack = need[k] - invCount(k); if (lack > 0) missing.push(`${ITEMS[k].n}×${lack}`); }
     let target = null;
-    if (missing.length) target = guideNearestObj(['tree', 'drift', 'palm', 'grass', 'pandanus'], 40);
+    if (missing.length) {
+      const woodT = invCount('wood') < 4 ? guideWoodTargets() : [];
+      target = guideNearestObj(woodT.concat(['grass', 'pandanus', 'palm']), 50);
+    }
     const desc = missing.length
       ? `天黑前要有屋顶：窝棚还差 ${missing.slice(0, 3).join('、')}${missing.length > 3 ? ' 等' : ''}。`
       : '材料齐了：按 C 做「窝棚」放在营火旁，按 F 查看，入夜后可睡觉。';
@@ -73,7 +88,7 @@ function findGuideStep() {
   }
   // 4. 千年巨榕
   if (!f.foundBanyan) {
-    return { n: 4, total: 8, key: 'foundBanyan', title: '去岛心看千年巨榕', desc: '岛中央有一棵巨榕：白天遮阴、雨天挡雨，按 F 可在树下歇脚静心（精神 +14，野性 -3）。', target: G.greatBanyan || null, done: false };
+    return { n: 4, total: 8, key: 'foundBanyan', title: '去岛心看千年巨榕', desc: '岛中央有一棵巨榕：白天遮阴、雨天挡雨，按 F 可在树下歇脚静心（精神 +14，野性 -2）。', target: G.greatBanyan || null, done: false };
   }
   // 5. 岩山石窟
   if (!f.foundMountain) {

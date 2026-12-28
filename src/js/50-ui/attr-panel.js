@@ -32,7 +32,7 @@ function renderAttr() {
     const w = WEAPONS[id], have = id === 'fist' || has(id);
     html += `<button class="attrWpnBtn${G.weapon === id ? ' on' : ''}" data-wpn="${id}" ${have ? '' : 'disabled'}>${w.ic} ${w.n}<small>伤害 ${w.dmg}${have ? '' : ' · 未持有'}</small></button>`;
   }
-  html += `</div><div class="attrTip">按 <b>Q</b> 快速切换武器 · 按 <b>T</b> 锻炼（消耗少量饱食 / 水分）· 攻击动物按 <b>F</b> 或 <b>J</b>（手握当前武器），按 <b>K</b> 踢击（徒手，基础伤害 8）；对着空气也能出拳 / 踢腿。每次攻击 20% 触发「效果拔群」。按 <b>Shift</b> 可切换走路 / 跑步模式（不用长按）。跑步、打斗、采集、钓鱼、建造、制作都会让属性缓慢成长；所有属性上限为初始值 10 的 2 倍。</div>`;
+  html += `</div><div class="attrTip">按 <b>Q</b> 快速切换武器 · 按 <b>T</b> 锻炼（消耗少量饱食 / 水分）· 攻击动物按 <b>F</b> 或 <b>J</b>，按 <b>K</b> 踢击；<b>E</b> 翻滚 0.30s 无敌、<b>Z</b> 格挡 / 按下瞬间完美招架，成功翻滚或招架后 0.8s 内下一击伤害 ×1.35。斧类延长野人踉跄，镐类破甲 +20%，矛类对大型动物 / 蓄力野人 +25%，小刀出手更省精力；每次攻击 20% 触发「效果拔群」。按 <b>Shift</b> 切换走路 / 跑步。跑步、打斗、采集、建造、制作都会缓慢成长；所有属性上限为初始值 10 的 2 倍（20）。</div>`;
   for (const k of ATTR_ORDER) {
     const def = ATTR_DEFS[k], val = attrVal(k), cap = attrCap(k);
     const pct = Math.max(0, Math.min(100, (val - def.base) / (cap - def.base) * 100));

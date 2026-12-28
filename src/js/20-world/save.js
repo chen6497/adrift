@@ -139,7 +139,7 @@ function loadGame() {
       // v0.29：木箱储物 & 开盖动画字段兼容
       if (o.t === 'chest') { if (!o.store || typeof o.store !== 'object') o.store = {}; }
       // v0.38：老秦营地 / 雨水收集器字段兼容
-      if (o.t === 'npc_camp') { if (!o.npc) o.npc = 'qin'; for (const k of ['talkDay', 'tradeDay', 'askDay', 'feedDay', 'talkCount']) if (typeof o[k] !== 'number') o[k] = 0; }
+      if (o.t === 'npc_camp') { if (!o.npc) o.npc = 'qin'; for (const k of ['talkDay', 'tradeDay', 'askDay', 'feedDay', 'talkCount', 'quest']) if (typeof o[k] !== 'number') o[k] = 0; if (typeof o.askAt !== 'number' || !isFinite(o.askAt)) o.askAt = -9999; }
       if (o.t === 'raincatcher' && !(o.water >= 0)) o.water = 0;
       if (WILD_ANIMALS[o.t]) ensureAnimalState(o);
       delete o._open;
@@ -157,6 +157,7 @@ function loadGame() {
       if (typeof s.player.stamina !== 'number' || !isFinite(s.player.stamina)) s.player.stamina = 100;
       s.player.stamina = clamp(s.player.stamina, 0, 100);
       s.player.dodge = null; s.player.dodgeCd = 0; s.player.dodgeT = 0;
+    s.player.guard = false; s.player.guardT = 0; s.player.staminaDelay = 0; s.player.counterT = 0;   // v0.39：格挡 / 完美招架 / 精力恢复延迟
     }
     if (!Array.isArray(s.respawns)) s.respawns = [];
     s.respawns = s.respawns.filter(r => r && r.t !== 'rock' && r.t !== 'quarry');
@@ -206,7 +207,7 @@ function loadGame() {
     }
     /* v0.38：人性试炼 / 野性狂暴计时兼容 */
     if (typeof s.feralSurgeUntil !== 'number' || !isFinite(s.feralSurgeUntil)) s.feralSurgeUntil = 0;
-    if (typeof s.trialNext !== 'number' || !isFinite(s.trialNext)) s.trialNext = (s.gm || 0) + 720;
+    if (typeof s.trialNext !== 'number' || !isFinite(s.trialNext)) s.trialNext = (s.gm || 0) + 1440;
     s._trialOpen = false;
     /* v0.29 背包上限 20 格：旧存档如果已经带了超过 20 种物品，不强行删物品，只是补新种类前必须先腾格子 */
     /* v0.21 属性与武器兼容旧存档：旧档没有这些字段就从初始值补起 */

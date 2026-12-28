@@ -47,6 +47,20 @@ document.addEventListener('pointerdown', e => {
 $('hbTrain').onclick = () => doExercise();
 $('hbHelp').onclick = () => toggleHelp();
 $('btnCloseHelp').onclick = () => closeHelp();
+// v0.39：右下角只保留 4 个主按钮，其余功能收进「更多」折叠菜单
+function toggleHudMore(show) {
+  const m = $('hudMoreMenu'), b = $('hbMore'); if (!m || !b) return;
+  const willShow = show === undefined ? m.classList.contains('hidden') : !!show;
+  m.classList.toggle('hidden', !willShow);
+  b.textContent = willShow ? '收起 ▴' : '更多 ▾';
+  b.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+  b.classList.toggle('on', willShow);
+}
+if ($('hbMore')) $('hbMore').onclick = () => toggleHudMore();
+document.addEventListener('pointerdown', e => {
+  const m = $('hudMoreMenu');
+  if (m && !m.classList.contains('hidden') && !(e.target && e.target.closest && e.target.closest('#hudButtons'))) toggleHudMore(false);
+}, true);
 $('btnCloseNpc').onclick = () => closeNpc();
 $('bagDropHeavy').onclick = () => dropHeaviestStack();
 $('chestDepositAll').onclick = () => chestBulkDeposit('all');

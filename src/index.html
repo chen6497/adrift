@@ -213,19 +213,31 @@
     <div id="toasts"></div>
     <div id="hint"></div>
     <button id="bagMeter" title="打开背包（B）">🎒 背包 0/20 · B</button>
-    <div class="keysTip" id="keysTip">WASD 移动 · Shift 走/跑 · F 交互 · J 手击 · K 脚踢 · E 翻滚闪避 · Q 换武器 · B 背包 · C 制作 · 1~0 物品 · M 地图 · H 状态栏 · ? 帮助</div>
+    <div class="keysTip" id="keysTip">WASD 移动 · Shift 走/跑 · F 交互 · J 手击 · K 脚踢 · E 翻滚 · Z 格挡/招架 · Q 换武器 · B 背包 · C 制作 · 1~0 物品 · M 地图 · H 状态栏 · ? 帮助</div>
     <div id="hotbar"></div>
     <div id="hudButtons">
-      <div class="row"><button id="hbRun">走路模式 Shift</button><button id="hbCraft">制作 C</button><button id="hbAttr">属性 V</button><button id="hbTrain">锻炼 T</button></div>
-      <div class="row"><button id="hbBag">背包 B</button><button id="hbBars">隐藏状态栏 H</button><button id="hbMap">地图 M</button><button id="hbTally">刻日 R</button></div>
-      <div class="row"><button id="hbSave">存档</button><button id="hbMusic">音乐 开</button><button id="hbSfx">音效 开</button><button id="hbHelp">帮助 ?</button></div>
-      <div class="row"><button id="hbQuit">放弃并返回</button></div>
+      <div class="row mainRow">
+        <button id="hbCraft" title="制作（C）">🔨 制作</button>
+        <button id="hbBag" title="背包（B）">🎒 背包</button>
+        <button id="hbAttr" title="属性（V）">📊 属性</button>
+        <button id="hbMore" title="展开 / 收起更多功能" aria-expanded="false">更多 ▾</button>
+      </div>
+      <div id="hudMoreMenu" class="hidden">
+        <div class="row"><button id="hbRun">走路模式 Shift</button><button id="hbTrain">锻炼 T</button><button id="hbHelp">帮助 ?</button></div>
+        <div class="row"><button id="hbBars">隐藏状态栏 H</button><button id="hbMap">地图 M</button><button id="hbTally">刻日 R</button></div>
+        <div class="row"><button id="hbSave">存档</button><button id="hbMusic">音乐 开</button><button id="hbSfx">音效 开</button></div>
+        <div class="row"><button id="hbQuit">放弃并返回主界面</button></div>
+      </div>
     </div>
     <div id="craftPanel" class="hidden">
       <h3>制 作 <button id="btnCloseCraft">关闭 C</button></h3>
       <div class="craftTools">
         <div class="chipRow" id="craftTabs"></div>
-        <label class="craftOnly"><input type="checkbox" id="craftOnlyOk"> 只看可制作</label>
+        <div class="bagToolsRow">
+          <input class="txt bagSearch" id="craftSearch" placeholder="搜索配方 / 材料…" maxlength="12">
+          <button id="craftFavOnly" title="只看收藏的配方（点配方右侧 ☆ 收藏）">☆ 只看收藏</button>
+          <label class="craftOnly"><input type="checkbox" id="craftOnlyOk"> 只看可制作</label>
+        </div>
       </div>
       <div class="craftCount" id="craftCount"></div>
       <div id="craftList"></div>
@@ -241,11 +253,11 @@
         <div class="bagToolsRow">
           <input class="txt bagSearch" id="bagSearch" placeholder="搜索物品…" maxlength="12">
           <select id="bagSort"><option value="order">默认顺序</option><option value="weight">按重量↓</option><option value="name">按名称</option></select>
-          <button id="bagDropHeavy" title="丢掉当前最重的一组物品，快速减负">丢最重</button>
+          <button id="bagDropHeavy" title="丢掉当前最重的一组非装备物品（需点两次确认）">丢最重</button>
         </div>
       </div>
       <div id="bagGrid" class="bagGrid"></div>
-      <div class="bagTip">点物品使用 / 吃 · 每格右下角常驻「丢1 / 丢全」可主动丢弃 · 最多携带 <b>20 格</b>；每件物品都有重量，总重超过负重上限（初始 <b>30 kg</b>，体魄越高上限越高）会越走越慢，<b>满重直接动不了、也拿不了新东西</b>——该丢就丢，或存进木箱。· 木材 ×5 可做木箱存放</div>
+      <div class="bagTip">点物品使用 / 吃 · 每格右下角常驻「丢1 / 丢全」可主动丢弃 · 最多携带 <b>20 格</b>；每件物品都有重量，总重超过负重上限（初始 <b>30 kg</b>，体魄越高上限越高）会越走越慢，<b>满重直接动不了、也拿不了新东西</b>。·「丢最重」不会选中你当前装备的武器，且需再点一次确认。· 木材 ×5 可做木箱存放</div>
     </div>
     <div id="chestPanel" class="hidden">
       <h3>木 箱 <button id="btnCloseChest">关闭 Esc</button></h3>

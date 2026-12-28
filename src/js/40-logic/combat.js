@@ -111,19 +111,31 @@ function calcPlayerDamage(wpn, allowCrit, rolls) {
   const vary = rolls && typeof rolls.vary === 'number' ? rolls.vary : 0.9 + rnd() * 0.2;
   const crit = allowCrit ? ((rolls && typeof rolls.crit === 'boolean') ? rolls.crit : rnd() < CRIT_CHANCE) : false;
   const wildMul = (typeof wildCombatMul === 'function') ? wildCombatMul() : 1;
-  const dmg = Math.max(1, Math.round(wpn.dmg * attrDamageMul() * wildMul * vary * (crit ? wpn.critMul : 1)));
-  return { dmg, crit, weapon: wpn };
+  const p = G && G.player;
+  const counter = !!(p && p.counterT > 0);           // v0.39：招架 / 翻滚成功后的反击窗口
+  if (counter) p.counterT = 0;
+  const dmg = Math.max(1, Math.round(wpn.dmg * attrDamageMul() * wildMul * vary * (crit ? wpn.critMul : 1) * (counter ? COUNTER_MUL : 1)));
+  return { dmg, crit, weapon: wpn, counter };
 }
-/* 动物一次攻击：翻滚无敌帧 → 敏捷闪避 → 20% 效果拔群 → 体魄减伤 */
+/* 动物一次攻击：翻滚无敌帧 → 格挡 / 完美招架 → 敏捷闪避 → 20% 效果拔群 → 体魄减伤 */
 function calcAnimalAttack(baseDmg, critMul, rolls, extra) {
-  if (typeof isDodging === 'function' && isDodging()) return { dodged: true, dmg: 0, crit: false, dodgeRoll: true };
+  if (typeof isDodging === 'function' && isDodging()) {
+    if (G && G.player) G.player.counterT = COUNTER_T;  // 滚过攻击也进入反击窗口
+    return { dodged: true, dmg: 0, crit: false, dodgeRoll: true };
+  }
+  const crit = (rolls && typeof rolls.crit === 'boolean') ? rolls.crit : rnd() < CRIT_CHANCE;
+  const vary = rolls && typeof rolls.vary === 'number' ? rolls.vary : 0.9 + rnd() * 0.2;
+  const raw = Math.max(1, Math.round(baseDmg * attrDefenseMul() * vary * (crit ? (critMul || 1.6) : 1)));
+  if (isGuarding()) {
+    const g = applyGuard(raw);
+    if (g.parried) return { dodged: true, parried: true, guarded: true, dmg: 0, crit: false };
+    if (g.guarded) return { dodged: false, guarded: true, dmg: g.dmg, crit: false };
+    if (g.guardBroken) return { dodged: false, guarded: false, guardBroken: true, dmg: raw, crit: false };
+  }
   const dodgeCh = Math.min(0.30, attrDodgeChance() + ((extra && extra.dodgeAdd) || 0));
   const dodgeRoll = rolls && typeof rolls.dodge === 'number' ? rolls.dodge : rnd();
   if (dodgeRoll < dodgeCh) return { dodged: true, dmg: 0, crit: false };
-  const crit = (rolls && typeof rolls.crit === 'boolean') ? rolls.crit : rnd() < CRIT_CHANCE;
-  const vary = rolls && typeof rolls.vary === 'number' ? rolls.vary : 0.9 + rnd() * 0.2;
-  const dmg = Math.max(1, Math.round(baseDmg * attrDefenseMul() * vary * (crit ? (critMul || 1.6) : 1)));
-  return { dodged: false, dmg, crit };
+  return { dodged: false, dmg: raw, crit };
 }
 
 /* ---------- 野生动物生命值 / 战斗 ---------- */
@@ -165,13 +177,18 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
   ensureAnimalState(o);
   const wpn = wpnOverride || currentWeapon();
   const hit = calcPlayerDamage(wpn, true, rolls && rolls.hit);
+  // v0.39 武器特色：镐破甲 +20%；矛穿刺皮糙肉厚的大型动物 +25%
+  const wid = (wpnOverride === KICK_WEAPON) ? 'kick' : (wpnOverride ? (currentWeapon().n === wpn.n ? currentWeaponId() : '') : currentWeaponId());
+  let traitSub = '';
+  if (isPickId(wid)) { hit.dmg = Math.round(hit.dmg * 1.2); traitSub = '破甲'; }
+  else if (isSpearId(wid) && def.maxHp >= 50) { hit.dmg = Math.round(hit.dmg * 1.25); traitSub = '穿刺'; }
   o.hp = Math.max(0, o.hp - hit.dmg);
   trainMany(def.onHit);
   // v0.29：伤害改成世界坐标浮动数字（暴击更大、带「效果拔群！」副标），不再刷左上角文字字幕
   const fp = { x: o.x + 0.5, y: o.y + 0.5, h: (OBJ_HOFF[o.t] || 42) + 18 };
   addFloat(fp.x, fp.y, '-' + hit.dmg, {
     h: fp.h, color: hit.crit ? '#ffb347' : '#fff3c4', size: hit.crit ? 34 : 25,
-    crit: hit.crit, sub: hit.crit ? '效果拔群！' : '',
+    crit: hit.crit, sub: hit.counter ? '反击！' : (hit.crit ? '效果拔群！' : traitSub),
   });
   if (typeof sfx === 'function') sfx(hit.crit ? 'crit' : 'hit');
   if (o.hp <= 0) { animalVictory(o, def, wpn); return; }
@@ -184,12 +201,27 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
   }
 
   const c = calcAnimalAttack(def.dmg, def.critMul, rolls && rolls.counter);
+  if (c.parried) {
+    trainMany(def.onDodge);
+    addFloat(p.x, p.y, '完美招架！反击！', { h: 118, color: '#ffe066', size: 25 });
+    if (typeof sfx === 'function') sfx('parry');
+    return;
+  }
   if (c.dodged) {
     trainMany(def.onDodge);
     addFloat(p.x, p.y, '闪避', { h: 112, color: '#8fe3ff', size: 23 });
     if (typeof sfx === 'function') sfx('dodge');
     return;
   }
+  if (c.guarded) {
+    p.hp = clamp(p.hp - c.dmg, 0, 100); p.hurtBy = 'beast';
+    trainMany(def.onHurt);
+    addFloat(p.x, p.y, '格挡 -' + c.dmg, { h: 112, color: '#9fd8ff', size: 22 });
+    if (typeof sfx === 'function') sfx('guard');
+    if (p.hp <= 0) { p.hp = 0; ending('beast'); }
+    return;
+  }
+  if (c.guardBroken) addFloat(p.x, p.y, '破防！', { h: 118, color: '#ff9a6b', size: 24 });
   p.hp = clamp(p.hp - c.dmg, 0, 100);
   p.hurtBy = 'beast';
   addWild(2, '受伤', { float: true, silent: true });
@@ -281,15 +313,18 @@ function tryStrike(kind, rolls) {
   // 同一套动作未挥到后段不允许连按，避免鬼畜；挥到 66% 后可以接下一击
   if (p.strike && p.strike.t < p.strike.dur * 0.66) return false;
   ensureAttrs();
-  // v0.38：出手消耗精力，精力不足无法连击（停下几秒恢复）
+  // v0.39：出手消耗精力（徒手 12 / 脚踢 10 / 刀 9），且消耗后进入恢复延迟
   ensureStamina();
-  const staCost = kind === 'kick' ? 8 : 10;
+  p.guard = false; p.guardT = 0;
+  const wid0 = kind === 'kick' ? 'kick' : currentWeaponId();
+  const staCost = kind === 'kick' ? 10 : (wid0 === 'knife' ? 9 : 12);
   if (p.stamina < staCost) {
     addFloat(p.x, p.y, '精力不足', { h: 112, color: '#ffcf7a', size: 21 });
     if (typeof sfx === 'function') sfx('deny');
     return false;
   }
   p.stamina = Math.max(0, p.stamina - staCost);
+  p.staminaDelay = 1.0;
   const dur = kind === 'kick' ? 0.46 : 0.30;
   const o = findStrikeTarget(kind);
   p.strike = { type: kind === 'kick' ? 'kick' : 'hand', t: 0, dur, hit: !!o };
@@ -306,18 +341,56 @@ function tryStrike(kind, rolls) {
   return true;
 }
 
-/* ---------- v0.38 精力与翻滚闪避 ---------- */
+/* ---------- v0.39 精力、翻滚与格挡 / 完美招架 ---------- */
 const STAMINA_MAX = 100;
-const DODGE_COST = 18, DODGE_CD = 0.85, DODGE_DUR = 0.32, DODGE_SPEED = 7.4;
+const DODGE_COST = 24, DODGE_CD = 1.05, DODGE_DUR = 0.30, DODGE_SPEED = 7.6;
+const STAMINA_REGEN_DELAY = 1.0;      // 出手 / 翻滚 / 格挡后恢复延迟（秒）
+const GUARD_DRAIN = 6;                // 举盾 / 格挡时每秒消耗精力
+const GUARD_WINDOW = 0.16;            // 按下 Z 后 0.16 秒内挨打 = 完美招架
+const GUARD_REDUCE = 0.35;            // 普通格挡只吃 35% 伤害
+const COUNTER_T = 0.8;                // 招架 / 滚过攻击后的反击窗口（秒）
+const COUNTER_MUL = 1.35;             // 反击伤害倍率
+function isPickId(id) { return id === 'pick' || id === 'iron_pick' || id === 'gold_pick'; }
+function isSpearId(id) { return id === 'spear' || id === 'iron_spear' || id === 'gold_spear'; }
+function isAxeId(id) { return id === 'axe' || id === 'iron_axe' || id === 'gold_axe'; }
 function ensureStamina() {
   if (!G || !G.player) return 100;
   const p = G.player;
   if (typeof p.stamina !== 'number' || !isFinite(p.stamina)) p.stamina = STAMINA_MAX;
+  if (typeof p.staminaDelay !== 'number' || !isFinite(p.staminaDelay)) p.staminaDelay = 0;
+  if (typeof p.guardT !== 'number' || !isFinite(p.guardT)) p.guardT = 0;
+  if (typeof p.counterT !== 'number' || !isFinite(p.counterT)) p.counterT = 0;
+  if (typeof p.guard !== 'boolean') p.guard = false;
   p.stamina = clamp(p.stamina, 0, STAMINA_MAX);
   return p.stamina;
 }
 function isDodging() {
   return !!(G && G.player && G.player.dodge);
+}
+function isGuarding() {
+  return !!(G && G.player && G.player.guard && !G.player.dodge);
+}
+function isParrying() {
+  const p = G && G.player;
+  return !!(p && p.guard && (p.guardT || 0) <= GUARD_WINDOW);
+}
+/* 把一次原始伤害交给格挡结算：完美招架 0 伤并开反击窗口；普通格挡只吃 35%；精力见底则破防 */
+function applyGuard(raw) {
+  const p = G && G.player;
+  if (!p || !p.guard) return { guarded: false, dmg: raw };
+  if ((p.guardT || 0) <= GUARD_WINDOW) {
+    p.counterT = COUNTER_T;
+    p.stamina = Math.min(STAMINA_MAX, (p.stamina || 0) + 10);
+    p.staminaDelay = Math.min(p.staminaDelay || 0, 0.3);
+    p.guard = false;
+    G.flags = G.flags || {};
+    G.flags.parries = (G.flags.parries || 0) + 1;
+    return { parried: true, guarded: true, dmg: 0 };
+  }
+  p.stamina = Math.max(0, (p.stamina || 0) - 8);
+  p.staminaDelay = 0.9;
+  if (p.stamina <= 0) { p.guard = false; return { guardBroken: true, guarded: false, dmg: raw }; }
+  return { guarded: true, dmg: Math.max(1, Math.round(raw * GUARD_REDUCE)) };
 }
 /* E 键：朝移动方向（站定时朝面朝方向）翻滚一小段，期间无敌，消耗精力 */
 function tryDodge() {
@@ -339,6 +412,8 @@ function tryDodge() {
   let len = Math.hypot(mx, my);
   if (len < 0.01) { const f = playerFacingVec(p); mx = f[0]; my = f[1]; len = 1; }
   p.stamina = Math.max(0, p.stamina - DODGE_COST);
+  p.staminaDelay = 1.1;
+  p.guard = false; p.guardT = 0;
   p.dodge = { t: 0, dur: DODGE_DUR, vx: mx / len * DODGE_SPEED, vy: my / len * DODGE_SPEED };
   p.dodgeCd = DODGE_CD;
   p.strike = null;

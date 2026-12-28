@@ -159,10 +159,14 @@ select:focus,.txt:focus{border-color:var(--gold);}
   border:1px solid var(--line);border-radius:8px;padding:7px 13px;max-width:340px;line-height:1.5;}
 #hint b{color:var(--gold);}
 #hudButtons{position:absolute;right:16px;bottom:16px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;}
-#hudButtons .row{display:flex;gap:6px;}
+#hudButtons .row{display:flex;gap:6px;justify-content:flex-end;}
 #hudButtons button{font-size:12px;padding:5px 10px;border-radius:6px;background:rgba(18,27,45,.88);border:1px solid #2c3a58;color:#c8d2e2;}
 #hudButtons button:hover{border-color:var(--gold);}
 #hudButtons button.on{border-color:var(--gold);color:#ffe6a4;background:rgba(43,56,82,.92);}
+#hudMoreMenu{display:flex;flex-direction:column;gap:6px;align-items:flex-end;background:rgba(10,15,26,.88);border:1px solid rgba(233,196,106,.28);border-radius:10px;padding:8px;box-shadow:0 10px 28px rgba(0,0,0,.45);max-width:min(300px,86vw);flex-wrap:wrap;}
+#hudMoreMenu.hidden{display:none;}
+#hudMoreMenu .row{flex-wrap:wrap;}
+#hudMoreMenu button{font-size:11px;padding:4px 8px;}
 .keysTip{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);font-size:11.5px;color:#7f8ea6;letter-spacing:1px;text-shadow:0 1px 2px #000;white-space:nowrap;}
 @media (max-width: 1080px){ .keysTip{display:none;} }
 /* v0.34：窄屏时提示条抬到快捷栏上方、右侧按钮上移，toast 收窄，避免互相压叠和盖住角色 */
@@ -174,6 +178,34 @@ select:focus,.txt:focus{border-color:var(--gold);}
 @media (max-width: 720px){
   #toasts{top:150px;max-width:min(52vw,260px);}
   .toast{font-size:12px;padding:4px 8px;}
+  /* v0.39：窄屏不再隐藏生存指引卡，改成紧凑版；否则「跟着金色箭头走」的新手提示自打脸 */
+  #guideCard{width:196px;font-size:10.5px;padding:6px 8px;line-height:1.42;opacity:.94;}
+  #guideCard .gTitle{font-size:11.5px;}
+}
+/* v0.39：超窄屏（<560）压缩左上状态、时钟与快捷栏，避免时钟压住小地图、10 格快捷栏出屏 */
+@media (max-width: 560px){
+  #stats{width:186px;left:6px;top:6px;padding:6px 8px;gap:3px;}
+  .stat{font-size:11px;gap:5px;}
+  .stat .lb{width:28px;}
+  .stat .vl{width:26px;font-size:10.5px;}
+  #statMinorLine{max-width:132px;font-size:10px;}
+  #clock{right:6px;top:6px;min-width:0;max-width:172px;padding:6px 8px;}
+  #clock .day{font-size:13px;}
+  #clock .tm,#clock .rs{font-size:10.5px;margin-top:1px;}
+  #clock .wx{font-size:10px;margin-top:1px;}
+  #speedBtns{margin-top:3px;gap:3px;}
+  #speedBtns button{font-size:10px;padding:1px 6px;}
+  #hotbar{gap:3px;bottom:6px;}
+  .slot{width:40px;height:50px;border-radius:6px;}
+  .slot .ic{font-size:17px;}
+  .slot .nm{display:none;}
+  .slot .ct{font-size:10px;right:2px;bottom:1px;}
+  .slot .key{left:3px;top:0;font-size:8px;}
+  .slot .eq{right:2px;top:0;font-size:8px;}
+  #hint{bottom:62px;}
+  #hudButtons{bottom:62px;}
+  #hud #bagMeter{bottom:62px;}
+  #guideCard{top:258px;left:6px;width:180px;}
 }
 
 
@@ -184,7 +216,11 @@ select:focus,.txt:focus{border-color:var(--gold);}
 #statMinorLine.warn{color:#ffab9c;}
 #statMore{font-size:10.5px;padding:1px 6px;border-radius:5px;background:#1a2740;border:1px solid #2e4166;color:#b9c8de;cursor:pointer;flex-shrink:0;}
 #statMore:hover{border-color:var(--gold);color:#ffe6a4;}
-#guideCard{position:absolute;left:16px;top:calc(14px + 250px * var(--hud-s,1));width:236px;background:rgba(10,15,26,.72);
+/* v0.39：精力条是战斗核心状态，常显高亮；危急时闪烁提醒 */
+.stat .bar i#st_sta{background:linear-gradient(90deg,#d99a2b,#ffd36a) !important;box-shadow:0 0 6px rgba(255,207,90,.35);}
+.stat .bar i#st_sta.low{background:linear-gradient(90deg,#a83a2e,#ff7a5c) !important;animation:staPulse .7s ease-in-out infinite alternate;}
+@keyframes staPulse{from{opacity:.65}to{opacity:1}}
+#guideCard{position:absolute;left:16px;top:calc(14px + 270px * var(--hud-s,1));width:236px;background:rgba(10,15,26,.72);
   border:1px solid rgba(233,196,106,.3);border-left:3px solid var(--gold);border-radius:8px;padding:8px 10px;
   transform-origin:top left;transform:scale(var(--hud-s,1));font-size:11.5px;color:#d7e2f1;line-height:1.5;}
 #guideCard .gStep{font-size:10px;letter-spacing:1px;color:#e9c46a;margin-bottom:2px;}
@@ -200,7 +236,7 @@ select:focus,.txt:focus{border-color:var(--gold);}
 #meteorWarn .mBar{height:4px;background:#3a1a16;border-radius:3px;margin-top:4px;overflow:hidden;}
 #meteorWarn .mBar i{display:block;height:100%;background:#ff8d5c;transition:width .1s linear;}
 #hud.bars-off #guideCard,#hud.bars-off #meteorWarn{display:none;}
-@media (max-width:720px){ #guideCard{display:none;} #meteorWarn{top:8px;max-width:88vw;font-size:12px;} }
+@media (max-width:720px){ #meteorWarn{top:8px;max-width:88vw;font-size:12px;} }
 
 /* ---------- 角色 · 属性面板（v0.21） ---------- */
 #attrPanel{position:absolute;right:16px;top:calc(14px + 136px * var(--hud-s,1));width:360px;max-height:68vh;display:flex;flex-direction:column;
@@ -299,6 +335,17 @@ select:focus,.txt:focus{border-color:var(--gold);}
 #helpPanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,94vw);max-height:84vh;z-index:34;
   background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;display:flex;flex-direction:column;box-shadow:0 18px 48px rgba(0,0,0,.55);}
 #helpBody{overflow-y:auto;font-size:12px;line-height:1.7;color:#cfd9e8;}
+#helpNav{position:sticky;top:0;z-index:2;display:flex;gap:5px;flex-wrap:wrap;padding:4px 0 8px;margin-bottom:4px;background:linear-gradient(180deg,var(--panel) 78%,transparent);border-bottom:1px solid rgba(255,255,255,.07);}
+#helpNav .chip{font-size:10.5px;}
+#helpNav .chip.top{margin-left:auto;border-color:#4d5f7c;}
+.helpSection{scroll-margin-top:44px;}
+.craftGroup{font-size:11px;letter-spacing:1.5px;color:#e9c46a;margin:9px 2px 3px;padding-left:6px;border-left:2px solid #9c7a3c;}
+.recipe .favBtn{font-size:12px;padding:2px 7px;margin-right:5px;border-radius:5px;background:#1a2740;border:1px solid #355077;color:#c8d2e2;cursor:pointer;}
+.recipeActs{display:flex;align-items:center;gap:4px;flex-shrink:0;}
+.recipe .favBtn.on{color:#ffe066;border-color:#9c7a3c;background:#33270f;}
+#craftFavOnly.on{background:#33270f;border-color:var(--gold);color:#ffe6a4;}
+#bagDropHeavy.danger{background:#5a2022;border-color:#d06a60;color:#ffd6cf;animation:dropPulse .6s ease-in-out infinite alternate;}
+@keyframes dropPulse{from{box-shadow:0 0 0 rgba(208,106,96,0)}to{box-shadow:0 0 8px rgba(208,106,96,.55)}}
 #helpBody h4{margin:10px 0 4px;color:#ffe6a4;font-size:12.5px;letter-spacing:1px;}
 #helpBody .helpGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:5px 14px;font-size:11.5px;}
 #helpBody kbd{display:inline-block;min-width:20px;text-align:center;padding:1px 6px;border-radius:4px;background:#23324d;border:1px solid #3f587f;color:#fff3d6;font-family:inherit;font-size:11px;margin-right:4px;}
@@ -415,6 +462,48 @@ select:focus,.txt:focus{border-color:var(--gold);}
 #endHighlights .eh.bad{border-color:#7a3b3b;color:#f2a9a9;background:#2f1c1c;}
 #endRank{display:inline-block;font-size:12px;letter-spacing:2px;color:#ffe6a4;border:1px solid #9c7a3c;border-radius:999px;padding:2px 12px;margin-bottom:6px;background:rgba(40,30,14,.5);}
 @media (max-width: 720px){ #scr-end .panel{max-height:88vh;overflow-y:auto;} }
+
+/* ---------- v0.39 结局分阶段演出 ---------- */
+#scr-end { position:relative; overflow:hidden; }
+#scr-end::before, #scr-end::after { content:""; position:absolute; inset:0; pointer-events:none; z-index:0; opacity:0; }
+#scr-end .panel { position:relative; z-index:2; }
+#scr-end.endSeqOn::before { animation:endFadeIn 1.1s ease-out forwards; }
+#scr-end.endSeqOn::after { animation:endFadeIn 1.6s .25s ease-out forwards; }
+#scr-end[data-tone="win"]::before { background:radial-gradient(ellipse at 50% 20%, rgba(255,224,150,.34), transparent 60%); }
+#scr-end[data-tone="win"]::after { background:repeating-conic-gradient(from 0deg at 50% 12%, rgba(255,231,170,.13) 0deg 3deg, transparent 3deg 18deg); mix-blend-mode:screen; animation:endFadeIn 1.6s .25s ease-out forwards, endRays 14s linear infinite; }
+#scr-end[data-tone="tragic"]::before { background:radial-gradient(ellipse at 50% 55%, rgba(140,30,30,.38), rgba(8,4,8,.82) 75%); }
+#scr-end[data-tone="tragic"]::after { background:repeating-linear-gradient(104deg, transparent 0 17px, rgba(200,220,255,.10) 17px 18px); animation:endFadeIn 1.6s .25s ease-out forwards, endRain 1.1s linear infinite; }
+#scr-end[data-tone="wild"]::before { background:radial-gradient(ellipse at 50% 68%, rgba(210,100,35,.34), rgba(30,12,6,.65) 78%); }
+#scr-end[data-tone="wild"]::after { background-image:radial-gradient(circle, rgba(255,180,90,.75) 0 1.4px, transparent 2px), radial-gradient(circle, rgba(255,120,50,.6) 0 1.8px, transparent 2.4px); background-size:90px 130px, 140px 180px; animation:endFadeIn 1.6s .25s ease-out forwards, endEmbers 7s linear infinite; }
+#scr-end[data-tone="neutral"]::before { background:radial-gradient(ellipse at 50% 40%, rgba(150,180,210,.22), rgba(8,14,24,.72) 80%); }
+#scr-end[data-tone="neutral"]::after { background:linear-gradient(100deg, transparent 20%, rgba(210,225,240,.12) 45%, transparent 70%); background-size:220% 100%; animation:endFadeIn 1.6s .25s ease-out forwards, endMist 9s ease-in-out infinite alternate; }
+#scr-end.endSeqOn .panel { animation:endPanelIn .55s cubic-bezier(.2,.9,.3,1) both; }
+#scr-end.endSeqOn #endBanner { animation:endRise .55s .25s both; }
+#scr-end.endSeqOn #endTitle { animation:endTitleIn .8s .45s cubic-bezier(.2,1.1,.3,1) both; }
+#scr-end.endSeqOn #endSub { animation:endRise .55s .75s both; }
+#scr-end.endSeqOn #endRank { display:inline-block; animation:endStamp .5s 1.0s cubic-bezier(.2,1.5,.4,1) both; }
+#scr-end.endSeqOn #endEpitaph { animation:endRise .6s 1.05s both; }
+#scr-end.endSeqOn #endHighlights .eh { animation:endStamp .42s both; }
+#scr-end.endSeqOn #endHighlights .eh:nth-child(1){animation-delay:1.18s}
+#scr-end.endSeqOn #endHighlights .eh:nth-child(2){animation-delay:1.25s}
+#scr-end.endSeqOn #endHighlights .eh:nth-child(3){animation-delay:1.32s}
+#scr-end.endSeqOn #endHighlights .eh:nth-child(4){animation-delay:1.39s}
+#scr-end.endSeqOn #endHighlights .eh:nth-child(5){animation-delay:1.46s}
+#scr-end.endSeqOn #endHighlights .eh:nth-child(6){animation-delay:1.53s}
+#scr-end.endSeqOn #endHighlights .eh:nth-child(n+7){animation-delay:1.60s}
+#scr-end.endSeqOn #endStats { animation:endRise .55s 1.32s both; }
+#scr-end.endSeqOn #endPoints { animation:endStamp .5s 1.5s cubic-bezier(.2,1.4,.4,1) both; }
+#scr-end.endSeqOn #endBreak { animation:endRise .55s 1.65s both; }
+#scr-end.endSeqOn .endRow { animation:endRise .55s 1.8s both; }
+@keyframes endFadeIn { from{opacity:0} to{opacity:1} }
+@keyframes endPanelIn { from{opacity:0; transform:translateY(22px) scale(.965); filter:blur(6px)} to{opacity:1; transform:none; filter:none} }
+@keyframes endRise { from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none} }
+@keyframes endTitleIn { 0%{opacity:0; letter-spacing:24px; transform:scale(1.08); filter:blur(8px)} 100%{opacity:1; letter-spacing:8px; transform:none; filter:none} }
+@keyframes endStamp { 0%{opacity:0; transform:scale(1.6) rotate(-5deg)} 70%{opacity:1; transform:scale(.94) rotate(1deg)} 100%{opacity:1; transform:none} }
+@keyframes endRays { from{transform:rotate(0deg) scale(1.4)} to{transform:rotate(360deg) scale(1.4)} }
+@keyframes endRain { from{background-position:0 0} to{background-position:72px 340px} }
+@keyframes endEmbers { from{background-position:0 0, 40px 60px} to{background-position:20px -130px, -10px -120px} }
+@keyframes endMist { from{background-position:0 0} to{background-position:120% 0} }
 
 /* v0.38 人性试炼弹层 */
 #trialOverlay{position:fixed;inset:0;z-index:50;background:rgba(4,7,13,.72);display:flex;align-items:center;justify-content:center;padding:16px;pointer-events:auto;}
@@ -854,19 +943,31 @@ select:focus,.txt:focus{border-color:var(--gold);}
     <div id="toasts"></div>
     <div id="hint"></div>
     <button id="bagMeter" title="打开背包（B）">🎒 背包 0/20 · B</button>
-    <div class="keysTip" id="keysTip">WASD 移动 · Shift 走/跑 · F 交互 · J 手击 · K 脚踢 · E 翻滚闪避 · Q 换武器 · B 背包 · C 制作 · 1~0 物品 · M 地图 · H 状态栏 · ? 帮助</div>
+    <div class="keysTip" id="keysTip">WASD 移动 · Shift 走/跑 · F 交互 · J 手击 · K 脚踢 · E 翻滚 · Z 格挡/招架 · Q 换武器 · B 背包 · C 制作 · 1~0 物品 · M 地图 · H 状态栏 · ? 帮助</div>
     <div id="hotbar"></div>
     <div id="hudButtons">
-      <div class="row"><button id="hbRun">走路模式 Shift</button><button id="hbCraft">制作 C</button><button id="hbAttr">属性 V</button><button id="hbTrain">锻炼 T</button></div>
-      <div class="row"><button id="hbBag">背包 B</button><button id="hbBars">隐藏状态栏 H</button><button id="hbMap">地图 M</button><button id="hbTally">刻日 R</button></div>
-      <div class="row"><button id="hbSave">存档</button><button id="hbMusic">音乐 开</button><button id="hbSfx">音效 开</button><button id="hbHelp">帮助 ?</button></div>
-      <div class="row"><button id="hbQuit">放弃并返回</button></div>
+      <div class="row mainRow">
+        <button id="hbCraft" title="制作（C）">🔨 制作</button>
+        <button id="hbBag" title="背包（B）">🎒 背包</button>
+        <button id="hbAttr" title="属性（V）">📊 属性</button>
+        <button id="hbMore" title="展开 / 收起更多功能" aria-expanded="false">更多 ▾</button>
+      </div>
+      <div id="hudMoreMenu" class="hidden">
+        <div class="row"><button id="hbRun">走路模式 Shift</button><button id="hbTrain">锻炼 T</button><button id="hbHelp">帮助 ?</button></div>
+        <div class="row"><button id="hbBars">隐藏状态栏 H</button><button id="hbMap">地图 M</button><button id="hbTally">刻日 R</button></div>
+        <div class="row"><button id="hbSave">存档</button><button id="hbMusic">音乐 开</button><button id="hbSfx">音效 开</button></div>
+        <div class="row"><button id="hbQuit">放弃并返回主界面</button></div>
+      </div>
     </div>
     <div id="craftPanel" class="hidden">
       <h3>制 作 <button id="btnCloseCraft">关闭 C</button></h3>
       <div class="craftTools">
         <div class="chipRow" id="craftTabs"></div>
-        <label class="craftOnly"><input type="checkbox" id="craftOnlyOk"> 只看可制作</label>
+        <div class="bagToolsRow">
+          <input class="txt bagSearch" id="craftSearch" placeholder="搜索配方 / 材料…" maxlength="12">
+          <button id="craftFavOnly" title="只看收藏的配方（点配方右侧 ☆ 收藏）">☆ 只看收藏</button>
+          <label class="craftOnly"><input type="checkbox" id="craftOnlyOk"> 只看可制作</label>
+        </div>
       </div>
       <div class="craftCount" id="craftCount"></div>
       <div id="craftList"></div>
@@ -882,11 +983,11 @@ select:focus,.txt:focus{border-color:var(--gold);}
         <div class="bagToolsRow">
           <input class="txt bagSearch" id="bagSearch" placeholder="搜索物品…" maxlength="12">
           <select id="bagSort"><option value="order">默认顺序</option><option value="weight">按重量↓</option><option value="name">按名称</option></select>
-          <button id="bagDropHeavy" title="丢掉当前最重的一组物品，快速减负">丢最重</button>
+          <button id="bagDropHeavy" title="丢掉当前最重的一组非装备物品（需点两次确认）">丢最重</button>
         </div>
       </div>
       <div id="bagGrid" class="bagGrid"></div>
-      <div class="bagTip">点物品使用 / 吃 · 每格右下角常驻「丢1 / 丢全」可主动丢弃 · 最多携带 <b>20 格</b>；每件物品都有重量，总重超过负重上限（初始 <b>30 kg</b>，体魄越高上限越高）会越走越慢，<b>满重直接动不了、也拿不了新东西</b>——该丢就丢，或存进木箱。· 木材 ×5 可做木箱存放</div>
+      <div class="bagTip">点物品使用 / 吃 · 每格右下角常驻「丢1 / 丢全」可主动丢弃 · 最多携带 <b>20 格</b>；每件物品都有重量，总重超过负重上限（初始 <b>30 kg</b>，体魄越高上限越高）会越走越慢，<b>满重直接动不了、也拿不了新东西</b>。·「丢最重」不会选中你当前装备的武器，且需再点一次确认。· 木材 ×5 可做木箱存放</div>
     </div>
     <div id="chestPanel" class="hidden">
       <h3>木 箱 <button id="btnCloseChest">关闭 Esc</button></h3>
@@ -1064,7 +1165,7 @@ const ITEMS = {
   gold_pick: { n: '金镐', ic: '⛏️', k: 'tool', d: '陨金打造的镐：敲岩石一次多出 1 块石料，挖陨石岩每层必多出 1 粒金子，出手也更快。' },
   gold_axe:  { n: '金斧', ic: '🪓', k: 'tool', d: '陨金斧刃：砍树更利索，砍兽和野人时又狠又快。' },
   gold_spear:{ n: '金矛', ic: '🔱', k: 'tool', d: '陨金矛头：岛上最强兵器；抓鱼一次 3 条，夜里横矛挡野兽、挡野人都更稳。' },
-  gold_charm:{ n: '金护符', ic: '🧿', k: 'tool', d: '贴身带着就行：野性增长减少 20%，时刻提醒自己还是个人。' },
+  gold_charm:{ n: '金护符', ic: '🧿', k: 'tool', d: '贴身带着就行：野性增长减少 10%，时刻提醒自己还是个人。' },
   /* ---------- 生态扩展：食物 ---------- */
   pandan:    { n: '露兜果', ic: '🍍', k: 'food', hun: 10, thi: 3, cook: 'pandan_c', d: '露兜树结的聚合果，生吃有点涩，烤过就甜糯了。' },
   pandan_c:  { n: '烤露兜果', ic: '🍍', k: 'food', hun: 22, san: 4, d: '烤得金黄的露兜果，像椰蓉烤面包的味道。' },
@@ -1153,7 +1254,7 @@ const RECIPES = [
   { id: 'gold_pick', out: 'gold_pick', need: { wood: 1, gold: 2, rope: 1 }, d: '金镐：开采更快，岩石多出 1 石料，陨石岩每层多出 1 金子' },
   { id: 'gold_axe',  out: 'gold_axe',  need: { wood: 2, gold: 2, rope: 1 }, d: '金斧：比铁斧更狠更快的近战武器，砍树也更利索' },
   { id: 'gold_spear',out: 'gold_spear',need: { bamboo: 2, gold: 2, rope: 1 }, d: '金矛：岛上最强兵器；抓鱼一次 3 条，挡野兽与野人最稳' },
-  { id: 'gold_charm',out: 'gold_charm',need: { gold: 3, rope: 1 }, d: '金护符：带在身上，所有野性增长 -20%' },
+  { id: 'gold_charm',out: 'gold_charm',need: { gold: 3, rope: 1 }, d: '金护符：带在身上，所有野性增长 -10%' },
   { id: 'spout',   out: '__spout', need: { bamboo: 2, mud: 1 },            d: '引水竹槽：建在水塘 3 格内，随时接过滤后的清水' },
   { id: 'saltpan', out: '__saltpan', need: { bamboo: 2, mud: 2 },          d: '晒盐池：建在沙滩上，晴天日晒约 7 个晴小时收 1~2 份粗盐' },
   { id: 'rack',    out: '__rack',  need: { bamboo: 3, vine: 2 },           d: '风干架：把生鱼挂上去，约 5 小时风干成耐放的口粮' },
@@ -1161,7 +1262,7 @@ const RECIPES = [
   { id: 'snare',   out: '__snare', need: { vine: 2, twig: 2 },             d: '套索陷阱：下在草地/丛林里，不定时能套到野兔' },
   { id: 'stove',   out: '__stove', need: { mud: 3, stone: 2 },             d: '泥灶：省柴、挡风；点着后一次能烤 2 份食物' },
   { id: 'spikes',  out: '__spikes', need: { wood: 3, bamboo: 3, rope: 1 }, d: '尖刺拒马：放在营地周围，野人靠近会被刺伤击退，夜里也能吓退野兽（耐久 60）' },
-  { id: 'raincatcher', out: '__raincatcher', need: { bamboo: 3, vine: 1, leaf: 2 }, d: '雨水收集器：放在营地附近，下雨/暴雨自动蓄过滤雨水，按 F 收成干净竹杯水（最多 6 杯），不用再喝生水涨野性' },
+  { id: 'raincatcher', out: '__raincatcher', need: { bamboo: 3, vine: 1, leaf: 2 }, d: '雨水收集器：放在营地附近，只有下雨/暴雨才自动蓄过滤雨水，按 F 收成干净竹杯水（最多 4 杯，每杯只让野性 -0.15），晴天收不到水' },
   { id: 'bamhouse', out: '__bamhouse', need: { bamboo: 8, mud: 4, grass: 4, vine: 2 }, d: 'Lv.3 竹屋：竹骨泥墙草顶；小风无损，中风慢磨，睡觉恢复更多' },
   { id: 'stonehouse', out: '__stonehouse', need: { hardwood: 6, stone: 8, mud: 6, rope: 2 }, d: 'Lv.4 石木屋：硬木为梁、石块砌墙（高级材料，独立新建，不在旧棚上叠材料）；只有大风才磨得动它' },
   { id: 'raft',    out: '__raft', need: { wood: 8, bamboo: 4, rope: 2, cloth: 3, leaf: 2 }, d: '自救木筏：在沙滩浅水边扎好（总重约 24kg，造好按 F 推筏出海主动离岛）' },
@@ -1358,8 +1459,8 @@ const OBJ_DEF = {
 /* =========================================================
  * 陨石事件 / 陨石岩 / 金子（v0.35，v0.38 反制改版）
  *   - 不定期、无规律随机触发（间隔在 MIN_GAP ~ MAX_GAP 之间重新随机）
- *   - 落点优先选远离营地（8 格内没有庇护所 / 设施 / 老秦营地）的可行走陆地，
- *     实在抽不到才退回全岛随机——不再动不动精准砸家
+ *   - 落点随机抽在可行走陆地上，仅轻度避开营地（前 60 次尝试避开 4 格），
+ *     因此陨石仍可能砸到营地 / 庇护所，真正构成威胁
  *   - 7 秒实时预警：HUD 倒计时 + 落点危险圈 + 屏幕边缘箭头（屏幕外也能看见）；
  *     圈内玩家可以用 E 翻滚 / 跑出 5 格外；巨榕、石窟旁能挡住大部分气浪
  *   - 落地瞬间：半径内植被与岩石直接摧毁；普通设施/窝棚 82% 重创；竹棚 62%、
@@ -1374,7 +1475,7 @@ const METEOR_BLAST_R = 4.6;            // 冲击波摧毁植被 / 岩石的半�
 const METEOR_STRUCT_R = 2.4;           // 非庇护所建筑直接摧毁半径
 const METEOR_SHELTER_R = 3.8;          // 庇护所受创半径
 const METEOR_SHELTER_DMG = 0.82;       // 窝棚被命中一次打掉最大耐久的 82%
-const METEOR_CAMP_R = 8;               // v0.38：落点尽量避开营地（庇护所/设施）的半径
+const METEOR_CAMP_R = 4;               // v0.39：落点只轻度避开营地（4 格），不再永远绕开 8 格
 const METEOR_HIDE_R = 3.0;             // v0.38：巨榕 / 石窟旁躲气浪的有效半径
 const METEOR_ROCK_HITS = 3;            // 陨石岩可开采次数
 const METEOR_HURT_R = 3.2;             // 冲击波里玩家最多掉血 36（随距离衰减）
@@ -1486,22 +1587,22 @@ const SHELTERS = {
   shelter: {
     lv: 1, n: '窝棚', dur: 100, resist: 1.00, minWind: 1,
     mats: { wood: 4, grass: 6, leaf: 2 },
-    d: '树枝茅草搭的简易窝棚。小雨遮得住，小风就开始掉渣，大风一天都扛不住。',
+    d: '树枝茅草搭的简易窝棚。能遮雨、能睡觉（精神 +34）；小风就开始掉渣，大风一天都扛不住。',
   },
   bamboohut: {
     lv: 2, n: '竹棚', dur: 170, resist: 0.60, minWind: 1,
     mats: { bamboo: 5, leaf: 2, vine: 2 },
-    d: '竹竿作骨、茅草盖顶，比窝棚结实一截；小风只掉一点耐久，中风掉得快。',
+    d: '竹竿作骨、茅草盖顶。睡觉精神 +38，小屋轻微安神；比窝棚结实一截，小风只掉一点耐久。',
   },
   bamhouse: {
     lv: 3, n: '竹屋', dur: 280, resist: 0.32, minWind: 2,
     mats: { bamboo: 8, mud: 4, grass: 4, vine: 2 },
-    d: '竹骨泥墙草顶。小风纹丝不动，中风只是慢慢磨损，大风也能撑上一阵。',
+    d: '竹骨泥墙草顶。睡觉精神 +44；屋内防潮，潮湿消退更快、安神效果更好；小风纹丝不动。',
   },
   stonehouse: {
     lv: 4, n: '石木屋', dur: 460, resist: 0.12, minWind: 3,
     mats: { hardwood: 6, stone: 8, mud: 6, rope: 2 },
-    d: '硬木为梁、石块砌墙、湿泥勾缝。只在大风天里轻微受损，暴风雨也很难撼动。',
+    d: '硬木为梁、石块砌墙、湿泥勾缝。睡觉精神 +48；屋内最干燥、安神最强；只在大风天里轻微受损，最抗陨石。',
   },
 };
 
@@ -1519,11 +1620,11 @@ const WIND_PARTICLE_CNT = [0, 10, 24, 46];
 /* =========================================================
  * 夜间野兽袭击（v0.20 机制 / v0.38 节奏微调）
  *   入夜（19:00–次日 05:00）后，若玩家附近 / 屋内没有燃着的火堆：
- *     - 每 20 游戏秒判定一次；
- *     - 初始概率 8%，没袭击则下次翻倍（8→16→32→64→100%）；
- *     - 袭击发生后概率重置回 8%，并冷静 6 游戏小时（360 分钟）不再判定；
- *     - 新的一夜也重置回 8%。
- *   v0.38 第一夜保护：第 1 天夜里概率封顶 40%，且整夜最多只来 1 只野兽，
+ *     - 每 18 游戏秒判定一次；
+ *     - 初始概率 10%，没袭击则下次翻倍（10→20→40→80→100%）；
+ *     - 袭击发生后概率重置回 10%，并冷静 3 游戏小时（180 分钟）不再判定；
+ *     - 新的一夜也重置回 10%。
+ *   v0.39 第一夜保护：第 1 天夜里概率封顶 50%，且整夜最多只来 1 只野兽，
  *   避免新手第一晚没火就被直接咬死；从第 2 夜起恢复正常递增与多次袭击可能。
  *   野兽从 狼 / 野猪 / 豹 / 熊 / 虎 中按权重随机挑选。
  *   人在庇护所里关门睡觉时：野兽先攻击庇护所（扣耐久），耐久归零被撞塌后，
@@ -1538,14 +1639,14 @@ const BEASTS = {
   tiger:   { n: '虎',   emoji: '🐅', weight: 10, dmg: 32, shelterDmg: 65, san: 12, verb: '低吼着猛扑' },
 };
 const BEAST_ORDER = ['wolf', 'boar', 'leopard', 'bear', 'tiger'];
-const BEAST_CHECK_SEC = 20;          // 每 20 秒（游戏模拟时间，暂停不计）判定一次
-const BEAST_START_CHANCE = 0.08;     // 初始 8%，未袭击则翻倍
+const BEAST_CHECK_SEC = 18;          // 每 18 秒（游戏模拟时间，暂停不计）判定一次
+const BEAST_START_CHANCE = 0.10;     // 初始 10%，未袭击则翻倍
 const BEAST_NIGHT_START = 19;        // 19:00 入夜
 const BEAST_NIGHT_END = 5;           // 次日 05:00 天亮
 const BEAST_FIRE_RADIUS = 3.4;       // 营火 / 泥灶驱兽半径
-const BEAST_FIRST_NIGHT_CAP = 0.40;  // v0.38：第 1 夜概率封顶 40%
-const BEAST_FIRST_NIGHT_MAX = 1;     // v0.38：第 1 夜最多袭击 1 次
-const BEAST_RESPITE_GM = 360;        // v0.38：每次袭击后 6 游戏小时内不再判定
+const BEAST_FIRST_NIGHT_CAP = 0.50;  // v0.39：第 1 夜概率封顶 50%（保护但保留压迫感）
+const BEAST_FIRST_NIGHT_MAX = 1;     // v0.39：第 1 夜最多袭击 1 次
+const BEAST_RESPITE_GM = 180;        // v0.39：每次袭击后 3 游戏小时内不再判定
 
 /* ===== js/10-data/combat.js (73 行) ===== */
 /* =========================================================
@@ -1938,7 +2039,7 @@ function plantPopulations(map, N, S, rich, grid, addObj, groves, sx, sy) {
   }
 }
 
-/* ===== js/20-world/newgame.js (406 行) ===== */
+/* ===== js/20-world/newgame.js (407 行) ===== */
 /* 新开一局：初始化玩家、背包、世界物件、天气与潮汐 */
 function newGame(cfg) {
   const N = cfg.size, S = cfg.seedInt, rich = cfg.rich, diff = DIFFS[cfg.diffKey];
@@ -2091,7 +2192,7 @@ function newGame(cfg) {
     const loot = { biscuit: 1 + (h < 0.42 ? 1 : 0), rope: 1, cloth: 1 };
     const bonus = ['bandage', 'iron', 'lighter', 'flint'][Math.floor(h2v * 4) % 4];
     loot[bonus] = 1;
-    if (hash2(pt[0], pt[1], S + 781) < 0.34) loot.gold = 1; // v0.38：约 1/3 补给箱藏着金子，避免被陨石卡进度
+    if (hash2(pt[0], pt[1], S + 781) < 0.26) loot.gold = 1; // v0.39：约 1/4 补给箱藏着金子（保底 1 箱），不再批发
     addObj('cache', pt[0], pt[1], { loot, note: CACHE_NOTES[Math.floor(h * CACHE_NOTES.length) % CACHE_NOTES.length] });
   }
   // v0.38：至少保证一个补给箱藏着金子（约 1/3 概率，兜底再补一个最远的），不让金子完全看陨石脸色
@@ -2136,7 +2237,7 @@ function newGame(cfg) {
       objs.forEach((q, i) => { q.id = i; });
       grid.fill(-1);
       for (let i = 0; i < objs.length; i++) grid[objs[i].y * N + objs[i].x] = i;
-      addObj('npc_camp', np[0], np[1], { npc: 'qin', talkDay: 0, tradeDay: 0, askDay: 0, feedDay: 0, talkCount: 0 });
+      addObj('npc_camp', np[0], np[1], { npc: 'qin', talkDay: 0, tradeDay: 0, askDay: 0, feedDay: 0, talkCount: 0, askAt: -9999, quest: 0 });
     }
   }
 
@@ -2310,7 +2411,8 @@ function newGame(cfg) {
       x: sx + 0.5, y: sy + 0.5, gender: cfg.gender === 'f' ? 'f' : 'm', hp: 100, hunger: 85, thirst: 80, san: 100,
       temp: 36.6, wet: 0, sick: false, sickUntil: 0, face: 1, dirv: 0, eat: 0, moving: false, anim: 0,
       action: null, hurtBy: '', strike: null, runMode: false,   // v0.24：Shift 切换走路/跑步，默认走路
-      stamina: 100, dodge: null, dodgeCd: 0, dodgeVx: 0, dodgeVy: 0, dodgeT: 0   // v0.38：精力 / 翻滚闪避状态
+      stamina: 100, dodge: null, dodgeCd: 0, dodgeVx: 0, dodgeVy: 0, dodgeT: 0,   // v0.38：精力 / 翻滚闪避状态
+      guard: false, guardT: 0, staminaDelay: 0, counterT: 0   // v0.39：格挡 / 完美招架 / 反击窗口
     },
     gm: 420,           // 第 1 天 07:00
     speed: 1, paused: false, over: false, showMap: N >= 300,
@@ -2323,7 +2425,7 @@ function newGame(cfg) {
     flags: {},
     wild: 0,            // v0.33：野性值 0~100（人性值 = 100 - 野性值），满 100 沦为野人
     feralSurgeUntil: 0, // v0.38：顺从野性后的近战增益截止时刻（游戏分钟）
-    trialNext: 420 + 660, // v0.38：下一次人性试炼检查时刻（游戏分钟）
+    trialNext: 1440, // v0.39：下一次人性试炼检查时刻（游戏分钟）
     raid: defaultRaidState(), // v0.33：野人袭击排期 / 战绩状态
     raiders: [],        // v0.33：场上存活的野人敌怪（实时追击，随存档保存）
     meteor: { nextAt: 420 + METEOR_FIRST_MIN + rnd() * (METEOR_FIRST_MAX - METEOR_FIRST_MIN), count: 0, lastAt: 0, lastX: -1, lastY: -1 }, // v0.35：陨石事件排期与统计
@@ -2473,7 +2575,7 @@ function movePlayerSmooth(p, dx, dy) {
   return { dx: p.x - ox, dy: p.y - oy, hit };
 }
 
-/* ===== js/20-world/save.js (226 行) ===== */
+/* ===== js/20-world/save.js (227 行) ===== */
 /* 存档读写（localStorage）
  * v0.30 大岛存档压缩：
  *   - map：优先 RLE 游程编码 + base64（880 / 1400 的 % 深海连续区域压缩率极高；短数组回退原字节 base64）
@@ -2615,7 +2717,7 @@ function loadGame() {
       // v0.29：木箱储物 & 开盖动画字段兼容
       if (o.t === 'chest') { if (!o.store || typeof o.store !== 'object') o.store = {}; }
       // v0.38：老秦营地 / 雨水收集器字段兼容
-      if (o.t === 'npc_camp') { if (!o.npc) o.npc = 'qin'; for (const k of ['talkDay', 'tradeDay', 'askDay', 'feedDay', 'talkCount']) if (typeof o[k] !== 'number') o[k] = 0; }
+      if (o.t === 'npc_camp') { if (!o.npc) o.npc = 'qin'; for (const k of ['talkDay', 'tradeDay', 'askDay', 'feedDay', 'talkCount', 'quest']) if (typeof o[k] !== 'number') o[k] = 0; if (typeof o.askAt !== 'number' || !isFinite(o.askAt)) o.askAt = -9999; }
       if (o.t === 'raincatcher' && !(o.water >= 0)) o.water = 0;
       if (WILD_ANIMALS[o.t]) ensureAnimalState(o);
       delete o._open;
@@ -2633,6 +2735,7 @@ function loadGame() {
       if (typeof s.player.stamina !== 'number' || !isFinite(s.player.stamina)) s.player.stamina = 100;
       s.player.stamina = clamp(s.player.stamina, 0, 100);
       s.player.dodge = null; s.player.dodgeCd = 0; s.player.dodgeT = 0;
+    s.player.guard = false; s.player.guardT = 0; s.player.staminaDelay = 0; s.player.counterT = 0;   // v0.39：格挡 / 完美招架 / 精力恢复延迟
     }
     if (!Array.isArray(s.respawns)) s.respawns = [];
     s.respawns = s.respawns.filter(r => r && r.t !== 'rock' && r.t !== 'quarry');
@@ -2682,7 +2785,7 @@ function loadGame() {
     }
     /* v0.38：人性试炼 / 野性狂暴计时兼容 */
     if (typeof s.feralSurgeUntil !== 'number' || !isFinite(s.feralSurgeUntil)) s.feralSurgeUntil = 0;
-    if (typeof s.trialNext !== 'number' || !isFinite(s.trialNext)) s.trialNext = (s.gm || 0) + 720;
+    if (typeof s.trialNext !== 'number' || !isFinite(s.trialNext)) s.trialNext = (s.gm || 0) + 1440;
     s._trialOpen = false;
     /* v0.29 背包上限 20 格：旧存档如果已经带了超过 20 种物品，不强行删物品，只是补新种类前必须先腾格子 */
     /* v0.21 属性与武器兼容旧存档：旧档没有这些字段就从初始值补起 */
@@ -8603,7 +8706,7 @@ function drawStrikeFx(p, sx, sy) {
   ctx.restore();
 }
 
-/* ===== js/30-render/player-sprite.js (246 行) ===== */
+/* ===== js/30-render/player-sprite.js (311 行) ===== */
 /* =========================================================
  * 男女主精灵帧渲染 —— 使用角色设定稿抠图素材（src/assets/char-f/、char-m/）
  *   每人 73 帧：待机五视图 / 侧走 8 / 正走 8 / 背走 8 / 跑 8 /
@@ -8716,10 +8819,26 @@ function drawPlayerSprite(sx, sy, p, time) {
   const at = p.action && p.action.o ? p.action.o.t : '';
   const st = (!at && p.strike && p.strike.t < p.strike.dur) ? p.strike : null;
   const stU = st ? clamp(st.t / st.dur, 0, 1) : 0;
+  // v0.39：翻滚是真正的团身前滚翻（不是平移鬼步）；按下 Z 格挡有护体弧光
+  const dodging = !!p.dodge;
+  const dgU = dodging ? clamp(p.dodge.t / p.dodge.dur, 0, 1) : 0;
+  const guarding = !!p.guard && !dodging;
 
   let key = null, seq = null, idx = 0;
-  let lean = 0, bob = 0, tilt = 0, squash = 1, yOff = 0;
+  let lean = 0, bob = 0, tilt = 0, squash = 1, yOff = 0, rollAng = 0;
   let tool = null, toolAng = 0, toolX = 11, toolY = -52;
+  // ---------- 0) 翻滚：压低重心 → 团身前滚翻 → 起身 ----------
+  if (dodging) {
+    key = null;
+    seq = dir === 0 ? F_SEQ.walk : (dir === 1 ? F_SEQ.frontwalk : F_SEQ.backwalk);
+    idx = ((Math.floor(dgU * seq.length) % seq.length) + seq.length) % seq.length;
+    const s = Math.sin(dgU * Math.PI);
+    const flip = (dir === 0 && p.face < 0) ? -1 : 1;
+    yOff = -7 * s;
+    squash = 1 - 0.26 * s;
+    lean = 0.18 * s;
+    rollAng = flip * dgU * Math.PI * 2;         // 一整圈前滚翻（脚 → 头 → 脚）
+  }
 
   // ---------- 1) 持续采集 / 制作动作（专用 4 式帧） ----------
   if (at === 'tree' || at === 'bamboo' || at === 'rock' || at === 'cave' || at === 'meteorite') {
@@ -8787,12 +8906,8 @@ function drawPlayerSprite(sx, sy, p, time) {
   //   也不再整人前倾旋转（会把落地脚转斜）、不再切 4 帧冲刺图（原先 25 帧/秒闪成残影）。
   if (!seq && !key) {
     if (moving) {
-      if (dir === 0) {
-        seq = running ? F_SEQ.run : F_SEQ.walk;
-      } else {
-        // 正面 / 背面暂用 8 帧正 / 背步态（跑步时同样按跑频播放）
-        seq = dir === 1 ? F_SEQ.frontwalk : F_SEQ.backwalk;
-      }
+      if (dir === 0) seq = running ? F_SEQ.run : F_SEQ.walk;
+      else seq = dir === 1 ? F_SEQ.frontwalk : F_SEQ.backwalk;
       const strideK = running ? 7.4 : 8.4;
       idx = ((Math.floor(p.anim * strideK) % seq.length) + seq.length) % seq.length;
     } else {
@@ -8818,11 +8933,25 @@ function drawPlayerSprite(sx, sy, p, time) {
 
   const H = 100;                       // 与手绘模型（约 98px）同高
   const W = img.naturalWidth * (H / img.naturalHeight);
+  // v0.39 翻滚残影：沿翻滚方向拖出两枚半透明身影
+  if (dodging) {
+    const dxs = p.dodge.vx - p.dodge.vy, dys = p.dodge.vx + p.dodge.vy;
+    const dl = Math.hypot(dxs, dys) || 1;
+    for (let i = 1; i <= 2; i++) {
+      ctx.save();
+      ctx.globalAlpha = 0.24 / i;
+      ctx.translate(sx - dxs / dl * 11 * i, sy - dys / dl * 7 * i - 3 * i);
+      if (dir === 0 && p.face < 0) ctx.scale(-1, 1);
+      ctx.drawImage(img, -W / 2, -H, W, H);
+      ctx.restore();
+    }
+  }
   ctx.save();
   ctx.translate(sx, sy);
   if (dir === 0 && p.face < 0) ctx.scale(-1, 1);
   ctx.rotate(lean);
   ctx.translate(0, bob + yOff);
+  if (rollAng) { ctx.translate(0, -44); ctx.rotate(rollAng); ctx.translate(0, 44); }
   if (tilt) ctx.rotate(tilt);
   if (squash !== 1) ctx.scale(1 / Math.sqrt(squash), squash);
   ctx.drawImage(img, -W / 2, -H, W, H);
@@ -8830,6 +8959,45 @@ function drawPlayerSprite(sx, sy, p, time) {
   // 持械挥击时叠加道具（随人物一起翻转 / 前倾）；砍树帧自带石斧、吃东西帧自带食物
   if (tool) drawFemaleTool(toolX, toolY, toolAng, tool);
   ctx.restore();
+
+  // ---------- v0.39 格挡 / 完美招架护体弧光 ----------
+  if (guarding) {
+    let fx = 1, fy = 0;
+    if (dir === -1) { fx = 0; fy = -1; } else if (dir === 1) { fx = 0; fy = 1; } else { fx = p.face < 0 ? -1 : 1; fy = 0; }
+    const ang = Math.atan2((fx + fy) * 16, (fx - fy) * 32);
+    const parry = ((p.guardT || 0) <= (typeof GUARD_WINDOW === 'number' ? GUARD_WINDOW : 0.16));
+    ctx.save();
+    ctx.translate(sx, sy - 44);
+    ctx.strokeStyle = parry ? 'rgba(255,238,170,.95)' : 'rgba(143,216,255,.62)';
+    ctx.lineWidth = parry ? 4.2 : 3.0;
+    ctx.shadowColor = parry ? 'rgba(255,224,102,.9)' : 'rgba(120,200,255,.65)';
+    ctx.shadowBlur = parry ? 14 : 8;
+    ctx.beginPath(); ctx.arc(0, 0, 33, ang - 0.92, ang + 0.92); ctx.stroke();
+    if (parry) { ctx.globalAlpha = 0.22; ctx.fillStyle = '#ffe066'; ctx.beginPath(); ctx.arc(0, 0, 34, ang - 0.92, ang + 0.92); ctx.lineTo(0, 0); ctx.fill(); }
+    ctx.restore();
+  }
+
+  // ---------- 翻滚尘土 + 速度线 ----------
+  if (dodging) {
+    const dxs = p.dodge.vx - p.dodge.vy, dys = p.dodge.vx + p.dodge.vy;
+    const dl = Math.hypot(dxs, dys) || 1;
+    for (let i = 0; i < 5; i++) {
+      const t = clamp(dgU - i * 0.08, 0, 1);
+      const px = sx - dxs / dl * (6 + t * 26) + (i - 2) * 4.2, py = sy - 2 - Math.abs(i - 2) * 1.3;
+      ctx.beginPath();
+      ctx.arc(px, py, 3.2 + t * 4.4, 0, 6.2832);
+      ctx.fillStyle = `rgba(226,210,176,${0.30 * (1 - dgU * 0.75)})`;
+      ctx.fill();
+    }
+    ctx.save();
+    ctx.strokeStyle = `rgba(190,228,255,${0.55 * (1 - dgU)})`;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 2; i++) {
+      const ox = -dxs / dl * (16 + i * 8) + (i ? 7 : -7), oy = -dys / dl * (10 + i * 5) - 34 - i * 10;
+      ctx.beginPath(); ctx.moveTo(sx + ox, sy + oy); ctx.lineTo(sx + ox - dxs / dl * 15, sy + oy - dys / dl * 9); ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   // ---------- 奔跑时脚后扬尘 ----------
   if (running) {
@@ -9045,7 +9213,7 @@ function drawRaider(r, sx, sy, time) {
   }
 }
 
-/* ===== js/30-render/scene.js (632 行) ===== */
+/* ===== js/30-render/scene.js (633 行) ===== */
 /* ---------- 主场景渲染 ---------- */
 let camSX = 0, camSY = 0, camSG = null, grainPat = null;
 /* 各物件从脚底锚点向上的绘制高度（同时用于：遮挡主角时半透明、F 标记位置、鼠标悬停命中框） */
@@ -9651,7 +9819,8 @@ function renderGame(G, time, dt) {
     const ms = Math.min(190, Math.max(140, Math.floor(Math.min(W, H) * 0.26)));
     const mx = W - ms - 20;
     // 时钟随窗口缩放后高度会变，小地图跟着让开，避免叠在状态栏下面
-    const my = Math.max(108, Math.round(14 + 136 * (typeof HUD_SCALE === 'number' ? HUD_SCALE : 1)));
+    let my = Math.max(108, Math.round(14 + 136 * (typeof HUD_SCALE === 'number' ? HUD_SCALE : 1)));
+    if (W < 600) my = Math.max(my, 150); // v0.39：窄屏时钟紧凑换行后仍更高，小地图再让开一点
     ctx.fillStyle = 'rgba(10,16,28,.86)'; ctx.fillRect(mx - 8, my - 8, ms + 16, ms + 16);
     ctx.strokeStyle = 'rgba(233,196,106,.5)'; ctx.lineWidth = 1; ctx.strokeRect(mx - 8, my - 8, ms + 16, ms + 16);
     if (terrainChunkState && terrainChunkState.G === G) {
@@ -11198,7 +11367,7 @@ function renderCG(cg, time) {
   ctx.restore();
 }
 
-/* ===== js/40-logic/state.js (273 行) ===== */
+/* ===== js/40-logic/state.js (274 行) ===== */
 /* =========================================================
  * 游戏逻辑：时间 / 状态 / 交互 / 制作 / 天气 / 结局 / 结算
  * ========================================================= */
@@ -11356,7 +11525,8 @@ function toast(msg, cls) {
   box.appendChild(d);
   // v0.34：窄屏不再堆 5 条把角色盖住（高度越小同时保留的越少）
   const hNow = (typeof window !== 'undefined' && window.innerHeight) || 900;
-  const maxT = hNow < 760 ? 2 : hNow < 900 ? 3 : 5;
+  const wNow = (typeof window !== 'undefined' && window.innerWidth) || 1200;
+  const maxT = (hNow < 760 || wNow < 760) ? 2 : hNow < 900 ? 3 : 5;
   while (box.children.length > maxT) box.removeChild(box.firstChild);
   setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 650); }, 3600);
 }
@@ -11472,7 +11642,7 @@ function addObj(t, x, y, extra) {
   return registerObj(o);
 }
 
-/* ===== js/40-logic/guide.js (145 行) ===== */
+/* ===== js/40-logic/guide.js (160 行) ===== */
 /* =========================================================
  * v0.38 生存指引任务链（HUD 左侧引导卡 + 方向箭头）
  *   不强制、不锁进度，只告诉新手「下一步最值得做什么」。
@@ -11502,13 +11672,25 @@ function guideArrow(tx, ty) {
   const idx = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
   return { arrow: arrows[idx], dist: Math.round(dist), text: `约 ${Math.round(dist)} 格` };
 }
+function guideHasAxe() {
+  return typeof has === 'function' && (has('axe') || has('iron_axe') || has('gold_axe'));
+}
+function guideWoodTargets() {
+  // 没有斧头时只有沙滩浮木（drift）能给木材；摇椰子树只掉椰子和棕榈叶，不能误导新手
+  return guideHasAxe() ? ['drift', 'tree'] : ['drift'];
+}
 function findGuideStep() {
   const f = G.flags || {};
   // 1. 第一堆火
   if (!f.firstFire) {
     let target = null, desc = '割草、捡浮木，按 C 做营火，靠近按 F 用镁棒点燃。';
     if (invCount('grass') < 3) { target = guideNearestObj(['grass'], 45); if (target) desc = `还差 ${3 - invCount('grass')} 把干草：去割草丛（按 F）。`; }
-    else if (invCount('wood') < 2) { target = guideNearestObj(['drift', 'tree', 'palm'], 35); if (target) desc = `还差 ${2 - invCount('wood')} 份木材：捡浮木或摇椰子树。`; }
+    else if (invCount('wood') < 2) {
+      target = guideNearestObj(guideWoodTargets(), 60);
+      if (target) desc = target.t === 'drift'
+        ? `还差 ${2 - invCount('wood')} 份木材：去沙滩捡浮木（每块 1~2 份木材，按 F）。`
+        : `还差 ${2 - invCount('wood')} 份木材：用斧头砍乔木（按 F）。`;
+    }
     else desc = '材料齐了：按 C 打开制作，做「营火」放在面前，再按 F 点燃。';
     return { n: 1, total: 8, key: 'firstFire', title: '生起第一堆火', desc, target, done: false };
   }
@@ -11518,7 +11700,10 @@ function findGuideStep() {
     const missing = [];
     for (const k in need) { const lack = need[k] - invCount(k); if (lack > 0) missing.push(`${ITEMS[k].n}×${lack}`); }
     let target = null;
-    if (missing.length) target = guideNearestObj(['tree', 'drift', 'palm', 'grass', 'pandanus'], 40);
+    if (missing.length) {
+      const woodT = invCount('wood') < 4 ? guideWoodTargets() : [];
+      target = guideNearestObj(woodT.concat(['grass', 'pandanus', 'palm']), 50);
+    }
     const desc = missing.length
       ? `天黑前要有屋顶：窝棚还差 ${missing.slice(0, 3).join('、')}${missing.length > 3 ? ' 等' : ''}。`
       : '材料齐了：按 C 做「窝棚」放在营火旁，按 F 查看，入夜后可睡觉。';
@@ -11548,7 +11733,7 @@ function findGuideStep() {
   }
   // 4. 千年巨榕
   if (!f.foundBanyan) {
-    return { n: 4, total: 8, key: 'foundBanyan', title: '去岛心看千年巨榕', desc: '岛中央有一棵巨榕：白天遮阴、雨天挡雨，按 F 可在树下歇脚静心（精神 +14，野性 -3）。', target: G.greatBanyan || null, done: false };
+    return { n: 4, total: 8, key: 'foundBanyan', title: '去岛心看千年巨榕', desc: '岛中央有一棵巨榕：白天遮阴、雨天挡雨，按 F 可在树下歇脚静心（精神 +14，野性 -2）。', target: G.greatBanyan || null, done: false };
   }
   // 5. 岩山石窟
   if (!f.foundMountain) {
@@ -11765,7 +11950,7 @@ function meteorNearCamp(tx, ty, rad) {
   return false;
 }
 
-/* 在整座岛的可行走陆地里随机抽一个落点：前 220 次尽量避开营地 8 格，实在抽不到才放宽 */
+/* 在整座岛的可行走陆地里随机抽一个落点：前 60 次尽量避开营地 4 格，之后放宽（营地仍可能被砸） */
 function findMeteorTarget() {
   const N = G.size;
   const skip = { greatbanyan: 1, pond: 1, cave: 1, wreck: 1, meteorite: 1, quarry: 1 };
@@ -11777,7 +11962,7 @@ function findMeteorTarget() {
     if (!TERRAIN[t] || !TERRAIN[t].walk) continue;
     const id = G.grid[i];
     if (id >= 0 && skip[G.objs[id].t]) continue;
-    if (tries < 220 && meteorNearCamp(x, y, METEOR_CAMP_R)) continue;
+    if (tries < 60 && meteorNearCamp(x, y, METEOR_CAMP_R)) continue;
     return { x: x, y: y };
   }
   // 兜底：从玩家附近一格一格往外扫一块远离营地的陆地
@@ -12173,7 +12358,7 @@ function shelterDurText(o) {
 }
 function ruinLootText(o) { return '可回收：' + lootText(o.loot); }
 
-/* ===== js/40-logic/combat.js (364 行) ===== */
+/* ===== js/40-logic/combat.js (439 行) ===== */
 /* =========================================================
  * 战斗与属性成长逻辑（v0.21）
  *   - 属性：五维浮点存储，初始 10，上限 20（初始 2 倍）；trainAttr 统一封顶
@@ -12287,19 +12472,31 @@ function calcPlayerDamage(wpn, allowCrit, rolls) {
   const vary = rolls && typeof rolls.vary === 'number' ? rolls.vary : 0.9 + rnd() * 0.2;
   const crit = allowCrit ? ((rolls && typeof rolls.crit === 'boolean') ? rolls.crit : rnd() < CRIT_CHANCE) : false;
   const wildMul = (typeof wildCombatMul === 'function') ? wildCombatMul() : 1;
-  const dmg = Math.max(1, Math.round(wpn.dmg * attrDamageMul() * wildMul * vary * (crit ? wpn.critMul : 1)));
-  return { dmg, crit, weapon: wpn };
+  const p = G && G.player;
+  const counter = !!(p && p.counterT > 0);           // v0.39：招架 / 翻滚成功后的反击窗口
+  if (counter) p.counterT = 0;
+  const dmg = Math.max(1, Math.round(wpn.dmg * attrDamageMul() * wildMul * vary * (crit ? wpn.critMul : 1) * (counter ? COUNTER_MUL : 1)));
+  return { dmg, crit, weapon: wpn, counter };
 }
-/* 动物一次攻击：翻滚无敌帧 → 敏捷闪避 → 20% 效果拔群 → 体魄减伤 */
+/* 动物一次攻击：翻滚无敌帧 → 格挡 / 完美招架 → 敏捷闪避 → 20% 效果拔群 → 体魄减伤 */
 function calcAnimalAttack(baseDmg, critMul, rolls, extra) {
-  if (typeof isDodging === 'function' && isDodging()) return { dodged: true, dmg: 0, crit: false, dodgeRoll: true };
+  if (typeof isDodging === 'function' && isDodging()) {
+    if (G && G.player) G.player.counterT = COUNTER_T;  // 滚过攻击也进入反击窗口
+    return { dodged: true, dmg: 0, crit: false, dodgeRoll: true };
+  }
+  const crit = (rolls && typeof rolls.crit === 'boolean') ? rolls.crit : rnd() < CRIT_CHANCE;
+  const vary = rolls && typeof rolls.vary === 'number' ? rolls.vary : 0.9 + rnd() * 0.2;
+  const raw = Math.max(1, Math.round(baseDmg * attrDefenseMul() * vary * (crit ? (critMul || 1.6) : 1)));
+  if (isGuarding()) {
+    const g = applyGuard(raw);
+    if (g.parried) return { dodged: true, parried: true, guarded: true, dmg: 0, crit: false };
+    if (g.guarded) return { dodged: false, guarded: true, dmg: g.dmg, crit: false };
+    if (g.guardBroken) return { dodged: false, guarded: false, guardBroken: true, dmg: raw, crit: false };
+  }
   const dodgeCh = Math.min(0.30, attrDodgeChance() + ((extra && extra.dodgeAdd) || 0));
   const dodgeRoll = rolls && typeof rolls.dodge === 'number' ? rolls.dodge : rnd();
   if (dodgeRoll < dodgeCh) return { dodged: true, dmg: 0, crit: false };
-  const crit = (rolls && typeof rolls.crit === 'boolean') ? rolls.crit : rnd() < CRIT_CHANCE;
-  const vary = rolls && typeof rolls.vary === 'number' ? rolls.vary : 0.9 + rnd() * 0.2;
-  const dmg = Math.max(1, Math.round(baseDmg * attrDefenseMul() * vary * (crit ? (critMul || 1.6) : 1)));
-  return { dodged: false, dmg, crit };
+  return { dodged: false, dmg: raw, crit };
 }
 
 /* ---------- 野生动物生命值 / 战斗 ---------- */
@@ -12341,13 +12538,18 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
   ensureAnimalState(o);
   const wpn = wpnOverride || currentWeapon();
   const hit = calcPlayerDamage(wpn, true, rolls && rolls.hit);
+  // v0.39 武器特色：镐破甲 +20%；矛穿刺皮糙肉厚的大型动物 +25%
+  const wid = (wpnOverride === KICK_WEAPON) ? 'kick' : (wpnOverride ? (currentWeapon().n === wpn.n ? currentWeaponId() : '') : currentWeaponId());
+  let traitSub = '';
+  if (isPickId(wid)) { hit.dmg = Math.round(hit.dmg * 1.2); traitSub = '破甲'; }
+  else if (isSpearId(wid) && def.maxHp >= 50) { hit.dmg = Math.round(hit.dmg * 1.25); traitSub = '穿刺'; }
   o.hp = Math.max(0, o.hp - hit.dmg);
   trainMany(def.onHit);
   // v0.29：伤害改成世界坐标浮动数字（暴击更大、带「效果拔群！」副标），不再刷左上角文字字幕
   const fp = { x: o.x + 0.5, y: o.y + 0.5, h: (OBJ_HOFF[o.t] || 42) + 18 };
   addFloat(fp.x, fp.y, '-' + hit.dmg, {
     h: fp.h, color: hit.crit ? '#ffb347' : '#fff3c4', size: hit.crit ? 34 : 25,
-    crit: hit.crit, sub: hit.crit ? '效果拔群！' : '',
+    crit: hit.crit, sub: hit.counter ? '反击！' : (hit.crit ? '效果拔群！' : traitSub),
   });
   if (typeof sfx === 'function') sfx(hit.crit ? 'crit' : 'hit');
   if (o.hp <= 0) { animalVictory(o, def, wpn); return; }
@@ -12360,12 +12562,27 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
   }
 
   const c = calcAnimalAttack(def.dmg, def.critMul, rolls && rolls.counter);
+  if (c.parried) {
+    trainMany(def.onDodge);
+    addFloat(p.x, p.y, '完美招架！反击！', { h: 118, color: '#ffe066', size: 25 });
+    if (typeof sfx === 'function') sfx('parry');
+    return;
+  }
   if (c.dodged) {
     trainMany(def.onDodge);
     addFloat(p.x, p.y, '闪避', { h: 112, color: '#8fe3ff', size: 23 });
     if (typeof sfx === 'function') sfx('dodge');
     return;
   }
+  if (c.guarded) {
+    p.hp = clamp(p.hp - c.dmg, 0, 100); p.hurtBy = 'beast';
+    trainMany(def.onHurt);
+    addFloat(p.x, p.y, '格挡 -' + c.dmg, { h: 112, color: '#9fd8ff', size: 22 });
+    if (typeof sfx === 'function') sfx('guard');
+    if (p.hp <= 0) { p.hp = 0; ending('beast'); }
+    return;
+  }
+  if (c.guardBroken) addFloat(p.x, p.y, '破防！', { h: 118, color: '#ff9a6b', size: 24 });
   p.hp = clamp(p.hp - c.dmg, 0, 100);
   p.hurtBy = 'beast';
   addWild(2, '受伤', { float: true, silent: true });
@@ -12457,15 +12674,18 @@ function tryStrike(kind, rolls) {
   // 同一套动作未挥到后段不允许连按，避免鬼畜；挥到 66% 后可以接下一击
   if (p.strike && p.strike.t < p.strike.dur * 0.66) return false;
   ensureAttrs();
-  // v0.38：出手消耗精力，精力不足无法连击（停下几秒恢复）
+  // v0.39：出手消耗精力（徒手 12 / 脚踢 10 / 刀 9），且消耗后进入恢复延迟
   ensureStamina();
-  const staCost = kind === 'kick' ? 8 : 10;
+  p.guard = false; p.guardT = 0;
+  const wid0 = kind === 'kick' ? 'kick' : currentWeaponId();
+  const staCost = kind === 'kick' ? 10 : (wid0 === 'knife' ? 9 : 12);
   if (p.stamina < staCost) {
     addFloat(p.x, p.y, '精力不足', { h: 112, color: '#ffcf7a', size: 21 });
     if (typeof sfx === 'function') sfx('deny');
     return false;
   }
   p.stamina = Math.max(0, p.stamina - staCost);
+  p.staminaDelay = 1.0;
   const dur = kind === 'kick' ? 0.46 : 0.30;
   const o = findStrikeTarget(kind);
   p.strike = { type: kind === 'kick' ? 'kick' : 'hand', t: 0, dur, hit: !!o };
@@ -12482,18 +12702,56 @@ function tryStrike(kind, rolls) {
   return true;
 }
 
-/* ---------- v0.38 精力与翻滚闪避 ---------- */
+/* ---------- v0.39 精力、翻滚与格挡 / 完美招架 ---------- */
 const STAMINA_MAX = 100;
-const DODGE_COST = 18, DODGE_CD = 0.85, DODGE_DUR = 0.32, DODGE_SPEED = 7.4;
+const DODGE_COST = 24, DODGE_CD = 1.05, DODGE_DUR = 0.30, DODGE_SPEED = 7.6;
+const STAMINA_REGEN_DELAY = 1.0;      // 出手 / 翻滚 / 格挡后恢复延迟（秒）
+const GUARD_DRAIN = 6;                // 举盾 / 格挡时每秒消耗精力
+const GUARD_WINDOW = 0.16;            // 按下 Z 后 0.16 秒内挨打 = 完美招架
+const GUARD_REDUCE = 0.35;            // 普通格挡只吃 35% 伤害
+const COUNTER_T = 0.8;                // 招架 / 滚过攻击后的反击窗口（秒）
+const COUNTER_MUL = 1.35;             // 反击伤害倍率
+function isPickId(id) { return id === 'pick' || id === 'iron_pick' || id === 'gold_pick'; }
+function isSpearId(id) { return id === 'spear' || id === 'iron_spear' || id === 'gold_spear'; }
+function isAxeId(id) { return id === 'axe' || id === 'iron_axe' || id === 'gold_axe'; }
 function ensureStamina() {
   if (!G || !G.player) return 100;
   const p = G.player;
   if (typeof p.stamina !== 'number' || !isFinite(p.stamina)) p.stamina = STAMINA_MAX;
+  if (typeof p.staminaDelay !== 'number' || !isFinite(p.staminaDelay)) p.staminaDelay = 0;
+  if (typeof p.guardT !== 'number' || !isFinite(p.guardT)) p.guardT = 0;
+  if (typeof p.counterT !== 'number' || !isFinite(p.counterT)) p.counterT = 0;
+  if (typeof p.guard !== 'boolean') p.guard = false;
   p.stamina = clamp(p.stamina, 0, STAMINA_MAX);
   return p.stamina;
 }
 function isDodging() {
   return !!(G && G.player && G.player.dodge);
+}
+function isGuarding() {
+  return !!(G && G.player && G.player.guard && !G.player.dodge);
+}
+function isParrying() {
+  const p = G && G.player;
+  return !!(p && p.guard && (p.guardT || 0) <= GUARD_WINDOW);
+}
+/* 把一次原始伤害交给格挡结算：完美招架 0 伤并开反击窗口；普通格挡只吃 35%；精力见底则破防 */
+function applyGuard(raw) {
+  const p = G && G.player;
+  if (!p || !p.guard) return { guarded: false, dmg: raw };
+  if ((p.guardT || 0) <= GUARD_WINDOW) {
+    p.counterT = COUNTER_T;
+    p.stamina = Math.min(STAMINA_MAX, (p.stamina || 0) + 10);
+    p.staminaDelay = Math.min(p.staminaDelay || 0, 0.3);
+    p.guard = false;
+    G.flags = G.flags || {};
+    G.flags.parries = (G.flags.parries || 0) + 1;
+    return { parried: true, guarded: true, dmg: 0 };
+  }
+  p.stamina = Math.max(0, (p.stamina || 0) - 8);
+  p.staminaDelay = 0.9;
+  if (p.stamina <= 0) { p.guard = false; return { guardBroken: true, guarded: false, dmg: raw }; }
+  return { guarded: true, dmg: Math.max(1, Math.round(raw * GUARD_REDUCE)) };
 }
 /* E 键：朝移动方向（站定时朝面朝方向）翻滚一小段，期间无敌，消耗精力 */
 function tryDodge() {
@@ -12515,6 +12773,8 @@ function tryDodge() {
   let len = Math.hypot(mx, my);
   if (len < 0.01) { const f = playerFacingVec(p); mx = f[0]; my = f[1]; len = 1; }
   p.stamina = Math.max(0, p.stamina - DODGE_COST);
+  p.staminaDelay = 1.1;
+  p.guard = false; p.guardT = 0;
   p.dodge = { t: 0, dur: DODGE_DUR, vx: mx / len * DODGE_SPEED, vy: my / len * DODGE_SPEED };
   p.dodgeCd = DODGE_CD;
   p.strike = null;
@@ -12539,7 +12799,7 @@ function doExercise() {
   p.action = { o, label: '锻炼', start: G.gm, dur: dur * gameMinPerSec(G), end: G.gm + dur * gameMinPerSec(G) };
 }
 
-/* ===== js/40-logic/beasts.js (254 行) ===== */
+/* ===== js/40-logic/beasts.js (273 行) ===== */
 /* =========================================================
  * 夜间野兽袭击逻辑（v0.20）
  *   - 概率状态存在 G.beast：{ prob, timer, nightId, attacks, misses, last }
@@ -12584,7 +12844,7 @@ function pickBeast(roll) {
   for (const k of BEAST_ORDER) { acc += BEASTS[k].weight; if (r < acc) return k; }
   return BEAST_ORDER[BEAST_ORDER.length - 1];
 }
-/* 单次概率判定：命中返回野兽 id 并把概率重置为初始值；未命中则概率翻倍（封顶 100%，第 1 夜封顶 40%）
+/* 单次概率判定：命中返回野兽 id 并把概率重置为初始值；未命中则概率翻倍（封顶 100%，第 1 夜封顶 50%）
  * v0.38：第 1 夜整夜最多袭击 1 次（给新手留出点火/躲进庇护所的反应窗口） */
 function beastCheckRoll(b, roll, pickRoll) {
   const firstNight = !!(b && b.nightId === 2);
@@ -12660,12 +12920,31 @@ function beastBitePlayer(key, opts) {
     }
   }
   const c = calcAnimalAttack(beast.dmg, 1.6, opts && opts.attackRoll);
+  if (c.parried) {
+    trainAttr('agi', 0.05);
+    addFloat(p.x, p.y, '完美招架！', { h: 118, color: '#ffe066', size: 25 });
+    if (typeof sfx === 'function') sfx('parry');
+    toast(`${lead}你算准时机迎上去，硬生生架开${beast.n}的扑咬——它被顶得往后一翻，露出空门！（按 F / J 反击）`, 'good');
+    return { dead: false, dmg: 0, parried: true };
+  }
   if (c.dodged) {
     trainAttr('agi', 0.05);
     addFloat(p.x, p.y, '闪避', { h: 114, color: '#8fe3ff', size: 24 });
     if (typeof sfx === 'function') sfx('dodge');
     toast(`${lead}你猛地侧身一闪，${beast.n}扑了个空！`, 'good');
     return { dead: false, dmg: 0, dodged: true };
+  }
+  if (c.guarded) {
+    const gd = c.dmg;
+    p.hp = clamp(p.hp - gd, 0, 100);
+    p.san = clamp(p.san - Math.ceil((beast.san || 6) * 0.5), 0, 100);
+    p.hurtBy = 'beast';
+    trainAttr('vit', 0.04);
+    addFloat(p.x, p.y, '格挡 -' + gd, { h: 112, color: '#9fd8ff', size: 22 });
+    if (typeof sfx === 'function') sfx('guard');
+    toast(`${lead}你举起手臂硬架住${beast.n}的扑咬，震得半边身子发麻（生命 -${gd}）。`, 'warn');
+    if (p.hp <= 0) { ending('beast'); return { dead: true, dmg: gd, guarded: true }; }
+    return { dead: false, dmg: gd, guarded: true };
   }
   let dmg = c.dmg;
   let how;
@@ -12846,8 +13125,8 @@ function wildSanCap() {
 function addWild(amount, reason, opts) {
   if (!G || G.over || !amount || !isFinite(amount)) return 0;
   opts = opts || {};
-  // v0.35：随身带着金护符，所有推高野性的来源 -20%（烤熟热食 / 刻痕 / 安睡等恢复不受影响）
-  if (amount > 0 && has('gold_charm')) amount *= 0.8;
+  // v0.39：随身带着金护符，所有推高野性的来源 -10%（烤熟热食 / 刻痕 / 安睡等恢复不受影响）
+  if (amount > 0 && has('gold_charm')) amount *= 0.9;
   const before = ensureWild();
   const after = clamp(before + amount, 0, WILD_MAX);
   if (after === before) return 0;
@@ -12919,9 +13198,9 @@ function wildTrialTick(dg) {
   if (G.wild < 35 || G.wild >= 90) return;
   if (typeof hasActiveRaid === 'function' && hasActiveRaid()) return;
   if (dayOf(G) < 2) return;
-  if (typeof G.trialNext !== 'number' || !isFinite(G.trialNext)) G.trialNext = G.gm + 720;
+  if (typeof G.trialNext !== 'number' || !isFinite(G.trialNext)) G.trialNext = G.gm + 1440;
   if (G.gm < G.trialNext) return;
-  G.trialNext = G.gm + 720 + rnd() * 480;
+  G.trialNext = G.gm + 1440 + rnd() * 480;
   if (typeof showTrialModal === 'function') {
     G._trialOpen = true;
     G.paused = true;
@@ -12935,7 +13214,7 @@ function isCookedMeal(id, it) {
   return /_c$/.test(id) || id === 'fish_dry';
 }
 
-/* ===== js/40-logic/raiders.js (474 行) ===== */
+/* ===== js/40-logic/raiders.js (502 行) ===== */
 /* =========================================================
  * 野人袭击事件逻辑（v0.33 / v0.34 平衡）
  *   - 每 6 天一波：第 6、12、18… 天 16:00 预警、17:00 来袭；第 N 波 min(N, 6) 人
@@ -13174,6 +13453,7 @@ function raidTick(gdt, dg) {
         r.attackCd = r.atkCdBase || (r.elite ? RAIDER_ELITE.attackCd : RAIDER_BASE.attackCd);
         if (dist <= r.reach + 0.5) {
           if (typeof isDodging === 'function' && isDodging()) {
+            if (G.player) G.player.counterT = COUNTER_T;   // v0.39：滚过野人横扫也可接反击
             addFloat(r.x, r.y, '闪空了！', { h: 98, color: '#8fe3ff', size: 19 });
             if (typeof sfx === 'function') sfx('swing');
           } else {
@@ -13321,6 +13601,18 @@ function raiderHitPlayer(r, rolls) {
   if (G.over) return true;
   ensureAttrs();
   const c = calcAnimalAttack(r.dmg, 1.65, rolls);
+  if (c.parried) {
+    // v0.39：完美招架——0 伤、野人踉跄、开反击窗口
+    r.stagger = Math.max(r.stagger || 0, r.elite ? 0.55 : 0.95); r.windup = 0;
+    trainAttr('agi', 0.05);
+    addFloat(p.x, p.y, '完美招架！', { h: 118, color: '#ffe066', size: 25 });
+    addFloat(r.x, r.y, '破绽！', { h: 104, color: '#ffb347', size: 22 });
+    if (typeof sfx === 'function') sfx('parry');
+    G.flags = G.flags || {};
+    G.flags.parries = (G.flags.parries || 0) + 1;
+    toast(`你${hasSpear() ? '横矛' : '架臂'}迎上${r.name}的棍棒，精准卸开力道——他收不住势，踉跄着露出破绽！`, 'good');
+    return false;
+  }
   if (c.dodged) {
     trainAttr('agi', 0.06);
     addFloat(p.x, p.y, '闪避', { h: 114, color: '#8fe3ff', size: 24 });
@@ -13328,6 +13620,16 @@ function raiderHitPlayer(r, rolls) {
     return false;
   }
   let dmg = c.dmg;
+  if (c.guarded) {
+    p.hp = clamp(p.hp - dmg, 0, 100);
+    p.hurtBy = 'raider';
+    trainAttr('vit', 0.04);
+    addFloat(p.x, p.y, '格挡 -' + dmg, { h: 112, color: '#9fd8ff', size: 22 });
+    if (typeof sfx === 'function') sfx('guard');
+    if (p.hp <= 0) { p.hp = 0; ending('raider'); return true; }
+    return false;
+  }
+  if (c.guardBroken) addFloat(p.x, p.y, '破防！', { h: 118, color: '#ff9a6b', size: 24 });
   if (hasSpear()) dmg = Math.max(1, Math.ceil(dmg * (has('gold_spear') ? 0.52 : has('iron_spear') ? 0.62 : 0.75))); // 横起长矛挡掉一部分力道
   p.hp = clamp(p.hp - dmg, 0, 100);
   p.san = clamp(p.san - (r.elite ? 5 : 3), 0, 100);
@@ -13351,23 +13653,28 @@ function playerAttackRaider(r, rolls, wpnOverride) {
   ensureAttrs();
   const wpn = wpnOverride || currentWeapon();
   const hit = calcPlayerDamage(wpn, true, rolls && rolls.hit);
+  // v0.39 武器特色：镐破甲 +20%；矛在野人蓄力时穿刺 +25%；斧头重击延长踉跄 / 破防
+  const wid = (wpnOverride === KICK_WEAPON) ? 'kick' : (wpnOverride ? (currentWeapon().n === wpn.n ? currentWeaponId() : '') : currentWeaponId());
+  let traitSub = '';
+  if (isPickId(wid)) { hit.dmg = Math.round(hit.dmg * 1.2); traitSub = '破甲'; }
+  else if (isSpearId(wid) && r.windup > 0) { hit.dmg = Math.round(hit.dmg * 1.25); traitSub = '穿刺'; }
+  const axeStag = isAxeId(wid);
   r.hp = Math.max(0, r.hp - hit.dmg);
   r.hurtFlash = 1;
   trainMany({ str: 0.06, vit: 0.04, agi: 0.03, sta: 0.02, dex: 0.015 });
   addFloat(r.x, r.y, '-' + hit.dmg, {
     h: r.elite ? 92 : 78, color: hit.crit ? '#ffb347' : '#fff3c4', size: hit.crit ? 34 : 25,
-    crit: hit.crit, sub: hit.crit ? '效果拔群！' : '',
+    crit: hit.crit, sub: hit.counter ? '反击！' : (hit.crit ? '效果拔群！' : traitSub),
   });
   if (typeof sfx === 'function') sfx(hit.crit ? 'crit' : 'hit');
   if (r.hp <= 0) { raiderDefeated(r, wpn); return { dmg: hit.dmg, crit: hit.crit, killed: true }; }
-  if (hit.crit) {
-    const stag = r.elite ? 0.85 : (r.role === 'brute' ? 0.55 : 1.15);
-    r.stagger = stag; r.windup = 0;
-    addFloat(r.x, r.y, r.role === 'brute' ? '壮汉闷哼！' : '踉跄！', { h: r.elite ? 114 : 100, color: '#ffe066', size: 22 });
-    G.flags = G.flags || {};
-    G.flags.critStaggers = (G.flags.critStaggers || 0) + 1;
+  if (hit.crit || (axeStag && r.stagger > 0)) {
+    const stag = (hit.crit ? (r.elite ? 0.85 : (r.role === 'brute' ? 0.55 : 1.15)) : 0.4) * (axeStag ? 1.35 : 1);
+    r.stagger = Math.max(r.stagger || 0, stag); r.windup = 0;
+    addFloat(r.x, r.y, hit.crit ? (r.role === 'brute' ? '壮汉闷哼！' : '踉跄！') : '破防！', { h: r.elite ? 114 : 100, color: '#ffe066', size: 22 });
+    if (hit.crit) { G.flags = G.flags || {}; G.flags.critStaggers = (G.flags.critStaggers || 0) + 1; }
   }
-  return { dmg: hit.dmg, crit: hit.crit, killed: false };
+  return { dmg: hit.dmg, crit: hit.crit, killed: false, counter: !!hit.counter };
 }
 
 function raiderDefeated(r, wpn) {
@@ -13385,8 +13692,8 @@ function raiderDefeated(r, wpn) {
   if (r.elite) {
     addLoot('iron', 1); addLoot('cloth', 1);
     for (const ch of RAID_LOOT_ELITE.chance) {
-      // v0.38：精英野人有 60% 概率带着金子，陨石不再是唯一来源
-      if (ch.id === 'gold') { if (rnd() < 0.6) addLoot('gold', 1); }
+      // v0.39：精英野人只有 35% 概率带着金子，不再让金器批发化
+      if (ch.id === 'gold') { if (rnd() < 0.35) addLoot('gold', 1); }
       else if (rnd() < ch.p) addLoot(ch.id, ch.n);
     }
   } else {
@@ -13923,11 +14230,11 @@ function finishAction(a) {
     }
     case 'raincatcher': {
       const n = Math.floor(o.water || 0);
-      if (n < 1) { toast('收集器里还没蓄到一杯水。下雨天会很快接满，晴天只能慢慢凝一点露水。', 'good'); break; }
+      if (n < 1) { toast('收集器里还没蓄到一杯水——只有下雨 / 暴雨时才会自动接水，天晴就收不到。', 'good'); break; }
       give('cup_w', n);
       o.water = Math.max(0, (o.water || 0) - n);
-      addWild(-0.4 * n, '干净雨水', { float: true, silent: true });
-      toast(`从竹槽里接了 ${n} 杯过滤过的雨水——干净、带着一点竹子的清味，不用再喝生水了。（野性 -${(0.4 * n).toFixed(1)}）`, 'good');
+      addWild(-0.15 * n, '干净雨水', { float: true, silent: true });
+      toast(`从竹槽里接了 ${n} 杯过滤过的雨水——干净、带着一点竹子的清味，不用再喝生水了。（野性 -${(0.15 * n).toFixed(2)}）`, 'good');
       break;
     }
     case 'campfire': {
@@ -14638,7 +14945,7 @@ function craft(r) {
     else if (r.out === '__snare') toast('套索陷阱下好了。过一阵子回来看有没有套到野兔。', 'good');
     else if (r.out === '__stove') toast('泥灶砌好了，靠近按 F 生火，一次能烤两份。', 'good');
     else if (r.out === '__spikes') toast('尖刺拒马立好了！野人靠近会被刺伤击退，夜里的野兽也会忌惮它（耐久 60，别让野人反复撞）。', 'good');
-    else if (r.out === '__raincatcher') toast('雨水收集器架好了！下雨时会自动积蓄过滤雨水，最多存 6 杯；天晴后按 F 收干净水。', 'good');
+    else if (r.out === '__raincatcher') toast('雨水收集器架好了！只有下雨 / 暴雨时才会自动蓄水，最多存 4 杯；天晴后按 F 收干净水。', 'good');
     else if (r.out === '__raft') toast('木筏扎好了，就停在浅水边——面朝它按 F 就能推筏出海、离开这座岛！', 'good');
     else { toast('窝棚搭好了。它能挡雨、过夜，但只算 Lv.1——刮风会掉耐久；按 X 可拆除并回收部分材料。', 'good'); G.flags.firstShelter = true; }
     return;
@@ -14694,7 +15001,7 @@ function onNewDay() {
   }
 }
 
-/* ===== js/40-logic/update.js (340 行) ===== */
+/* ===== js/40-logic/update.js (371 行) ===== */
 /* ---------- 主更新 ---------- */
 let targetTimer = 0;
 let stepAcc = 0, stepAlt = 0;
@@ -14725,25 +15032,38 @@ function updateGame(dt) {
     if (!G.seen[ti]) { G.seen[ti] = 1; G.seenCount++; if (!G.fogT) G.fogT = {}; G.fogT[ti] = mtime; }
   }
 
-  /* 移动（v0.38：翻滚闪避优先于普通输入；跑步消耗精力，停下快速恢复） */
+  /* 移动（v0.39：翻滚无敌、Z 格挡/招架；精力恢复有延迟，跑步与格挡持续消耗） */
   if (p.dodgeCd > 0) p.dodgeCd = Math.max(0, p.dodgeCd - gdt);
   if (p.dodge) {
     p.dodge.t += gdt;
     if (p.dodge.t >= p.dodge.dur) p.dodge = null;
   }
+  if (typeof p.counterT !== 'number') p.counterT = 0;
+  if (p.counterT > 0) p.counterT = Math.max(0, p.counterT - gdt);
+  if (typeof p.staminaDelay !== 'number') p.staminaDelay = 0;
+  if (p.staminaDelay > 0) p.staminaDelay = Math.max(0, p.staminaDelay - gdt);
   let mx = 0, my = 0;
-  if (!p.action && !p.dodge) {
+  if (!p.action && !p.dodge && !p.guard) {
     if (KEYS.w || KEYS.arrowup) { mx -= 1; my -= 1; }
     if (KEYS.s || KEYS.arrowdown) { mx += 1; my += 1; }
     if (KEYS.a || KEYS.arrowleft) { mx -= 1; my += 1; }
     if (KEYS.d || KEYS.arrowright) { mx += 1; my -= 1; }
   }
   ensureStamina();
-  const len = Math.hypot(mx, my);
-  const RUN = !!p.runMode && len > 0 && !p.dodge && p.stamina > 3;   // v0.24：Shift 切换；v0.38：没精力只能走
   const CARRY_MUL = (typeof carrySpeedMul === 'function') ? carrySpeedMul() : 1; // v0.36：负重减速 / 满重定身
   const IMMOBILE = CARRY_MUL <= 0;
-  const SPD = IMMOBILE ? 0 : (RUN ? 4.30 : 2.55) * CARRY_MUL;
+  // v0.39：按住 Z 格挡——不能跑、不能翻滚，缓慢横移，持续耗精力；按下瞬间 0.16s 内挨打触发完美招架
+  const wantGuard = !!KEYS.z && !p.action && !p.dodge && !(p.eat > 0) && !IMMOBILE && p.stamina > 1;
+  if (wantGuard) {
+    if (!p.guard) { p.guardT = 0; if (typeof sfx === 'function') sfx('guard'); }
+    p.guard = true; p.guardT = (p.guardT || 0) + gdt;
+    p.stamina = Math.max(0, p.stamina - GUARD_DRAIN * gdt);
+    p.staminaDelay = Math.max(p.staminaDelay, 0.6);
+    if (p.stamina <= 0) { p.guard = false; p.guardT = 0; p.staminaDelay = 0.8; }
+  } else { p.guard = false; p.guardT = 0; }
+  const len = Math.hypot(mx, my);
+  const RUN = !!p.runMode && len > 0 && !p.dodge && !p.guard && p.stamina > 3;   // v0.24：Shift 切换；v0.39：格挡 / 没精力只能走
+  const SPD = IMMOBILE ? 0 : (RUN ? 4.25 : 2.55) * CARRY_MUL * (p.guard ? 0.5 : 1);
   if (p.vx === undefined) { p.vx = 0; p.vy = 0; p.ampS = 0; }
   let spd = 0;
   if (p.dodge && !IMMOBILE) {
@@ -14752,7 +15072,7 @@ function updateGame(dt) {
     p.vx = mv.dx / Math.max(gdt, 1e-4); p.vy = mv.dy / Math.max(gdt, 1e-4);
     spd = Math.hypot(p.vx, p.vy);
     p.running = false; p.moving = true;
-    p.anim += gdt * 6.0;
+    p.anim += gdt * 11.0;
     const dvx = p.dodge.vx, dvy = p.dodge.vy;
     const dxs = dvx - dvy, dys = dvx + dvy;
     if (Math.abs(dys) > 0.9 * Math.abs(dxs)) p.dirv = dys < 0 ? -1 : 1;
@@ -14782,9 +15102,13 @@ function updateGame(dt) {
       else { p.dirv = 0; p.face = dxs > 0 ? 1 : -1; }
     }
   }
-  // 精力恢复 / 奔跑消耗
-  if (p.running) p.stamina = Math.max(0, p.stamina - 3.4 * gdt);
-  else p.stamina = Math.min(STAMINA_MAX, p.stamina + (p.action ? 9 : 15) * gdt);
+  // 精力恢复 / 奔跑消耗（v0.39：出手 / 翻滚 / 格挡后有恢复延迟，静止约 7/s，不再 1 秒回满）
+  if (p.running) {
+    p.stamina = Math.max(0, p.stamina - 4.5 * gdt);
+    p.staminaDelay = Math.max(p.staminaDelay || 0, 0.35);
+  } else if (!p.guard && p.staminaDelay <= 0) {
+    p.stamina = Math.min(STAMINA_MAX, p.stamina + (p.action ? 3.5 : 7.0) * gdt);
+  }
   // 步幅平滑：起跑时迈开、停步时双腿自然收拢（不会从半步硬切回站姿）
   const ampT = (spd > 0.04 && !IMMOBILE) ? (p.running ? 1.56 : 1) : 0;
   p.ampS += (ampT - p.ampS) * (1 - Math.exp(-gdt * 9));
@@ -14852,17 +15176,18 @@ function updateGame(dt) {
       if (rnd() < 0.46) { o.catch = 'rabbit'; toast('套索陷阱那边有动静——去看看！', 'good'); }
     }
     if (o.t === 'raincatcher') {
-      // v0.38 雨水收集器：雨天 / 暴雨自动蓄水，晴天只慢慢凝露水；最多 6 杯
-      const cap = 6;
+      // v0.39 雨水收集器：只在雨天 / 暴雨自动蓄水，晴天不再凭空凝水；最多 4 杯
+      const cap = 4;
       if (!(o.water >= 0)) o.water = 0;
-      if (o.water < cap) {
-        const rate = rain ? (wx === 'storm' ? 0.030 : 0.020) : 0.0008;
+      if (o.water < cap && rain) {
+        const rate = wx === 'storm' ? 0.028 : 0.018;
         o.water = Math.min(cap, o.water + dg * rate);
         if (o.water >= cap && !o._fullNoted) {
           o._fullNoted = true;
-          toast('雨水收集器满了（6 杯）——按 F 收成干净的竹杯水。', 'good');
+          toast('雨水收集器满了（4 杯）——按 F 收成干净的竹杯水。', 'good');
         } else if (o.water < cap) o._fullNoted = false;
-      }
+      } else if (o.water >= cap && !o._fullNoted) o._fullNoted = true;
+      else if (o.water < cap) o._fullNoted = false;
     }
   }
   /* 可再生资源刷新：按各自内置 CD 全局推进（不依赖玩家位置，见 40-logic/respawn.js）
@@ -14887,6 +15212,14 @@ function updateGame(dt) {
   /* 状态结算 */
   const nearFire = nearLitFire(p.x, p.y, 3.4);
   const shel = nearShelter(p.x, p.y, 3.2);
+  // v0.39：庇护所不再只是耐久换皮——竹屋/石木屋有实际防潮与安神差异
+  let shelKind = '';
+  if (shel) {
+    for (const o of (G._shelterObjs || G.objs || [])) {
+      if (!o || !SHELTERS[o.t]) continue;
+      if (Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y) <= 3.2) { shelKind = o.t; break; }
+    }
+  }
   const banyanShel = nearGreatBanyan(p.x, p.y, GREAT_BANYAN_RAIN_R);
   const hour = hourOf(G);
   const sickF = p.sick ? 1.3 : 1;
@@ -14900,6 +15233,8 @@ function updateGame(dt) {
   let wetRate = 0;
   if (rain && !shel && !banyanShel) wetRate += (wx === 'storm' ? 0.55 : 0.38) * (has('raincoat') ? 0.25 : (has('tarp') ? 0.5 : 1));
   if (nearFire) wetRate -= 0.9;
+  if (shelKind === 'stonehouse') wetRate -= 0.35;
+  else if (shelKind === 'bamhouse') wetRate -= 0.20;
   if (!rain) wetRate -= 0.09;
   p.wet = clamp(p.wet + wetRate * dg, 0, 100);
 
@@ -14911,6 +15246,9 @@ function updateGame(dt) {
   if (rain && !shel) dS -= 0.006;
   if (p.sick) dS -= 0.02;
   if (shel) dS += 0.015;
+  if (shelKind === 'stonehouse') dS += 0.030;
+  else if (shelKind === 'bamhouse') dS += 0.015;
+  else if (shelKind === 'bamboohut') dS += 0.006;
   if (banyanShel) dS += (hour >= 8 && hour < 17 ? 0.045 : 0.018);   // v0.31：巨榕树荫安神
   if (p.hunger <= 0 || p.thirst <= 0) dS -= 0.035;
   p.san = clamp(p.san + dS * bdg, 0, 100);
@@ -15077,7 +15415,7 @@ function ending(key) {
   showEnding(G.endInfo);
 }
 
-/* ===== js/60-audio/audio.js (361 行) ===== */
+/* ===== js/60-audio/audio.js (395 行) ===== */
 /* =========================================================
  * 音频引擎（v0.29）：全部用 WebAudio 实时合成，不依赖任何外部音频文件
  *   - SND：AudioContext / 总线 / 合成小工具 / 音效表 / 环境音
@@ -15236,7 +15574,28 @@ const SFX_DEFS = {
     sndNoise(t, 0.18, { ft: 'lowpass', freq: 900, gain: 0.25 });
     sndOsc(1180, t + 0.02, 0.18, { type: 'triangle', gain: 0.08, to: 700 });
   },
-  dodge(t) { sndNoise(t, 0.14, { ft: 'bandpass', freq: 1300, freqTo: 3200, q: 1.6, gain: 0.1 }); },
+  dodge(t) {
+    // v0.39 独立翻滚音效：布料破风 + 落地闷响 + 轻尘
+    sndNoise(t, 0.20, { ft: 'bandpass', freq: 700, freqTo: 2400, q: 1.1, gain: 0.14, atk: 0.02 });
+    sndNoise(t + 0.03, 0.14, { ft: 'highpass', freq: 2600, gain: 0.05 });
+    sndOsc(120, t + 0.20, 0.11, { type: 'sine', gain: 0.16, to: 62 });
+  },
+  guard(t) {
+    // 举盾 / 架臂：短促木头与金属摩擦声
+    sndOsc(210, t, 0.09, { type: 'triangle', gain: 0.13, to: 150 });
+    sndNoise(t, 0.08, { ft: 'bandpass', freq: 1100, freqTo: 700, q: 1.4, gain: 0.07 });
+  },
+  parry(t) {
+    // 完美招架：清脆的金属撞击 + 上扬泛音
+    sndOsc(1480, t, 0.16, { type: 'triangle', gain: 0.22, to: 2180 });
+    sndOsc(2220, t + 0.015, 0.22, { type: 'sine', gain: 0.12, to: 2900 });
+    sndNoise(t, 0.07, { ft: 'highpass', freq: 3200, gain: 0.14 });
+    sndOsc(180, t + 0.03, 0.15, { type: 'square', gain: 0.07, to: 90, lp: 700 });
+  },
+  counter(t) {
+    sndOsc(880, t, 0.08, { type: 'triangle', gain: 0.12, to: 1320 });
+    sndOsc(1320, t + 0.05, 0.11, { type: 'sine', gain: 0.10, to: 1760 });
+  },
   chop(t) {
     sndNoise(t, 0.08, { ft: 'bandpass', freq: 2400, freqTo: 900, q: 1.1, gain: 0.21 });
     sndOsc(190, t, 0.12, { type: 'triangle', gain: 0.24, to: 82 });
@@ -15311,7 +15670,20 @@ const SFX_DEFS = {
   },
   ack(t) { sndOsc(880, t, 0.07, { type: 'sine', gain: 0.055 }); },
   warn(t) { sndOsc(320, t, 0.1, { type: 'triangle', gain: 0.06, to: 240 }); },
-  ending(t) { [392, 523.25, 659.25, 783.99].forEach((f, i) => sndOsc(f, t + i * 0.18, 1.4, { type: 'sine', gain: 0.085, atk: 0.08 })); },
+  ending(t, opt) {
+    // v0.39：按结局基调切换和弦与节奏，不再所有结局一个音
+    const tone = opt && opt.tone;
+    const chords = {
+      win: [523.25, 659.25, 783.99, 1046.5, 1318.5],
+      tragic: [220, 261.63, 329.63, 293.66],
+      wild: [196, 233.08, 293.66, 349.23],
+      neutral: [392, 466.16, 523.25, 587.33],
+    };
+    const seq = chords[tone] || chords.neutral;
+    seq.forEach((f, i) => sndOsc(f, t + i * 0.16, tone === 'tragic' ? 2.0 : 1.3, { type: tone === 'wild' ? 'triangle' : 'sine', gain: 0.085, atk: 0.08 }));
+    if (tone === 'tragic') sndOsc(110, t + seq.length * 0.16, 2.3, { type: 'sine', gain: 0.09, atk: 0.2 });
+    if (tone === 'win') sndOsc(1568, t + seq.length * 0.16, 1.6, { type: 'triangle', gain: 0.055, atk: 0.05 });
+  },
 };
 
 /* 播一个音效：name 见 SFX_DEFS；同帧连发有最小间隔，防止爆音 */
@@ -15958,7 +16330,7 @@ function renderCodex() {
     <div style="margin-top:4px">${firstsHtml}</div>`;
 }
 
-/* ===== js/50-ui/end-screen.js (66 行) ===== */
+/* ===== js/50-ui/end-screen.js (75 行) ===== */
 /* 结局结算界面 */
 /* =========================================================
  * 结算
@@ -16006,6 +16378,7 @@ function showEnding(info) {
   if (G.wild >= 50) addB(`野性值 ${Math.round(G.wild)}`, 'bad');
   else if (G.wild <= 25 && typeof G.wild === 'number') addB(`人性 ${Math.round(100 - G.wild)}`, 'good');
   if (f.firstRaft || f.builtRaft) addB('亲手扎好木筏', 'good');
+  if (f.parries) addB(`完美招架 ×${f.parries}`, 'good');
   $('endHighlights').innerHTML = badges.join('');
   const multStr = '×' + info.mult;
   const extra = info.key === 'rescued' ? '在第 ' + info.day + ' 天等到了救援。' : info.key === 'rafted' ? '在第 ' + info.day + ' 天自己撑筏离开了小岛。' : '';
@@ -16020,12 +16393,20 @@ function showEnding(info) {
   if (info.newly.length) br += `<br>新成就：${info.newly.map(f => f.n + ' +' + f.pts).join('、')}`;
   br += `<br>当前共有 <b style="color:var(--gold)">${META.pts}</b> 生存点`;
   $('endBreak').innerHTML = br;
-  if (typeof sfx === 'function') sfx(tone === 'win' ? 'victory' : 'warn');
+  // v0.39 结局分阶段演出：背景光效 / 雾气 / 雨或余烬由 CSS 驱动，内容按顺序淡入
+  const scr = $('scr-end');
+  if (scr) {
+    scr.dataset.tone = tone;
+    scr.querySelectorAll('.endSeqOn').forEach(n => n.classList.remove('endSeqOn'));
+    void scr.offsetWidth;
+    scr.classList.add('endSeqOn');
+  }
+  if (typeof sfx === 'function') { sfx(tone === 'win' ? 'victory' : 'warn'); sfx('ending', { tone }); }
   showScreen('end');
   refreshMenu();
 }
 
-/* ===== js/50-ui/hud.js (313 行) ===== */
+/* ===== js/50-ui/hud.js (318 行) ===== */
 /* 游戏内 HUD：状态条 / 环境信息 / 物品栏 / 提示 / 刻日 */
 /* =========================================================
  * HUD
@@ -16058,6 +16439,7 @@ function toggleStatusBars() {
 
 const STAT_DEFS = [
   ['hp', '生命', '#e05a4f', 0], ['hunger', '饱食', '#e0a04f', 0], ['thirst', '水分', '#4fa3e0', 0],
+  ['sta', '精力', '#ffcf5a', 0],   // v0.39：精力是战斗核心（翻滚 / 格挡 / 出拳），常显为主状态
   ['san', '精神', '#b07fe0', 0], ['humanity', '人性', '#d8b45a', 0], ['wild', '野性', '#c0453a', 0],
   ['temp', '体温', '#ffd27f', 1], ['wet', '潮湿', '#7fbfd9', 1], ['weight', '负重', '#d9a84f', 1]
 ];
@@ -16088,7 +16470,7 @@ function buildStatsDom() {
   }
   const tags = document.createElement('div'); tags.id = 'statusTags'; box.appendChild(tags);
   const tools = document.createElement('div'); tools.id = 'statTools';
-  tools.innerHTML = `<span id="statMinorLine" title="点击展开/收起体温、潮湿、负重与精力">体温 — · 潮湿 — · 负重 —</span><button id="statMore" title="展开 / 收起次要状态条">更多</button>`;
+  tools.innerHTML = `<span id="statMinorLine" title="点击展开/收起体温、潮湿与负重">体温 — · 潮湿 — · 负重 —</span><button id="statMore" title="展开 / 收起次要状态条">更多</button>`;
   box.appendChild(tools);
   $('statMinorLine').onclick = toggleHudStatsMode;
   $('statMore').onclick = toggleHudStatsMode;
@@ -16165,6 +16547,9 @@ function updateHUD(force) {
   setBar('hp', p.hp, Math.round(p.hp));
   setBar('hunger', p.hunger, Math.round(p.hunger));
   setBar('thirst', p.thirst, Math.round(p.thirst));
+  const staNow = (typeof ensureStamina === 'function') ? ensureStamina() : (p.stamina === undefined ? 100 : p.stamina);
+  setBar('sta', staNow, Math.round(staNow));
+  const staEl = $('st_sta'); if (staEl) staEl.classList.toggle('low', staNow < 25);
   const sanCapNow = typeof wildSanCap === 'function' ? wildSanCap() : 100;
   setBar('san', p.san, sanCapNow < 100 ? `${Math.round(p.san)}/${sanCapNow}` : Math.round(p.san));
   setBar('temp', (p.temp - 32) / (42 - 32) * 100, p.temp.toFixed(1) + '°');
@@ -16176,12 +16561,11 @@ function updateHUD(force) {
   setBar('weight', wRatio * 100, `${wNow.toFixed(1)}/${wCap.toFixed(0)}`);
   const wbEl = $('st_weight');
   if (wbEl) wbEl.style.background = wRatio >= 1 - 1e-6 ? '#d04a3f' : wRatio >= 0.75 ? '#e08a4f' : '#d9a84f';
-  // v0.38 精简模式下的次要状态摘要行（体温/潮湿/负重/精力）
+  // v0.39 精简模式下的次要状态摘要行（体温/潮湿/负重；精力已升为主状态条）
   const ml = $('statMinorLine');
   if (ml) {
-    const staNow = (typeof ensureStamina === 'function') ? ensureStamina() : (p.stamina === undefined ? 100 : p.stamina);
-    ml.textContent = `体温 ${p.temp < 35 ? '⚠ ' : ''}${p.temp.toFixed(1)}° · 潮湿 ${Math.round(p.wet)}% · 负重 ${Math.round(wRatio * 100)}% · 精力 ${Math.round(staNow)}`;
-    ml.classList.toggle('warn', p.temp < 35 || p.temp > 38.5 || p.wet >= 70 || wRatio >= 0.75 || staNow < 20);
+    ml.textContent = `体温 ${p.temp < 35 ? '⚠ ' : ''}${p.temp.toFixed(1)}° · 潮湿 ${Math.round(p.wet)}% · 负重 ${Math.round(wRatio * 100)}%`;
+    ml.classList.toggle('warn', p.temp < 35 || p.temp > 38.5 || p.wet >= 70 || wRatio >= 0.75);
   }
 
   // 状态标签（v0.38：警报置顶，最多显示 5 条，避免刷屏遮视野）
@@ -16202,6 +16586,8 @@ function updateHUD(force) {
   const goal = currentExploreGoal();
   if (goal) tags.push(`<span class="tag info">目标：${goal}</span>`);
   if (p.runMode) tags.push('<span class="tag info">跑步模式</span>');
+  if (p.guard) tags.push('<span class="tag ok">格挡中（Z 松开卸防）</span>');
+  else if (p.counterT > 0) tags.push('<span class="tag ok">反击窗口！按 F / J 追加伤害</span>');
   if (p.sick) tags.push('<span class="tag">生病</span>');
   if (p.poison) tags.push('<span class="tag">蛇毒</span>');
   if (p.temp < 35) tags.push('<span class="tag">失温</span>');
@@ -16487,10 +16873,13 @@ function updateHoverTip() {
 
 initHover();
 
-/* ===== js/50-ui/craft-panel.js (94 行) ===== */
-/* ---------- 制作面板（v0.38：分类 / 只看可制作 / 缺料提示 / 可制作优先） ---------- */
-let CRAFT_FILTER = 'all', CRAFT_ONLY_OK = false;
+/* ===== js/50-ui/craft-panel.js (153 行) ===== */
+/* ---------- 制作面板（v0.39：分类 / 搜索 / 收藏 / 科技分层 / 缺料提示 / 可制作优先） ---------- */
+let CRAFT_FILTER = 'all', CRAFT_ONLY_OK = false, CRAFT_SEARCH = '', CRAFT_FAV_ONLY = false;
+let CRAFT_FAVS = [];
+try { const raw = JSON.parse(localStorage.getItem('adrift_craft_favs') || '[]'); if (Array.isArray(raw)) CRAFT_FAVS = raw.filter(x => typeof x === 'string'); } catch (e) { CRAFT_FAVS = []; }
 const CRAFT_CATS = [['all', '全部'], ['tool', '工具/药品'], ['facility', '生存设施'], ['build', '建筑/防御'], ['farm', '种植']];
+const CRAFT_TIERS = [['stone', '起步与石器'], ['farm', '农作与食物'], ['iron', '铁器与高级设施'], ['gold', '陨金与远航']];
 const CRAFT_PLACE_NAMES = { __campfire: '营火', __chest: '木箱', __shelter: '窝棚', __bamboohut: '竹棚', __crop_potato: '土豆苗', __crop_chili: '辣椒丛', __crop_garlic: '蒜苗', __spout: '引水竹槽', __saltpan: '晒盐池', __rack: '风干架', __trap: '竹鱼笼', __snare: '套索陷阱', __stove: '泥灶', __bamhouse: '竹屋', __stonehouse: '石木屋', __ruin: '废墟', __spikes: '尖刺拒马', __raft: '木筏', __raincatcher: '雨水收集器' };
 function recipeCategory(r) {
   const out = String(r.out);
@@ -16503,6 +16892,22 @@ function recipeCategory(r) {
 }
 function recipeTitle(r) {
   return CRAFT_PLACE_NAMES[r.out] || (ITEMS[r.out] ? ITEMS[r.out].n : r.out);
+}
+function recipeId(r) { return String(r.id || r.out); }
+function isRecipeFav(r) { return CRAFT_FAVS.indexOf(recipeId(r)) >= 0; }
+function toggleRecipeFav(r) {
+  const id = recipeId(r);
+  const i = CRAFT_FAVS.indexOf(id);
+  if (i >= 0) CRAFT_FAVS.splice(i, 1); else CRAFT_FAVS.push(id);
+  try { localStorage.setItem('adrift_craft_favs', JSON.stringify(CRAFT_FAVS)); } catch (e) { }
+}
+/* 科技分层：让 32 条配方不再从第 1 秒平铺成一堵墙 */
+function recipeTier(r) {
+  const out = String(r.out);
+  if (out.indexOf('__crop_') === 0 || /_crop$/.test(out)) return 'farm';
+  if (/gold_/.test(out) || out === '__raft' || out === '__stonehouse' || out === '__bamhouse') return 'gold';
+  if (/^iron_/.test(out) || /^(__stove|__spout|__saltpan|__rack|__trap|__snare|__spikes|__raincatcher)$/.test(out)) return 'iron';
+  return 'stone';
 }
 function buildCraftTools() {
   const tabs = $('craftTabs');
@@ -16518,6 +16923,15 @@ function buildCraftTools() {
     });
     const only = $('craftOnlyOk');
     if (only) only.onchange = () => { CRAFT_ONLY_OK = !!only.checked; renderCraft(); };
+    const search = $('craftSearch');
+    if (search) search.oninput = () => { CRAFT_SEARCH = search.value || ''; renderCraft(); };
+    const favOnly = $('craftFavOnly');
+    if (favOnly) favOnly.onclick = () => {
+      CRAFT_FAV_ONLY = !CRAFT_FAV_ONLY;
+      favOnly.classList.toggle('on', CRAFT_FAV_ONLY);
+      favOnly.textContent = CRAFT_FAV_ONLY ? '★ 只看收藏' : '☆ 只看收藏';
+      renderCraft();
+    };
   }
 }
 function toggleCraft() {
@@ -16541,6 +16955,7 @@ function renderCraft() {
   if (!G) return;
   buildCraftTools();
   const box = $('craftList'); if (!box) return;
+  const q = CRAFT_SEARCH.trim().toLowerCase();
   const visible = [];
   let okTotal = 0;
   for (const r of RECIPES) {
@@ -16548,38 +16963,68 @@ function renderCraft() {
     if (ok) okTotal++;
     if (CRAFT_FILTER !== 'all' && recipeCategory(r) !== CRAFT_FILTER) continue;
     if (CRAFT_ONLY_OK && !ok) continue;
-    visible.push({ r, need, ok });
+    if (CRAFT_FAV_ONLY && !isRecipeFav(r)) continue;
+    if (q) {
+      const title = recipeTitle(r), desc = r.d || '';
+      let hit = title.toLowerCase().includes(q) || desc.toLowerCase().includes(q) || recipeId(r).toLowerCase().includes(q);
+      if (!hit) for (const k in need) if ((ITEMS[k].n || '').toLowerCase().includes(q)) { hit = true; break; }
+      if (!hit) continue;
+    }
+    visible.push({ r, need, ok, tier: recipeTier(r) });
   }
-  // 可制作的排在前面；同组内保持配方原顺序
-  visible.sort((a, b) => (a.ok === b.ok ? 0 : (a.ok ? -1 : 1)));
   const cnt = $('craftCount');
-  if (cnt) cnt.textContent = `显示 ${visible.length} 项 · 当前可制作 ${okTotal}/${RECIPES.length} 项${CRAFT_ONLY_OK ? ' · 已过滤不可制作' : ''}`;
+  if (cnt) {
+    const favN = CRAFT_FAVS.length;
+    cnt.textContent = `显示 ${visible.length} 项 · 当前可制作 ${okTotal}/${RECIPES.length} 项 · 已收藏 ${favN} 项${CRAFT_ONLY_OK ? ' · 已过滤不可制作' : ''}${CRAFT_SEARCH ? ' · 搜索「' + CRAFT_SEARCH.trim() + '」' : ''}`;
+  }
   box.innerHTML = '';
   if (!visible.length) {
-    box.innerHTML = `<div class="bagEmptyNote">${CRAFT_ONLY_OK ? '当前分类没有能直接制作的东西——先去找点材料，或取消「只看可制作」。' : '这个分类暂时没有配方。'}</div>`;
+    box.innerHTML = `<div class="bagEmptyNote">${CRAFT_SEARCH ? '没有匹配这个关键词的配方——换个词试试，或清空搜索框。' : CRAFT_FAV_ONLY ? '还没有收藏任何配方：点配方右侧的 ☆ 就能把它钉在这里。' : CRAFT_ONLY_OK ? '当前分类没有能直接制作的东西——先去找点材料，或取消「只看可制作」。' : '这个分类暂时没有配方。'}</div>`;
     return;
   }
-  for (const { r, need, ok } of visible) {
-    const outName = recipeTitle(r);
-    const cost = [];
-    const missing = [];
-    for (const k in need) {
-      const own = invCount(k);
-      const lack = own < need[k];
-      if (lack) missing.push(`${ITEMS[k].n}×${need[k] - own}`);
-      cost.push(`<span class="${lack ? 'no lack' : ''}">${ITEMS[k].n} ${own}/${need[k]}</span>`);
+  for (const [tierKey, tierName] of CRAFT_TIERS) {
+    const list = visible.filter(v => v.tier === tierKey);
+    if (!list.length) continue;
+    // 同层内：收藏优先，其次可制作优先，其余保持配方原顺序
+    list.sort((a, b) => {
+      const fa = isRecipeFav(a.r) ? 1 : 0, fb = isRecipeFav(b.r) ? 1 : 0;
+      if (fa !== fb) return fb - fa;
+      if (a.ok !== b.ok) return a.ok ? -1 : 1;
+      return 0;
+    });
+    const group = document.createElement('div');
+    group.className = 'craftGroup';
+    group.textContent = `${tierName} · ${list.length}`;
+    box.appendChild(group);
+    for (const { r, need, ok } of list) {
+      const outName = recipeTitle(r);
+      const cost = [];
+      const missing = [];
+      for (const k in need) {
+        const own = invCount(k);
+        const lack = own < need[k];
+        if (lack) missing.push(`${ITEMS[k].n}×${need[k] - own}`);
+        cost.push(`<span class="${lack ? 'no lack' : ''}">${ITEMS[k].n} ${own}/${need[k]}</span>`);
+      }
+      const d = document.createElement('div'); d.className = 'recipe' + (ok ? '' : ' cant') + (isRecipeFav(r) ? ' fav' : '');
+      const badge = ok ? '<span class="rTag ok">可制作</span>' : `<span class="rTag no">还差 ${missing.length} 项</span>`;
+      const lackLine = ok ? '' : `<br><span class="lack" style="color:#e08a7a">缺：${missing.join('、')}</span>`;
+      d.innerHTML = `<div class="info"><b>${outName}</b>${badge}<small>${r.d}<br><span class="cost">${cost.join('　')}</span>${lackLine}</small></div>`;
+      const acts = document.createElement('div'); acts.className = 'recipeActs';
+      const fav = document.createElement('button');
+      fav.className = 'favBtn' + (isRecipeFav(r) ? ' on' : '');
+      fav.textContent = isRecipeFav(r) ? '★' : '☆';
+      fav.title = isRecipeFav(r) ? '取消收藏' : '收藏这个配方（置顶显示）';
+      fav.onclick = () => { toggleRecipeFav(r); renderCraft(); };
+      const b = document.createElement('button');
+      b.className = 'btn small' + (ok ? ' primary' : '');
+      b.textContent = r.out.indexOf('__crop_') === 0 ? '种下' : (r.out.indexOf('__') === 0 ? '建造' : '制作');
+      b.disabled = !ok;
+      b.onclick = () => { craft(r); renderCraft(); };
+      acts.appendChild(fav); acts.appendChild(b);
+      d.appendChild(acts);
+      box.appendChild(d);
     }
-    const d = document.createElement('div'); d.className = 'recipe' + (ok ? '' : ' cant');
-    const badge = ok ? '<span class="rTag ok">可制作</span>' : `<span class="rTag no">还差 ${missing.length} 项</span>`;
-    const lackLine = ok ? '' : `<br><span class="lack" style="color:#e08a7a">缺：${missing.join('、')}</span>`;
-    d.innerHTML = `<div class="info"><b>${outName}</b>${badge}<small>${r.d}<br><span class="cost">${cost.join('　')}</span>${lackLine}</small></div>`;
-    const b = document.createElement('button');
-    b.className = 'btn small' + (ok ? ' primary' : '');
-    b.textContent = r.out.indexOf('__crop_') === 0 ? '种下' : (r.out.indexOf('__') === 0 ? '建造' : '制作');
-    b.disabled = !ok;
-    b.onclick = () => { craft(r); renderCraft(); };
-    d.appendChild(b);
-    box.appendChild(d);
   }
 }
 
@@ -16618,7 +17063,7 @@ function renderAttr() {
     const w = WEAPONS[id], have = id === 'fist' || has(id);
     html += `<button class="attrWpnBtn${G.weapon === id ? ' on' : ''}" data-wpn="${id}" ${have ? '' : 'disabled'}>${w.ic} ${w.n}<small>伤害 ${w.dmg}${have ? '' : ' · 未持有'}</small></button>`;
   }
-  html += `</div><div class="attrTip">按 <b>Q</b> 快速切换武器 · 按 <b>T</b> 锻炼（消耗少量饱食 / 水分）· 攻击动物按 <b>F</b> 或 <b>J</b>（手握当前武器），按 <b>K</b> 踢击（徒手，基础伤害 8）；对着空气也能出拳 / 踢腿。每次攻击 20% 触发「效果拔群」。按 <b>Shift</b> 可切换走路 / 跑步模式（不用长按）。跑步、打斗、采集、钓鱼、建造、制作都会让属性缓慢成长；所有属性上限为初始值 10 的 2 倍。</div>`;
+  html += `</div><div class="attrTip">按 <b>Q</b> 快速切换武器 · 按 <b>T</b> 锻炼（消耗少量饱食 / 水分）· 攻击动物按 <b>F</b> 或 <b>J</b>，按 <b>K</b> 踢击；<b>E</b> 翻滚 0.30s 无敌、<b>Z</b> 格挡 / 按下瞬间完美招架，成功翻滚或招架后 0.8s 内下一击伤害 ×1.35。斧类延长野人踉跄，镐类破甲 +20%，矛类对大型动物 / 蓄力野人 +25%，小刀出手更省精力；每次攻击 20% 触发「效果拔群」。按 <b>Shift</b> 切换走路 / 跑步。跑步、打斗、采集、建造、制作都会缓慢成长；所有属性上限为初始值 10 的 2 倍（20）。</div>`;
   for (const k of ATTR_ORDER) {
     const def = ATTR_DEFS[k], val = attrVal(k), cap = attrCap(k);
     const pct = Math.max(0, Math.min(100, (val - def.base) / (cap - def.base) * 100));
@@ -16633,7 +17078,7 @@ function renderAttr() {
   });
 }
 
-/* ===== js/50-ui/bag-panel.js (284 行) ===== */
+/* ===== js/50-ui/bag-panel.js (312 行) ===== */
 /* =========================================================
  * 背包面板（B）与木箱存取面板（F 打开木箱）（v0.29）
  *   - 背包固定 20 格（BAG_CAP）：每种物品占 1 格、同种叠加；满了就采不了新种类
@@ -16676,15 +17121,43 @@ function visibleBagIds() {
   else if (BAG_SORT === 'name') ids.sort((a, b) => (ITEMS[a].n || '').localeCompare(ITEMS[b].n || '', 'zh-CN'));
   return ids;
 }
+/* v0.39：「丢最重」改为两段确认，且不会自动选当前装备中的武器，避免手滑丢金镐金矛 */
+let DROP_HEAVY_PENDING = null, DROP_HEAVY_TIMER = null;
+function resetDropHeavyBtn() {
+  DROP_HEAVY_PENDING = null;
+  if (DROP_HEAVY_TIMER) { clearTimeout(DROP_HEAVY_TIMER); DROP_HEAVY_TIMER = null; }
+  const btn = $('bagDropHeavy');
+  if (btn) { btn.textContent = '丢最重'; btn.classList.remove('danger'); }
+}
 function dropHeaviestStack() {
   if (!G) return;
   const ids = sortedInvIds();
-  if (!ids.length) { toast('背包是空的。'); return; }
+  if (!ids.length) { resetDropHeavyBtn(); toast('背包是空的。'); return; }
+  const equipped = (typeof G.weapon === 'string' && G.weapon !== 'fist' && G.inv[G.weapon] > 0) ? G.weapon : null;
   let best = null, bw = -1;
-  for (const id of ids) { const w = itemWt(id) * G.inv[id]; if (w > bw) { bw = w; best = id; } }
-  if (!best) return;
+  for (const id of ids) {
+    if (id === equipped) continue;                 // 保护当前装备的武器
+    const w = itemWt(id) * G.inv[id];
+    if (w > bw) { bw = w; best = id; }
+  }
+  if (!best) {
+    resetDropHeavyBtn();
+    toast('剩下的都是你装备中的武器，不自动丢弃——要丢请在物品格上手动点「丢全」。', 'warn');
+    return;
+  }
+  const btn = $('bagDropHeavy');
+  if (DROP_HEAVY_PENDING !== best) {
+    DROP_HEAVY_PENDING = best;
+    if (DROP_HEAVY_TIMER) clearTimeout(DROP_HEAVY_TIMER);
+    const n = G.inv[best];
+    if (btn) { btn.textContent = `确认丢 ${ITEMS[best].n}×${n}？`; btn.classList.add('danger'); }
+    toast(`再点一次「确认丢 ${ITEMS[best].n}×${n}？」：预计减负 ${bw.toFixed(1)} kg（3 秒内有效）`, 'warn');
+    DROP_HEAVY_TIMER = setTimeout(() => { resetDropHeavyBtn(); }, 3200);
+    return;
+  }
   const n = G.inv[best];
   take(best, n);
+  resetDropHeavyBtn();
   if (typeof sfx === 'function') sfx('store');
   toast(`丢掉最重的一组：${ITEMS[best].n}×${n}（减负 ${bw.toFixed(1)} kg）。`);
   renderBag(); afterBagChange();
@@ -16919,37 +17392,66 @@ function chestBulkWithdraw() {
   afterChestChange();
 }
 
-/* ===== js/50-ui/help-npc.js (212 行) ===== */
+/* ===== js/50-ui/help-npc.js (297 行) ===== */
 /* =========================================================
  * v0.38 帮助面板 / 漂流者营地 NPC / 人性试炼弹层
  * ========================================================= */
 const HELP_HTML = `
+  <h4>按键操作</h4>
   <div class="helpGrid">
     <div><kbd>W A S D</kbd>移动</div><div><kbd>Shift</kbd>切换走路 / 跑步</div>
-    <div><kbd>F</kbd>互动 / 使用当前武器攻击</div><div><kbd>J</kbd>手击　<kbd>K</kbd>脚踢</div>
-    <div><kbd>E</kbd>翻滚闪避（短暂无敌，消耗精力）</div><div><kbd>Q</kbd>切换武器</div>
-    <div><kbd>B</kbd>背包　<kbd>C</kbd>制作　<kbd>V</kbd>属性</div><div><kbd>T</kbd>锻炼　<kbd>X</kbd>拆除面前设施</div>
-    <div><kbd>1~0</kbd>快捷使用物品</div><div><kbd>M</kbd>小地图　<kbd>R</kbd>刻日　<kbd>H</kbd>显隐状态栏</div>
+    <div><kbd>F</kbd>互动 / 使用当前武器攻击</div><div><kbd>J</kbd>手击　<kbd>K</kbd>脚踢（各耗精力）</div>
+    <div><kbd>E</kbd>翻滚闪避（0.30s 无敌，耗 24 精力）</div><div><kbd>Z</kbd>按住格挡 · 按下瞬间完美招架</div>
+    <div><kbd>Q</kbd>切换武器　<kbd>X</kbd>拆设施</div><div><kbd>B</kbd>背包　<kbd>C</kbd>制作　<kbd>V</kbd>属性　<kbd>T</kbd>锻炼</div>
+    <div><kbd>1~0</kbd>快捷使用物品</div><div><kbd>M</kbd>地图　<kbd>R</kbd>刻日　<kbd>H</kbd>显隐状态栏</div>
     <div><kbd>Space</kbd>暂停 / 继续</div><div><kbd>?</kbd>打开本手册　<kbd>Esc</kbd>关闭面板</div>
   </div>
   <h4>生存循环</h4>
-  <div class="helpNote">先找干草/棕榈叶/树枝，用镁棒或营火生火；天黑前搭好庇护所。饥饿、口渴、精神、体温都会持续消耗，记得吃熟食、喝干净水、烤火取暖。饱食/水分/精神任一归零都会持续掉血。</div>
-  <h4>战斗：翻滚、精力与野人</h4>
-  <div class="helpNote">攻击与翻滚都会消耗<b>精力</b>，精力不足时挥不出下一击、也滚不动；停下来几秒会快速恢复，奔跑也会慢慢耗精力。按 <kbd>E</kbd> 朝移动方向翻滚，整个翻滚过程（0.32 秒）无敌——狼扑、野人挥棒都能躲。野人分<b>斥候</b>（快而脆、打完就绕）、<b>壮汉</b>（慢而重、暴击也难打退）、<b>精英</b>（每波最多 1 个），看清前摇再翻滚反击。尖刺拒马能替你挡刀，但会消耗耐久。</div>
+  <div class="helpNote">先割草、去沙滩捡<b>浮木</b>（每块 1~2 份木材；椰子树只给椰子和棕榈叶，没有斧头砍不了乔木），按 C 做营火并用镁棒点燃；天黑前搭好庇护所。左上角常显<b>生命 / 饱食 / 水分 / 精力 / 精神 / 人性 / 野性</b>，体温、潮湿、负重收在下方摘要行，点「更多」可展开成完整状态条。饱食、水分、精神任一归零都会持续掉血。</div>
+  <h4>战斗：精力、翻滚、格挡与招架</h4>
+  <div class="helpNote"><b>精力</b>是战斗核心：手击耗 12（小刀 9）、脚踢耗 10、翻滚耗 24、格挡每秒耗 6。出手 / 翻滚 / 格挡后有约 1 秒恢复延迟，静止每秒只回 7，奔跑每秒耗 4.5；精力见底就挥不出下一击、滚不动也举不住格挡。<br>
+  <b>E 翻滚</b>：压低重心团身前滚翻 0.30 秒，全程无敌，冷却 1.05 秒，滚过攻击可获得 0.8 秒<b>反击窗口</b>（下一击伤害 ×1.35）。<br>
+  <b>Z 格挡 / 完美招架</b>：按住 Z 缓慢横移并举臂格挡，普通格挡只吃 35% 伤害；在<b>按下 Z 后 0.16 秒内</b>迎上攻击触发<b>完美招架</b>——0 伤害、震退 / 打断野人并立刻获得反击窗口。<br>
+  <b>武器特色</b>：斧类重击延长野人踉跄与破防；镐类（石镐 / 铁镐 / 金镐）破甲，对动物与野人 +20%；矛类（竹矛 / 铁矛 / 金矛）对大型动物 +25%，对正在蓄力的野人穿刺 +25%，被夜兽扑咬时横矛减伤更高；小刀出手快、耗精力更少；金器暴击倍率更高。<br>
+  野人分<b>斥候</b>（快而脆、打完绕圈）、<b>壮汉</b>（慢而重、暴击也难打退）、<b>精英</b>（每波最多 1 个）。看清前摇：能滚就滚，能招架就招架；尖刺拒马能替你挡刀但会掉耐久。</div>
   <h4>人性 / 野性</h4>
-  <div class="helpNote">吃生食、喝生水、受伤、精神低于 30 都会推高野性；野性 ≥50 起增加近战伤害但压低精神上限，满 100 会沦为野人失败。烤熟的食物、急救包、庇护所安睡、刻日、巨榕静心、与老秦交谈都能拉回人性。野性在 35~90 之间会触发<b>人性试炼</b>：克制（吃掉一份熟食或硬扛）压回野性，或顺从换取 12 小时 +10% 近战与饱腹感，但野性上涨、精神下降。</div>
-  <h4>随机事件与应对</h4>
-  <div class="helpNote"><b>陨石</b>：落地前有 7 秒警报、HUD 倒计时和落点危险圈，跑出 5 格外或按 E 翻滚躲开；落点会尽量避开营地 8 格。护住所抗砸：石木屋只掉 25%（正中只掉 65%），竹屋 45%，竹棚 62%，窝棚 82%；站在巨榕或石窟旁可挡掉 70% 气浪伤害。「金子」除了挖陨石岩，也能从部分补给箱（约 1/3）和精英野人（60%）身上获得。<b>野人</b>：每 6 天黄昏一波，16:00 预警；第 N 波 N 人、单波最多 6 人、最多 1 个精英。<b>夜间野兽</b>：屋里有火最安全，火把有概率逼退，拒马有 55% 概率挡退；第 1 夜最多只会来 1 只，之后每次袭击后还有 6 小时安静期。</div>
+  <div class="helpNote">吃生食、喝生水、受伤、精神低于 30 都会推高野性；野性 ≥50 起增加近战伤害但压低精神上限，满 100 会沦为野人失败。烤熟的食物、急救包、庇护所安睡、刻日、巨榕静心（精神 +14、野性 -2）、与老秦相处都能拉回人性。<b>金护符</b>只让野性增长 -10%，是护身符不是免罪符。野性在 <b>35~89</b> 时会触发<b>人性试炼</b>（约每天一次）：有熟食时吃掉可换野性 -10、精神 +5；没有熟食硬扛只回野性 -2，却要付出精神 -14、生命 -4 的代价；也可以顺从野性换饱腹 +20、野性 +10 与 12 小时内近战 +10%（同时获得 12 小时狂暴增幅）。</div>
   <h4>背包与负重</h4>
-  <div class="helpNote">20 格背包按种类叠放，每件物品都有重量；总重超过负重上限 25% 开始减速，满重一步也走不动。按 <kbd>B</kbd> 可按分类/名称过滤和搜索，点「丢最重」快速减负；木箱支持「全部存入」「只存材料食物」「尽量取出」。</div>
+  <div class="helpNote">20 格背包按种类叠放，但每件物品都有重量；总重超过负重上限（初始 30 kg，体魄越高越高）25% 开始减速，满重一步也走不动、也捡不了新东西。按 <kbd>B</kbd> 可按分类 / 名称过滤、搜索与排序；<b>「丢最重」需要再点一次确认，且不会选你当前装备的武器</b>。木箱支持「全部存入」「只存材料食物」「尽量取出」。</div>
   <h4>营地设施与老秦</h4>
-  <div class="helpNote">在出生点到岛心的半路上能找到<b>漂流者老秦</b>：每天可交谈（精神 +10、野性 -2）、交换补给、每 2 天打听最近未开的补给箱并在地图上标出、分一份熟食给他（精神 +8、野性 -5）。<b>雨水收集器</b>（竹竿×3、藤蔓×1、大叶×2）会自动接雨水，最多存 6 杯干净水，按 F 收成竹杯水，不用再喝生水涨野性。</div>
+  <div class="helpNote">在出生点到岛心的半路上能找到<b>漂流者老秦</b>：每天可交谈一次（精神 +4，不再白送野性回落）；每天可交换一次补给（3 石块 → 1 急救包；或 1 生鱼 → 1 烤鱼 + 1 破布）；每 <b>3 天</b>可打听一次最近的未开补给箱；分一份熟食给他（精神 +8、野性 -5）。他还有<b>两段托付</b>：①帮老秦修灶棚（木材×3 + 石块×3 → 燧石×2 + 绳索×1，并标出最近补给箱）；②给老秦带一份熟食（→ 铁片×1、精神 +10、野性 -3）。<br>
+  <b>雨水收集器</b>（竹竿×3、藤蔓×1、大叶×2）只在<b>下雨 / 暴雨</b>时自动接水，晴天一滴也接不到；最多存 <b>4 杯</b>，按 F 收成竹杯水，每杯只让野性 -0.15，不能再靠它把野性线做穿。</div>
+  <h4>随机事件与应对</h4>
+  <div class="helpNote"><b>陨石</b>：不定期无规律坠落，落地前有 7 秒警报、HUD 倒计时与落点危险圈；翻滚或跑出危险圈，也可躲在巨榕 / 石窟旁挡掉 70% 气浪。落点只轻度避开营地（少量尝试避开 4 格），<b>营地、设施和庇护所确实会被砸中</b>：石木屋 -25%（正中 -65%）、竹屋 -45%、竹棚 -62%、窝棚 -82%，普通设施直接摧毁，半径内植被与岩石直接抹平。陨石岩可挖 3 层，产出石料 / 燧石 / <b>金子</b>；金子也能从约 <b>1/4</b> 的补给箱（保底 1 箱）与 <b>35%</b> 的精英野人身上获得，用于制作金镐、金斧、金矛、金护符。<br>
+  <b>野人</b>：每 6 天黄昏一波，16:00 预警；第 N 波 N 人、单波最多 6 人、最多 1 个精英。<br>
+  <b>夜间野兽</b>：每 <b>18 秒</b>判定一次，初始 <b>10%</b>，未中则翻倍；屋里有火最安全，火把有概率逼退，拒马有 55% 概率挡退；第 1 夜概率封顶 <b>50%</b>、整夜最多来 1 只；每次袭击后有 <b>3 小时（180 分钟）</b>冷静期，别以为能高枕无忧。</div>
+  <h4>制作、科技分层与结局</h4>
+  <div class="helpNote">按 C 打开制作面板：可按分类筛选、搜索配方或材料、勾选「只看可制作」，点配方右侧 ☆ 收藏置顶；配方按<b>起步与石器 → 农作与食物 → 铁器与高级设施 → 陨金与远航</b>四层展示，不再 32 项从开局平铺。庇护所不只是耐久换皮：窝棚能睡觉，竹棚 / 竹屋更抗风雨，石木屋最抗砸，竹屋与石木屋还能在睡觉时提供额外精神恢复。结局演出会按基调切换光束 / 雨幕 / 余烬 / 潮雾与逐段入场动画，并响起对应和弦。</div>
 `;
+function buildHelpNav() {
+  const body = $('helpBody'); if (!body) return;
+  const hs = body.querySelectorAll('h4'); if (!hs.length) return;
+  const nav = document.createElement('div'); nav.id = 'helpNav';
+  hs.forEach((h, i) => {
+    if (!h.id) h.id = 'helpSec' + (i + 1);
+    h.classList.add('helpSection');
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = h.textContent.replace(/\s+/g, '');
+    b.onclick = () => h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    nav.appendChild(b);
+  });
+  const top = document.createElement('button');
+  top.className = 'chip top'; top.textContent = '↑ 回顶部';
+  top.onclick = () => body.scrollTo({ top: 0, behavior: 'smooth' });
+  nav.appendChild(top);
+  body.insertBefore(nav, body.firstChild);
+}
 function toggleHelp() {
   if (!G || G.over) return;
   const panel = $('helpPanel'); if (!panel) return;
   if (panel.classList.contains('hidden')) {
-    if ($('helpBody')) $('helpBody').innerHTML = HELP_HTML;
+    if ($('helpBody')) { $('helpBody').innerHTML = HELP_HTML; buildHelpNav(); }
     closeAllSidePanels('helpPanel');
     panel.classList.remove('hidden'); syncPanelPause();
     if (typeof sfx === 'function') sfx('uiOpen');
@@ -16986,9 +17488,9 @@ function openNpc(o) {
   G.flags = G.flags || {};
   if (!G.flags.npcMet) {
     G.flags.npcMet = true;
-    G.player.san = clamp(G.player.san + 6, 0, 100);
-    if (typeof addWild === 'function') addWild(-3, '遇到同类', { float: true });
-    toast('营地边坐着个晒得黝黑的男人——他说自己叫老秦，是翻船的幸存者。在这座孤岛上看见活人，你鼻子一酸。（精神 +6，野性 -3）', 'good');
+    G.player.san = clamp(G.player.san + 5, 0, 100);
+    if (typeof addWild === 'function') addWild(-1, '遇到同类', { float: true });
+    toast('营地边坐着个晒得黝黑的男人——他说自己叫老秦，是翻船的幸存者。在这座孤岛上看见活人，你鼻子一酸。（精神 +5，野性 -1）', 'good');
   }
   $('npcPanel').classList.remove('hidden');
   renderNpc();
@@ -17005,41 +17507,94 @@ function renderNpc() {
   if (!G || !NPC_OPEN) return;
   const o = NPC_OPEN, day = dayOf(G);
   const body = $('npcBody'); if (!body) return;
+  if (typeof o.quest !== 'number') o.quest = 0;
   const talked = o.talkDay === day;
   const traded = o.tradeDay === day;
   const fed = o.feedDay === day;
-  const asked = o.askDay === day;
+  const askReady = !(o.askAt > -1e8) || (G.gm - o.askAt >= 4320);
   const loreIdx = (o.talkCount || 0) % NPC_LORE.length;
   const cooked = npcFindCooked();
-  const canStone = invCount('stone') >= 2;
+  const canStone = invCount('stone') >= 3;
   const canFish = invCount('fish_raw') >= 1;
   const tradeReady = !traded && (canStone || canFish);
-  const tradeWhy = traded ? '今天已经交换过了，明天再来。' : (canStone ? '用 2 块石头帮他补灶，他回赠 1 个急救包。' : (canFish ? '送他 1 条生鱼，他回赠 1 份烤鱼和 1 块破布。' : '需要 2 块石头或 1 条生鱼才能交换。'));
+  const tradeWhy = traded ? '今天已经交换过了，明天再来。' : (canStone ? '用 3 块石头帮他补灶，他回赠 1 个急救包。' : (canFish ? '送他 1 条生鱼，他回赠 1 份烤鱼和 1 块破布。' : '需要 3 块石头或 1 条生鱼才能交换。'));
+  let questHtml = '', questWhy = '', questBtn = '', questCan = false;
+  if (o.quest === 0) {
+    questCan = invCount('wood') >= 3 && invCount('stone') >= 3;
+    questWhy = questCan ? '交付 木材×3、石块×3：老秦会把漏雨的灶棚修好，回赠 燧石×2、绳索×1，并帮你标出最近的补给箱。' : `帮老秦修灶棚：需要 木材×3（${invCount('wood')}/3）、石块×3（${invCount('stone')}/3）。`;
+    questBtn = '帮老秦修好漏雨的灶棚';
+  } else if (o.quest === 1) {
+    questCan = !!cooked;
+    questWhy = questCan ? `给老秦带一份${ITEMS[cooked].n}：他会把压箱底的铁片给你，并告诉你一段离岛的旧航线。` : '给老秦带一份熟食（烤熟的食物 / 风干鱼 / 饼干）：他会回赠 1 块铁片。';
+    questBtn = '给老秦带一份热乎的熟食';
+  } else {
+    questWhy = `老秦的灶棚已经修好，他也吃上了你带的热食。现在他愿意把压箱底的铁片和旧航线都告诉你。（已完成）`;
+  }
   body.innerHTML = `
     <div class="npcCard">
       <b>老秦</b> · 前跑船木匠，在岛上已经撑了四个多月。头发乱糟糟的，正蹲在用贝壳垒的小灶前拨火。
       <div class="npcQuote" style="margin-top:6px">${talked ? '「今天话匣子已经合上啦，去忙你的吧。」' : NPC_LORE[loreIdx]}</div>
     </div>
+    <div class="npcCard">
+      <b>老秦的托付</b> · ${o.quest >= 2 ? '已了却两桩心事' : `进度 ${o.quest + 1}/2`}
+      <div style="margin-top:4px;color:#b9c8de">${questWhy}</div>
+      ${o.quest < 2 ? `<div class="npcBtns" style="margin-top:7px"><button id="npcQuest" ${questCan ? '' : 'disabled'}>${questBtn}</button></div>` : ''}
+    </div>
     <div class="npcBtns">
-      <button id="npcTalk" ${talked ? 'disabled' : ''}>坐下来听老秦唠一会儿<small>${talked ? '今天已经聊过了' : '精神 +10，野性 -2，每天一次'}</small></button>
+      <button id="npcTalk" ${talked ? 'disabled' : ''}>坐下来听老秦唠一会儿<small>${talked ? '今天已经聊过了' : '精神 +4（不再白送野性回落），每天一次'}</small></button>
       <button id="npcTrade" ${tradeReady ? '' : 'disabled'}>和老秦交换补给<small>${tradeWhy}</small></button>
-      <button id="npcAsk" ${asked ? 'disabled' : ''}>打听岛上的情况<small>${asked ? '今天已经问过了' : '标出最近一个未开的补给箱方向与位置，每 2 天一次'}</small></button>
+      <button id="npcAsk" ${askReady ? '' : 'disabled'}>打听岛上的情况<small>${askReady ? '标出最近一个未开的补给箱方向与位置，每 3 天一次' : '老秦已经讲过这片海域了，过两天再来问'}</small></button>
       <button id="npcFeed" ${(fed || !cooked) ? 'disabled' : ''}>分给老秦一份熟食<small>${fed ? '今天已经分过了' : cooked ? `消耗 1 份${ITEMS[cooked].n}：精神 +8，野性 -5` : '需要一份熟食（烤熟的食物 / 风干鱼 / 饼干）'}</small></button>
     </div>
-    <div class="bagTip">老秦不会跟你走，也不会替你打架——但在这座孤岛上，能说句话的人本身就很稀缺。</div>`;
+    <div class="bagTip">老秦不会跟你走，也不会替你打架——但他有灶棚要修、有旧航线要讲；这座岛上能说句话的人本身就很稀缺。</div>`;
+  if ($('npcQuest')) $('npcQuest').onclick = () => {
+    if (!G || G.over) return;
+    if (o.quest === 0) {
+      if (invCount('wood') < 3 || invCount('stone') < 3) return;
+      take('wood', 3); take('stone', 3);
+      o.quest = 1;
+      give('flint', 2); give('rope', 1);
+      G.player.san = clamp(G.player.san + 6, 0, 100);
+      // 顺手标出最近一个未开的补给箱
+      let best = null, bd = 1e9;
+      for (const q of G.objs) {
+        if (q.t !== 'cache' || q.looted) continue;
+        const d = Math.hypot(q.x - o.x, q.y - o.y);
+        if (d < bd) { bd = d; best = q; }
+      }
+      if (best) {
+        for (let yy = Math.floor(best.y) - 6; yy <= Math.floor(best.y) + 6; yy++) for (let xx = Math.floor(best.x) - 6; xx <= Math.floor(best.x) + 6; xx++) {
+          if (xx < 0 || yy < 0 || xx >= G.size || yy >= G.size) continue;
+          if (Math.hypot(xx - best.x, yy - best.y) <= 6) G.seen[yy * G.size + xx] = 1;
+        }
+        G.flags = G.flags || {}; G.flags.cacheHint = { x: best.x, y: best.y, until: G.gm + 1440 };
+      }
+      toast('你和老秦用木头和石头把漏雨的灶棚重新垒好。他翻出一块燧石、一截绳索塞给你：「后生，往那边走有个没撬开的箱子。」（精神 +6）', 'good');
+      if (typeof sfx === 'function') sfx('craft');
+    } else if (o.quest === 1) {
+      const id = npcFindCooked(); if (!id) return;
+      take(id, 1);
+      o.quest = 2;
+      give('iron', 1);
+      G.player.san = clamp(G.player.san + 10, 0, 100);
+      if (typeof addWild === 'function') addWild(-3, '老秦的托付', { float: true });
+      toast(`老秦捧着那份${ITEMS[id].n}，吃得很慢。吃完他从怀里摸出一块磨得发亮的铁片，又在地上画了一条旧航线：「真想走，就顺着这条线出去。」（铁片×1，精神 +10，野性 -3）`, 'good');
+      if (typeof sfx === 'function') sfx('ack');
+    }
+    renderNpc(); afterBagChange(); updateHUD(true);
+  };
   if ($('npcTalk')) $('npcTalk').onclick = () => {
     if (o.talkDay === day) return;
     o.talkDay = day; o.talkCount = (o.talkCount || 0) + 1;
-    G.player.san = clamp(G.player.san + 10, 0, 100);
-    if (typeof addWild === 'function') addWild(-2, '老秦的闲话', { float: true });
-    toast('你听老秦讲了半天海上旧事，心里松快不少。（精神 +10，野性 -2）', 'good');
+    G.player.san = clamp(G.player.san + 4, 0, 100);
+    toast('你听老秦讲了半天海上旧事，心里松快了一点。（精神 +4）', 'good');
     renderNpc(); afterBagChange();
   };
   if ($('npcTrade')) $('npcTrade').onclick = () => {
     if (o.tradeDay === day) return;
-    if (invCount('stone') >= 2) {
-      take('stone', 2); give('bandage', 1);
-      toast('老秦收下 2 块石头补灶，塞给你 1 个急救包：「拿着，岛上用得着。」', 'good');
+    if (invCount('stone') >= 3) {
+      take('stone', 3); give('bandage', 1);
+      toast('老秦收下 3 块石头补灶，塞给你 1 个急救包：「拿着，岛上用得着。」', 'good');
     } else if (invCount('fish_raw') >= 1) {
       take('fish_raw', 1); give('fish_c', 1); give('cloth', 1);
       toast('老秦接过生鱼烤得滋滋响，分你一条烤鱼和一块破布。', 'good');
@@ -17049,7 +17604,7 @@ function renderNpc() {
     renderNpc(); afterBagChange();
   };
   if ($('npcAsk')) $('npcAsk').onclick = () => {
-    if (o.askDay === day) return;
+    if (o.askAt > -1e8 && G.gm - o.askAt < 4320) return;
     const p = G.player;
     let best = null, bd = 1e9;
     for (const q of G.objs) {
@@ -17057,7 +17612,7 @@ function renderNpc() {
       const d = Math.hypot(q.x - o.x, q.y - o.y);
       if (d < bd) { bd = d; best = q; }
     }
-    o.askDay = day;
+    o.askAt = G.gm;
     if (!best) {
       toast('老秦挠挠头：「附近的箱子都被你翻遍了吧？往岛更深处找找。」', 'good');
     } else {
@@ -17095,7 +17650,7 @@ function showTrialModal() {
   $('trialText').innerHTML = cooked
     ? `火堆上还温着一份${ITEMS[cooked].n}。可你盯着火光，忽然觉得生肉的血腥味比什么都香，手指不自觉地抠紧了掌心。<br><br>你可以把熟食吃下去，用热乎的人间味道把那股野性压回去；也可以任由它在血管里烧起来——更快、更狠，但离人更远一步。`
     : '火堆边什么都没有。你饿得发慌，手边没有熟食，只有胃里那股越想越凶的欲望，和血管里咝咝作响的什么东西。<br><br>你可以咬紧牙关硬扛过去；也可以松开缰绳，让那股野性烧起来——更快、更狠，但离人更远一步。';
-  $('trialA').textContent = cooked ? `吃掉${ITEMS[cooked].n}，守住人性（消耗 1 份熟食 · 野性 -10 · 精神 +5）` : '咬牙硬扛（野性 -4 · 精神 -8）';
+  $('trialA').textContent = cooked ? `吃掉${ITEMS[cooked].n}，守住人性（消耗 1 份熟食 · 野性 -10 · 精神 +5）` : '咬牙硬扛（野性 -2 · 精神 -14 · 生命 -4）';
   $('trialB').textContent = '松开缰绳，顺从野性（野性 +10 · 饱食 +20 · 12 小时内近战伤害 +10% · 精神 -6）';
   $('trialA').onclick = () => resolveWildTrial('resist');
   $('trialB').onclick = () => resolveWildTrial('yield');
@@ -17116,9 +17671,12 @@ function resolveWildTrial(choice) {
       if (typeof addWild === 'function') addWild(-10, '守住人性', { float: true });
       toast(`你慢慢吃掉那份${ITEMS[id].n}，热乎的油脂味把血腥冲动压了回去。（野性 -10，精神 +5）`, 'good');
     } else {
-      p.san = clamp(p.san - 8, 0, 100);
-      if (typeof addWild === 'function') addWild(-4, '咬紧牙关', { float: true });
-      toast('你咬住手背硬扛过去，疼得清醒了一点。（野性 -4，精神 -8）', 'good');
+      // v0.39：没有熟食硬扛的代价显著抬高，不再是无脑最优解
+      p.san = clamp(p.san - 14, 0, 100);
+      p.hp = clamp(p.hp - 4, 0, 100);
+      if (typeof addWild === 'function') addWild(-2, '咬紧牙关', { float: true });
+      toast('你咬住手背硬扛过去，牙齿把皮肉都咬破了，疼得眼前发黑。（野性 -2，精神 -14，生命 -4）', 'warn');
+      if (p.hp <= 0 && typeof ending === 'function') { ending('wound'); return; }
     }
     G.flags.trialsResisted = (G.flags.trialsResisted || 0) + 1;
   } else {
@@ -17187,7 +17745,7 @@ function updateCG(dt) {
   }
 }
 
-/* ===== js/50-ui/game-start.js (18 行) ===== */
+/* ===== js/50-ui/game-start.js (33 行) ===== */
 /* =========================================================
  * 开始游戏
  * ========================================================= */
@@ -17200,13 +17758,28 @@ function startGame(cfg) {
   buildHotbar();
   updateHUD(true);
   updateRunModeUI();
-  const tips = ['你在沙滩上醒来，头还有点晕……左上角有生存指引卡，跟着金色箭头走。', 'WASD 移动，按 Shift 切换走路 / 跑步模式（跑步耗精力，不用长按），靠近物体按 F 互动。按 ? 可随时打开「空间操作手册」。', '摘椰子、找水塘、捡浮木——天黑前生一堆火。出生点附近就有干草，营火只要木材×2 + 干草×3。', '口袋里的镁棒配干草/棕榈叶就能生火：点营火时自动用。第一夜最多只来 1 只野兽，别慌，生火它就不敢靠近。', '岛中央的岩山上有被碎石堵住的石窟：带上石镐（或铁镐）凿开能翻出石料和旧物，但洞会塌，不能当庇护所——想安稳过夜还得自己盖。', '岛中央还有一棵千年巨榕：雨天挡雨、白天遮阴，按 F 可在树下歇脚恢复精神；陨石砸下来时躲到巨榕或石窟旁能挡掉大部分气浪。按 C 看看能造什么。', '岛上散落着遇难者留下的补给箱（小地图金色标记），约三分之一藏着金子；半路上还能遇到另一位幸存者老秦——交谈、交换、打听补给箱都靠他。', '⚠️ 每 6 天黄昏 17:00 会有一波野人来袭，第 N 波 N 个人（单波最多 6 人），每波最多只有 1 个精英野人；第 2 波起还会有打完就绕的「斥候」和慢重难击退的「壮汉」。16:00 预警；跑远后野人也会砸你的庇护所，跑不是免费解药。', '战斗别只会连点 J/K：出手和按 E 翻滚都耗精力，翻滚瞬间无敌，躲过野人挥棒再反击；精力见底时先停手回一口气。', '左上角「人性 / 野性」：野性 25/50/75 近战更狠（+6%/+14%/+24%），但 50 起精神上限被压低，满 100 会沦为野人失败。烤熟热食、急救包、安睡、按 R 刻日、巨榕静心、找老秦说话都能拉回人性；野性 35~90 会触发「人性试炼」二选一。', '⚖ 背包不只看格数还看负重：总重超过负重上限 25% 开始拖慢脚步，满重一步也走不动、也捡不了新东西。按 B 可按分类/搜索，点「丢最重」快速减负；多余的存进木箱（支持全部存入 / 只存材料食物 / 尽量取出）。', '☄️ 陨石不定期落下，落地前有 7 秒警报、HUD 倒计时和红圈标记：跑出 5 格外或按 E 翻滚；石木屋 / 竹屋比窝棚更抗砸。落点留下的陨石岩里嵌着金子，能打金镐、金斧、金矛和金护符。', '不用只等救援：攒够木材×8、竹竿×4、绳索×2、破布×3、棕榈叶×2（约 24kg），在沙滩浅水边造一只木筏，按 F 推筏出海就能主动离岛；再立几座尖刺拒马，野人和夜里的野兽都会忌惮。', '⏱ 一天时长只改变昼夜与天气的节奏，不改变饥饿、口渴、精神和生命的实时消耗速度——240 秒/天和 720 秒/天一样难熬。'];
+  const tips = [
+    '你在沙滩上醒来，头还有点晕……左上角有生存指引卡，跟着金色箭头走。',
+    'WASD 移动，Shift 切换走 / 跑（跑步耗精力），F 互动；按 ? 可随时打开「操作与生存手册」。',
+    '天黑前生一堆火：出生点附近有干草，营火要木材×2 + 干草×3，镁棒会自动引火。第一夜最多只来 1 只野兽，有火它就不敢靠近。',
+    '岛心岩山有石窟（带镐凿开，会塌、不能当庇护所）和千年巨榕（按 F 歇脚回精神，还能挡陨石气浪）。',
+    '幸存者老秦能交谈、交换、打听补给箱；补给箱与陨石岩藏着金子，可打金镐 / 金斧 / 金矛 / 金护符。野性 35~89 会触发「人性试炼」二选一。',
+    '战斗别只会连点：出手、翻滚（E）都耗精力；按住 Z 格挡、看准前摇瞬间挡下可完美招架并反击。陨石落地前 7 秒警报，跑出 5 格外或翻滚躲避。',
+    '背包既看格也看负重：超过负重上限 25% 就变慢，满重定身且拿不了新东西；按 B 分类 / 搜索 / 丢最重，多余的存木箱。',
+    '不想干等救援：凑齐材料在靠海沙滩扎木筏（按 F 推筏出海）主动离岛；每 6 天 17:00 野人来袭，提前立尖刺拒马。',
+  ];
   let i = 0;
-  const t = setInterval(() => { if (!G || curScreen !== 'game') { clearInterval(t); return; } toast(tips[i++], 'good'); if (i >= tips.length) clearInterval(t); }, 900);
+  const t = setInterval(() => {
+    if (!G || curScreen !== 'game') { clearInterval(t); return; }
+    toast(tips[i++], 'good');
+    if (i >= tips.length) clearInterval(t);
+  }, 7000);
+  // 新开局若还有上一局残留的提示条，先清空，避免开局糊满屏幕
+  const tb = $('toasts'); if (tb) tb.innerHTML = '';
   saveGame();
 }
 
-/* ===== js/50-ui/input.js (66 行) ===== */
+/* ===== js/50-ui/input.js (67 行) ===== */
 /* =========================================================
  * 输入
  * ========================================================= */
@@ -17217,6 +17790,7 @@ window.addEventListener('keydown', e => {
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { KEYS[k] = true; return; }
   if (e.repeat) return;
+  if (k === 'z') { KEYS.z = true; return; }   // v0.39：按住格挡 / 按下瞬间完美招架
   if (k === 'shift') { toggleRunMode(); return; }
   if (k === '?') { toggleHelp(); return; }
   if (k === 'f') tryInteract();
@@ -17273,7 +17847,7 @@ function toggleRunMode() {
   toast(G.player.runMode ? '已切换为跑步模式（再按 Shift 切回走路）' : '已切换为走路模式（再按 Shift 切换跑步）', 'good');
 }
 
-/* ===== js/50-ui/bindings.js (68 行) ===== */
+/* ===== js/50-ui/bindings.js (82 行) ===== */
 /* =========================================================
  * 事件绑定
  * ========================================================= */
@@ -17323,6 +17897,20 @@ document.addEventListener('pointerdown', e => {
 $('hbTrain').onclick = () => doExercise();
 $('hbHelp').onclick = () => toggleHelp();
 $('btnCloseHelp').onclick = () => closeHelp();
+// v0.39：右下角只保留 4 个主按钮，其余功能收进「更多」折叠菜单
+function toggleHudMore(show) {
+  const m = $('hudMoreMenu'), b = $('hbMore'); if (!m || !b) return;
+  const willShow = show === undefined ? m.classList.contains('hidden') : !!show;
+  m.classList.toggle('hidden', !willShow);
+  b.textContent = willShow ? '收起 ▴' : '更多 ▾';
+  b.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+  b.classList.toggle('on', willShow);
+}
+if ($('hbMore')) $('hbMore').onclick = () => toggleHudMore();
+document.addEventListener('pointerdown', e => {
+  const m = $('hudMoreMenu');
+  if (m && !m.classList.contains('hidden') && !(e.target && e.target.closest && e.target.closest('#hudButtons'))) toggleHudMore(false);
+}, true);
 $('btnCloseNpc').onclick = () => closeNpc();
 $('bagDropHeavy').onclick = () => dropHeaviestStack();
 $('chestDepositAll').onclick = () => chestBulkDeposit('all');

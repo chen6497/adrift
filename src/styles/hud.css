@@ -43,10 +43,14 @@
   border:1px solid var(--line);border-radius:8px;padding:7px 13px;max-width:340px;line-height:1.5;}
 #hint b{color:var(--gold);}
 #hudButtons{position:absolute;right:16px;bottom:16px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;}
-#hudButtons .row{display:flex;gap:6px;}
+#hudButtons .row{display:flex;gap:6px;justify-content:flex-end;}
 #hudButtons button{font-size:12px;padding:5px 10px;border-radius:6px;background:rgba(18,27,45,.88);border:1px solid #2c3a58;color:#c8d2e2;}
 #hudButtons button:hover{border-color:var(--gold);}
 #hudButtons button.on{border-color:var(--gold);color:#ffe6a4;background:rgba(43,56,82,.92);}
+#hudMoreMenu{display:flex;flex-direction:column;gap:6px;align-items:flex-end;background:rgba(10,15,26,.88);border:1px solid rgba(233,196,106,.28);border-radius:10px;padding:8px;box-shadow:0 10px 28px rgba(0,0,0,.45);max-width:min(300px,86vw);flex-wrap:wrap;}
+#hudMoreMenu.hidden{display:none;}
+#hudMoreMenu .row{flex-wrap:wrap;}
+#hudMoreMenu button{font-size:11px;padding:4px 8px;}
 .keysTip{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);font-size:11.5px;color:#7f8ea6;letter-spacing:1px;text-shadow:0 1px 2px #000;white-space:nowrap;}
 @media (max-width: 1080px){ .keysTip{display:none;} }
 /* v0.34：窄屏时提示条抬到快捷栏上方、右侧按钮上移，toast 收窄，避免互相压叠和盖住角色 */
@@ -58,6 +62,34 @@
 @media (max-width: 720px){
   #toasts{top:150px;max-width:min(52vw,260px);}
   .toast{font-size:12px;padding:4px 8px;}
+  /* v0.39：窄屏不再隐藏生存指引卡，改成紧凑版；否则「跟着金色箭头走」的新手提示自打脸 */
+  #guideCard{width:196px;font-size:10.5px;padding:6px 8px;line-height:1.42;opacity:.94;}
+  #guideCard .gTitle{font-size:11.5px;}
+}
+/* v0.39：超窄屏（<560）压缩左上状态、时钟与快捷栏，避免时钟压住小地图、10 格快捷栏出屏 */
+@media (max-width: 560px){
+  #stats{width:186px;left:6px;top:6px;padding:6px 8px;gap:3px;}
+  .stat{font-size:11px;gap:5px;}
+  .stat .lb{width:28px;}
+  .stat .vl{width:26px;font-size:10.5px;}
+  #statMinorLine{max-width:132px;font-size:10px;}
+  #clock{right:6px;top:6px;min-width:0;max-width:172px;padding:6px 8px;}
+  #clock .day{font-size:13px;}
+  #clock .tm,#clock .rs{font-size:10.5px;margin-top:1px;}
+  #clock .wx{font-size:10px;margin-top:1px;}
+  #speedBtns{margin-top:3px;gap:3px;}
+  #speedBtns button{font-size:10px;padding:1px 6px;}
+  #hotbar{gap:3px;bottom:6px;}
+  .slot{width:40px;height:50px;border-radius:6px;}
+  .slot .ic{font-size:17px;}
+  .slot .nm{display:none;}
+  .slot .ct{font-size:10px;right:2px;bottom:1px;}
+  .slot .key{left:3px;top:0;font-size:8px;}
+  .slot .eq{right:2px;top:0;font-size:8px;}
+  #hint{bottom:62px;}
+  #hudButtons{bottom:62px;}
+  #hud #bagMeter{bottom:62px;}
+  #guideCard{top:258px;left:6px;width:180px;}
 }
 
 
@@ -68,7 +100,11 @@
 #statMinorLine.warn{color:#ffab9c;}
 #statMore{font-size:10.5px;padding:1px 6px;border-radius:5px;background:#1a2740;border:1px solid #2e4166;color:#b9c8de;cursor:pointer;flex-shrink:0;}
 #statMore:hover{border-color:var(--gold);color:#ffe6a4;}
-#guideCard{position:absolute;left:16px;top:calc(14px + 250px * var(--hud-s,1));width:236px;background:rgba(10,15,26,.72);
+/* v0.39：精力条是战斗核心状态，常显高亮；危急时闪烁提醒 */
+.stat .bar i#st_sta{background:linear-gradient(90deg,#d99a2b,#ffd36a) !important;box-shadow:0 0 6px rgba(255,207,90,.35);}
+.stat .bar i#st_sta.low{background:linear-gradient(90deg,#a83a2e,#ff7a5c) !important;animation:staPulse .7s ease-in-out infinite alternate;}
+@keyframes staPulse{from{opacity:.65}to{opacity:1}}
+#guideCard{position:absolute;left:16px;top:calc(14px + 270px * var(--hud-s,1));width:236px;background:rgba(10,15,26,.72);
   border:1px solid rgba(233,196,106,.3);border-left:3px solid var(--gold);border-radius:8px;padding:8px 10px;
   transform-origin:top left;transform:scale(var(--hud-s,1));font-size:11.5px;color:#d7e2f1;line-height:1.5;}
 #guideCard .gStep{font-size:10px;letter-spacing:1px;color:#e9c46a;margin-bottom:2px;}
@@ -84,7 +120,7 @@
 #meteorWarn .mBar{height:4px;background:#3a1a16;border-radius:3px;margin-top:4px;overflow:hidden;}
 #meteorWarn .mBar i{display:block;height:100%;background:#ff8d5c;transition:width .1s linear;}
 #hud.bars-off #guideCard,#hud.bars-off #meteorWarn{display:none;}
-@media (max-width:720px){ #guideCard{display:none;} #meteorWarn{top:8px;max-width:88vw;font-size:12px;} }
+@media (max-width:720px){ #meteorWarn{top:8px;max-width:88vw;font-size:12px;} }
 
 /* ---------- 角色 · 属性面板（v0.21） ---------- */
 #attrPanel{position:absolute;right:16px;top:calc(14px + 136px * var(--hud-s,1));width:360px;max-height:68vh;display:flex;flex-direction:column;

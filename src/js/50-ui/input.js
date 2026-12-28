@@ -8,6 +8,7 @@ window.addEventListener('keydown', e => {
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { KEYS[k] = true; return; }
   if (e.repeat) return;
+  if (k === 'z') { KEYS.z = true; return; }   // v0.39：按住格挡 / 按下瞬间完美招架
   if (k === 'shift') { toggleRunMode(); return; }
   if (k === '?') { toggleHelp(); return; }
   if (k === 'f') tryInteract();

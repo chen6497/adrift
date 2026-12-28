@@ -41,7 +41,7 @@ function meteorNearCamp(tx, ty, rad) {
   return false;
 }
 
-/* 在整座岛的可行走陆地里随机抽一个落点：前 220 次尽量避开营地 8 格，实在抽不到才放宽 */
+/* 在整座岛的可行走陆地里随机抽一个落点：前 60 次尽量避开营地 4 格，之后放宽（营地仍可能被砸） */
 function findMeteorTarget() {
   const N = G.size;
   const skip = { greatbanyan: 1, pond: 1, cave: 1, wreck: 1, meteorite: 1, quarry: 1 };
@@ -53,7 +53,7 @@ function findMeteorTarget() {
     if (!TERRAIN[t] || !TERRAIN[t].walk) continue;
     const id = G.grid[i];
     if (id >= 0 && skip[G.objs[id].t]) continue;
-    if (tries < 220 && meteorNearCamp(x, y, METEOR_CAMP_R)) continue;
+    if (tries < 60 && meteorNearCamp(x, y, METEOR_CAMP_R)) continue;
     return { x: x, y: y };
   }
   // 兜底：从玩家附近一格一格往外扫一块远离营地的陆地

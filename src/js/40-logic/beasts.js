@@ -42,7 +42,7 @@ function pickBeast(roll) {
   for (const k of BEAST_ORDER) { acc += BEASTS[k].weight; if (r < acc) return k; }
   return BEAST_ORDER[BEAST_ORDER.length - 1];
 }
-/* 单次概率判定：命中返回野兽 id 并把概率重置为初始值；未命中则概率翻倍（封顶 100%，第 1 夜封顶 40%）
+/* 单次概率判定：命中返回野兽 id 并把概率重置为初始值；未命中则概率翻倍（封顶 100%，第 1 夜封顶 50%）
  * v0.38：第 1 夜整夜最多袭击 1 次（给新手留出点火/躲进庇护所的反应窗口） */
 function beastCheckRoll(b, roll, pickRoll) {
   const firstNight = !!(b && b.nightId === 2);
@@ -118,12 +118,31 @@ function beastBitePlayer(key, opts) {
     }
   }
   const c = calcAnimalAttack(beast.dmg, 1.6, opts && opts.attackRoll);
+  if (c.parried) {
+    trainAttr('agi', 0.05);
+    addFloat(p.x, p.y, '完美招架！', { h: 118, color: '#ffe066', size: 25 });
+    if (typeof sfx === 'function') sfx('parry');
+    toast(`${lead}你算准时机迎上去，硬生生架开${beast.n}的扑咬——它被顶得往后一翻，露出空门！（按 F / J 反击）`, 'good');
+    return { dead: false, dmg: 0, parried: true };
+  }
   if (c.dodged) {
     trainAttr('agi', 0.05);
     addFloat(p.x, p.y, '闪避', { h: 114, color: '#8fe3ff', size: 24 });
     if (typeof sfx === 'function') sfx('dodge');
     toast(`${lead}你猛地侧身一闪，${beast.n}扑了个空！`, 'good');
     return { dead: false, dmg: 0, dodged: true };
+  }
+  if (c.guarded) {
+    const gd = c.dmg;
+    p.hp = clamp(p.hp - gd, 0, 100);
+    p.san = clamp(p.san - Math.ceil((beast.san || 6) * 0.5), 0, 100);
+    p.hurtBy = 'beast';
+    trainAttr('vit', 0.04);
+    addFloat(p.x, p.y, '格挡 -' + gd, { h: 112, color: '#9fd8ff', size: 22 });
+    if (typeof sfx === 'function') sfx('guard');
+    toast(`${lead}你举起手臂硬架住${beast.n}的扑咬，震得半边身子发麻（生命 -${gd}）。`, 'warn');
+    if (p.hp <= 0) { ending('beast'); return { dead: true, dmg: gd, guarded: true }; }
+    return { dead: false, dmg: gd, guarded: true };
   }
   let dmg = c.dmg;
   let how;

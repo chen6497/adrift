@@ -30,6 +30,7 @@ function toggleStatusBars() {
 
 const STAT_DEFS = [
   ['hp', '生命', '#e05a4f', 0], ['hunger', '饱食', '#e0a04f', 0], ['thirst', '水分', '#4fa3e0', 0],
+  ['sta', '精力', '#ffcf5a', 0],   // v0.39：精力是战斗核心（翻滚 / 格挡 / 出拳），常显为主状态
   ['san', '精神', '#b07fe0', 0], ['humanity', '人性', '#d8b45a', 0], ['wild', '野性', '#c0453a', 0],
   ['temp', '体温', '#ffd27f', 1], ['wet', '潮湿', '#7fbfd9', 1], ['weight', '负重', '#d9a84f', 1]
 ];
@@ -60,7 +61,7 @@ function buildStatsDom() {
   }
   const tags = document.createElement('div'); tags.id = 'statusTags'; box.appendChild(tags);
   const tools = document.createElement('div'); tools.id = 'statTools';
-  tools.innerHTML = `<span id="statMinorLine" title="点击展开/收起体温、潮湿、负重与精力">体温 — · 潮湿 — · 负重 —</span><button id="statMore" title="展开 / 收起次要状态条">更多</button>`;
+  tools.innerHTML = `<span id="statMinorLine" title="点击展开/收起体温、潮湿与负重">体温 — · 潮湿 — · 负重 —</span><button id="statMore" title="展开 / 收起次要状态条">更多</button>`;
   box.appendChild(tools);
   $('statMinorLine').onclick = toggleHudStatsMode;
   $('statMore').onclick = toggleHudStatsMode;
@@ -137,6 +138,9 @@ function updateHUD(force) {
   setBar('hp', p.hp, Math.round(p.hp));
   setBar('hunger', p.hunger, Math.round(p.hunger));
   setBar('thirst', p.thirst, Math.round(p.thirst));
+  const staNow = (typeof ensureStamina === 'function') ? ensureStamina() : (p.stamina === undefined ? 100 : p.stamina);
+  setBar('sta', staNow, Math.round(staNow));
+  const staEl = $('st_sta'); if (staEl) staEl.classList.toggle('low', staNow < 25);
   const sanCapNow = typeof wildSanCap === 'function' ? wildSanCap() : 100;
   setBar('san', p.san, sanCapNow < 100 ? `${Math.round(p.san)}/${sanCapNow}` : Math.round(p.san));
   setBar('temp', (p.temp - 32) / (42 - 32) * 100, p.temp.toFixed(1) + '°');
@@ -148,12 +152,11 @@ function updateHUD(force) {
   setBar('weight', wRatio * 100, `${wNow.toFixed(1)}/${wCap.toFixed(0)}`);
   const wbEl = $('st_weight');
   if (wbEl) wbEl.style.background = wRatio >= 1 - 1e-6 ? '#d04a3f' : wRatio >= 0.75 ? '#e08a4f' : '#d9a84f';
-  // v0.38 精简模式下的次要状态摘要行（体温/潮湿/负重/精力）
+  // v0.39 精简模式下的次要状态摘要行（体温/潮湿/负重；精力已升为主状态条）
   const ml = $('statMinorLine');
   if (ml) {
-    const staNow = (typeof ensureStamina === 'function') ? ensureStamina() : (p.stamina === undefined ? 100 : p.stamina);
-    ml.textContent = `体温 ${p.temp < 35 ? '⚠ ' : ''}${p.temp.toFixed(1)}° · 潮湿 ${Math.round(p.wet)}% · 负重 ${Math.round(wRatio * 100)}% · 精力 ${Math.round(staNow)}`;
-    ml.classList.toggle('warn', p.temp < 35 || p.temp > 38.5 || p.wet >= 70 || wRatio >= 0.75 || staNow < 20);
+    ml.textContent = `体温 ${p.temp < 35 ? '⚠ ' : ''}${p.temp.toFixed(1)}° · 潮湿 ${Math.round(p.wet)}% · 负重 ${Math.round(wRatio * 100)}%`;
+    ml.classList.toggle('warn', p.temp < 35 || p.temp > 38.5 || p.wet >= 70 || wRatio >= 0.75);
   }
 
   // 状态标签（v0.38：警报置顶，最多显示 5 条，避免刷屏遮视野）
@@ -174,6 +177,8 @@ function updateHUD(force) {
   const goal = currentExploreGoal();
   if (goal) tags.push(`<span class="tag info">目标：${goal}</span>`);
   if (p.runMode) tags.push('<span class="tag info">跑步模式</span>');
+  if (p.guard) tags.push('<span class="tag ok">格挡中（Z 松开卸防）</span>');
+  else if (p.counterT > 0) tags.push('<span class="tag ok">反击窗口！按 F / J 追加伤害</span>');
   if (p.sick) tags.push('<span class="tag">生病</span>');
   if (p.poison) tags.push('<span class="tag">蛇毒</span>');
   if (p.temp < 35) tags.push('<span class="tag">失温</span>');

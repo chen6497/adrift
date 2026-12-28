@@ -273,11 +273,11 @@ function finishAction(a) {
     }
     case 'raincatcher': {
       const n = Math.floor(o.water || 0);
-      if (n < 1) { toast('收集器里还没蓄到一杯水。下雨天会很快接满，晴天只能慢慢凝一点露水。', 'good'); break; }
+      if (n < 1) { toast('收集器里还没蓄到一杯水——只有下雨 / 暴雨时才会自动接水，天晴就收不到。', 'good'); break; }
       give('cup_w', n);
       o.water = Math.max(0, (o.water || 0) - n);
-      addWild(-0.4 * n, '干净雨水', { float: true, silent: true });
-      toast(`从竹槽里接了 ${n} 杯过滤过的雨水——干净、带着一点竹子的清味，不用再喝生水了。（野性 -${(0.4 * n).toFixed(1)}）`, 'good');
+      addWild(-0.15 * n, '干净雨水', { float: true, silent: true });
+      toast(`从竹槽里接了 ${n} 杯过滤过的雨水——干净、带着一点竹子的清味，不用再喝生水了。（野性 -${(0.15 * n).toFixed(2)}）`, 'good');
       break;
     }
     case 'campfire': {

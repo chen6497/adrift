@@ -45,6 +45,7 @@ function showEnding(info) {
   if (G.wild >= 50) addB(`野性值 ${Math.round(G.wild)}`, 'bad');
   else if (G.wild <= 25 && typeof G.wild === 'number') addB(`人性 ${Math.round(100 - G.wild)}`, 'good');
   if (f.firstRaft || f.builtRaft) addB('亲手扎好木筏', 'good');
+  if (f.parries) addB(`完美招架 ×${f.parries}`, 'good');
   $('endHighlights').innerHTML = badges.join('');
   const multStr = '×' + info.mult;
   const extra = info.key === 'rescued' ? '在第 ' + info.day + ' 天等到了救援。' : info.key === 'rafted' ? '在第 ' + info.day + ' 天自己撑筏离开了小岛。' : '';
@@ -59,7 +60,15 @@ function showEnding(info) {
   if (info.newly.length) br += `<br>新成就：${info.newly.map(f => f.n + ' +' + f.pts).join('、')}`;
   br += `<br>当前共有 <b style="color:var(--gold)">${META.pts}</b> 生存点`;
   $('endBreak').innerHTML = br;
-  if (typeof sfx === 'function') sfx(tone === 'win' ? 'victory' : 'warn');
+  // v0.39 结局分阶段演出：背景光效 / 雾气 / 雨或余烬由 CSS 驱动，内容按顺序淡入
+  const scr = $('scr-end');
+  if (scr) {
+    scr.dataset.tone = tone;
+    scr.querySelectorAll('.endSeqOn').forEach(n => n.classList.remove('endSeqOn'));
+    void scr.offsetWidth;
+    scr.classList.add('endSeqOn');
+  }
+  if (typeof sfx === 'function') { sfx(tone === 'win' ? 'victory' : 'warn'); sfx('ending', { tone }); }
   showScreen('end');
   refreshMenu();
 }

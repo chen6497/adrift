@@ -110,10 +110,26 @@ function drawPlayerSprite(sx, sy, p, time) {
   const at = p.action && p.action.o ? p.action.o.t : '';
   const st = (!at && p.strike && p.strike.t < p.strike.dur) ? p.strike : null;
   const stU = st ? clamp(st.t / st.dur, 0, 1) : 0;
+  // v0.39：翻滚是真正的团身前滚翻（不是平移鬼步）；按下 Z 格挡有护体弧光
+  const dodging = !!p.dodge;
+  const dgU = dodging ? clamp(p.dodge.t / p.dodge.dur, 0, 1) : 0;
+  const guarding = !!p.guard && !dodging;
 
   let key = null, seq = null, idx = 0;
-  let lean = 0, bob = 0, tilt = 0, squash = 1, yOff = 0;
+  let lean = 0, bob = 0, tilt = 0, squash = 1, yOff = 0, rollAng = 0;
   let tool = null, toolAng = 0, toolX = 11, toolY = -52;
+  // ---------- 0) 翻滚：压低重心 → 团身前滚翻 → 起身 ----------
+  if (dodging) {
+    key = null;
+    seq = dir === 0 ? F_SEQ.walk : (dir === 1 ? F_SEQ.frontwalk : F_SEQ.backwalk);
+    idx = ((Math.floor(dgU * seq.length) % seq.length) + seq.length) % seq.length;
+    const s = Math.sin(dgU * Math.PI);
+    const flip = (dir === 0 && p.face < 0) ? -1 : 1;
+    yOff = -7 * s;
+    squash = 1 - 0.26 * s;
+    lean = 0.18 * s;
+    rollAng = flip * dgU * Math.PI * 2;         // 一整圈前滚翻（脚 → 头 → 脚）
+  }
 
   // ---------- 1) 持续采集 / 制作动作（专用 4 式帧） ----------
   if (at === 'tree' || at === 'bamboo' || at === 'rock' || at === 'cave' || at === 'meteorite') {
@@ -181,12 +197,8 @@ function drawPlayerSprite(sx, sy, p, time) {
   //   也不再整人前倾旋转（会把落地脚转斜）、不再切 4 帧冲刺图（原先 25 帧/秒闪成残影）。
   if (!seq && !key) {
     if (moving) {
-      if (dir === 0) {
-        seq = running ? F_SEQ.run : F_SEQ.walk;
-      } else {
-        // 正面 / 背面暂用 8 帧正 / 背步态（跑步时同样按跑频播放）
-        seq = dir === 1 ? F_SEQ.frontwalk : F_SEQ.backwalk;
-      }
+      if (dir === 0) seq = running ? F_SEQ.run : F_SEQ.walk;
+      else seq = dir === 1 ? F_SEQ.frontwalk : F_SEQ.backwalk;
       const strideK = running ? 7.4 : 8.4;
       idx = ((Math.floor(p.anim * strideK) % seq.length) + seq.length) % seq.length;
     } else {
@@ -212,11 +224,25 @@ function drawPlayerSprite(sx, sy, p, time) {
 
   const H = 100;                       // 与手绘模型（约 98px）同高
   const W = img.naturalWidth * (H / img.naturalHeight);
+  // v0.39 翻滚残影：沿翻滚方向拖出两枚半透明身影
+  if (dodging) {
+    const dxs = p.dodge.vx - p.dodge.vy, dys = p.dodge.vx + p.dodge.vy;
+    const dl = Math.hypot(dxs, dys) || 1;
+    for (let i = 1; i <= 2; i++) {
+      ctx.save();
+      ctx.globalAlpha = 0.24 / i;
+      ctx.translate(sx - dxs / dl * 11 * i, sy - dys / dl * 7 * i - 3 * i);
+      if (dir === 0 && p.face < 0) ctx.scale(-1, 1);
+      ctx.drawImage(img, -W / 2, -H, W, H);
+      ctx.restore();
+    }
+  }
   ctx.save();
   ctx.translate(sx, sy);
   if (dir === 0 && p.face < 0) ctx.scale(-1, 1);
   ctx.rotate(lean);
   ctx.translate(0, bob + yOff);
+  if (rollAng) { ctx.translate(0, -44); ctx.rotate(rollAng); ctx.translate(0, 44); }
   if (tilt) ctx.rotate(tilt);
   if (squash !== 1) ctx.scale(1 / Math.sqrt(squash), squash);
   ctx.drawImage(img, -W / 2, -H, W, H);
@@ -224,6 +250,45 @@ function drawPlayerSprite(sx, sy, p, time) {
   // 持械挥击时叠加道具（随人物一起翻转 / 前倾）；砍树帧自带石斧、吃东西帧自带食物
   if (tool) drawFemaleTool(toolX, toolY, toolAng, tool);
   ctx.restore();
+
+  // ---------- v0.39 格挡 / 完美招架护体弧光 ----------
+  if (guarding) {
+    let fx = 1, fy = 0;
+    if (dir === -1) { fx = 0; fy = -1; } else if (dir === 1) { fx = 0; fy = 1; } else { fx = p.face < 0 ? -1 : 1; fy = 0; }
+    const ang = Math.atan2((fx + fy) * 16, (fx - fy) * 32);
+    const parry = ((p.guardT || 0) <= (typeof GUARD_WINDOW === 'number' ? GUARD_WINDOW : 0.16));
+    ctx.save();
+    ctx.translate(sx, sy - 44);
+    ctx.strokeStyle = parry ? 'rgba(255,238,170,.95)' : 'rgba(143,216,255,.62)';
+    ctx.lineWidth = parry ? 4.2 : 3.0;
+    ctx.shadowColor = parry ? 'rgba(255,224,102,.9)' : 'rgba(120,200,255,.65)';
+    ctx.shadowBlur = parry ? 14 : 8;
+    ctx.beginPath(); ctx.arc(0, 0, 33, ang - 0.92, ang + 0.92); ctx.stroke();
+    if (parry) { ctx.globalAlpha = 0.22; ctx.fillStyle = '#ffe066'; ctx.beginPath(); ctx.arc(0, 0, 34, ang - 0.92, ang + 0.92); ctx.lineTo(0, 0); ctx.fill(); }
+    ctx.restore();
+  }
+
+  // ---------- 翻滚尘土 + 速度线 ----------
+  if (dodging) {
+    const dxs = p.dodge.vx - p.dodge.vy, dys = p.dodge.vx + p.dodge.vy;
+    const dl = Math.hypot(dxs, dys) || 1;
+    for (let i = 0; i < 5; i++) {
+      const t = clamp(dgU - i * 0.08, 0, 1);
+      const px = sx - dxs / dl * (6 + t * 26) + (i - 2) * 4.2, py = sy - 2 - Math.abs(i - 2) * 1.3;
+      ctx.beginPath();
+      ctx.arc(px, py, 3.2 + t * 4.4, 0, 6.2832);
+      ctx.fillStyle = `rgba(226,210,176,${0.30 * (1 - dgU * 0.75)})`;
+      ctx.fill();
+    }
+    ctx.save();
+    ctx.strokeStyle = `rgba(190,228,255,${0.55 * (1 - dgU)})`;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 2; i++) {
+      const ox = -dxs / dl * (16 + i * 8) + (i ? 7 : -7), oy = -dys / dl * (10 + i * 5) - 34 - i * 10;
+      ctx.beginPath(); ctx.moveTo(sx + ox, sy + oy); ctx.lineTo(sx + ox - dxs / dl * 15, sy + oy - dys / dl * 9); ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   // ---------- 奔跑时脚后扬尘 ----------
   if (running) {

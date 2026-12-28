@@ -236,6 +236,7 @@ function raidTick(gdt, dg) {
         r.attackCd = r.atkCdBase || (r.elite ? RAIDER_ELITE.attackCd : RAIDER_BASE.attackCd);
         if (dist <= r.reach + 0.5) {
           if (typeof isDodging === 'function' && isDodging()) {
+            if (G.player) G.player.counterT = COUNTER_T;   // v0.39：滚过野人横扫也可接反击
             addFloat(r.x, r.y, '闪空了！', { h: 98, color: '#8fe3ff', size: 19 });
             if (typeof sfx === 'function') sfx('swing');
           } else {
@@ -383,6 +384,18 @@ function raiderHitPlayer(r, rolls) {
   if (G.over) return true;
   ensureAttrs();
   const c = calcAnimalAttack(r.dmg, 1.65, rolls);
+  if (c.parried) {
+    // v0.39：完美招架——0 伤、野人踉跄、开反击窗口
+    r.stagger = Math.max(r.stagger || 0, r.elite ? 0.55 : 0.95); r.windup = 0;
+    trainAttr('agi', 0.05);
+    addFloat(p.x, p.y, '完美招架！', { h: 118, color: '#ffe066', size: 25 });
+    addFloat(r.x, r.y, '破绽！', { h: 104, color: '#ffb347', size: 22 });
+    if (typeof sfx === 'function') sfx('parry');
+    G.flags = G.flags || {};
+    G.flags.parries = (G.flags.parries || 0) + 1;
+    toast(`你${hasSpear() ? '横矛' : '架臂'}迎上${r.name}的棍棒，精准卸开力道——他收不住势，踉跄着露出破绽！`, 'good');
+    return false;
+  }
   if (c.dodged) {
     trainAttr('agi', 0.06);
     addFloat(p.x, p.y, '闪避', { h: 114, color: '#8fe3ff', size: 24 });
@@ -390,6 +403,16 @@ function raiderHitPlayer(r, rolls) {
     return false;
   }
   let dmg = c.dmg;
+  if (c.guarded) {
+    p.hp = clamp(p.hp - dmg, 0, 100);
+    p.hurtBy = 'raider';
+    trainAttr('vit', 0.04);
+    addFloat(p.x, p.y, '格挡 -' + dmg, { h: 112, color: '#9fd8ff', size: 22 });
+    if (typeof sfx === 'function') sfx('guard');
+    if (p.hp <= 0) { p.hp = 0; ending('raider'); return true; }
+    return false;
+  }
+  if (c.guardBroken) addFloat(p.x, p.y, '破防！', { h: 118, color: '#ff9a6b', size: 24 });
   if (hasSpear()) dmg = Math.max(1, Math.ceil(dmg * (has('gold_spear') ? 0.52 : has('iron_spear') ? 0.62 : 0.75))); // 横起长矛挡掉一部分力道
   p.hp = clamp(p.hp - dmg, 0, 100);
   p.san = clamp(p.san - (r.elite ? 5 : 3), 0, 100);
@@ -413,23 +436,28 @@ function playerAttackRaider(r, rolls, wpnOverride) {
   ensureAttrs();
   const wpn = wpnOverride || currentWeapon();
   const hit = calcPlayerDamage(wpn, true, rolls && rolls.hit);
+  // v0.39 武器特色：镐破甲 +20%；矛在野人蓄力时穿刺 +25%；斧头重击延长踉跄 / 破防
+  const wid = (wpnOverride === KICK_WEAPON) ? 'kick' : (wpnOverride ? (currentWeapon().n === wpn.n ? currentWeaponId() : '') : currentWeaponId());
+  let traitSub = '';
+  if (isPickId(wid)) { hit.dmg = Math.round(hit.dmg * 1.2); traitSub = '破甲'; }
+  else if (isSpearId(wid) && r.windup > 0) { hit.dmg = Math.round(hit.dmg * 1.25); traitSub = '穿刺'; }
+  const axeStag = isAxeId(wid);
   r.hp = Math.max(0, r.hp - hit.dmg);
   r.hurtFlash = 1;
   trainMany({ str: 0.06, vit: 0.04, agi: 0.03, sta: 0.02, dex: 0.015 });
   addFloat(r.x, r.y, '-' + hit.dmg, {
     h: r.elite ? 92 : 78, color: hit.crit ? '#ffb347' : '#fff3c4', size: hit.crit ? 34 : 25,
-    crit: hit.crit, sub: hit.crit ? '效果拔群！' : '',
+    crit: hit.crit, sub: hit.counter ? '反击！' : (hit.crit ? '效果拔群！' : traitSub),
   });
   if (typeof sfx === 'function') sfx(hit.crit ? 'crit' : 'hit');
   if (r.hp <= 0) { raiderDefeated(r, wpn); return { dmg: hit.dmg, crit: hit.crit, killed: true }; }
-  if (hit.crit) {
-    const stag = r.elite ? 0.85 : (r.role === 'brute' ? 0.55 : 1.15);
-    r.stagger = stag; r.windup = 0;
-    addFloat(r.x, r.y, r.role === 'brute' ? '壮汉闷哼！' : '踉跄！', { h: r.elite ? 114 : 100, color: '#ffe066', size: 22 });
-    G.flags = G.flags || {};
-    G.flags.critStaggers = (G.flags.critStaggers || 0) + 1;
+  if (hit.crit || (axeStag && r.stagger > 0)) {
+    const stag = (hit.crit ? (r.elite ? 0.85 : (r.role === 'brute' ? 0.55 : 1.15)) : 0.4) * (axeStag ? 1.35 : 1);
+    r.stagger = Math.max(r.stagger || 0, stag); r.windup = 0;
+    addFloat(r.x, r.y, hit.crit ? (r.role === 'brute' ? '壮汉闷哼！' : '踉跄！') : '破防！', { h: r.elite ? 114 : 100, color: '#ffe066', size: 22 });
+    if (hit.crit) { G.flags = G.flags || {}; G.flags.critStaggers = (G.flags.critStaggers || 0) + 1; }
   }
-  return { dmg: hit.dmg, crit: hit.crit, killed: false };
+  return { dmg: hit.dmg, crit: hit.crit, killed: false, counter: !!hit.counter };
 }
 
 function raiderDefeated(r, wpn) {
@@ -447,8 +475,8 @@ function raiderDefeated(r, wpn) {
   if (r.elite) {
     addLoot('iron', 1); addLoot('cloth', 1);
     for (const ch of RAID_LOOT_ELITE.chance) {
-      // v0.38：精英野人有 60% 概率带着金子，陨石不再是唯一来源
-      if (ch.id === 'gold') { if (rnd() < 0.6) addLoot('gold', 1); }
+      // v0.39：精英野人只有 35% 概率带着金子，不再让金器批发化
+      if (ch.id === 'gold') { if (rnd() < 0.35) addLoot('gold', 1); }
       else if (rnd() < ch.p) addLoot(ch.id, ch.n);
     }
   } else {

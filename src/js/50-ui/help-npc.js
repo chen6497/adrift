@@ -2,32 +2,61 @@
  * v0.38 帮助面板 / 漂流者营地 NPC / 人性试炼弹层
  * ========================================================= */
 const HELP_HTML = `
+  <h4>按键操作</h4>
   <div class="helpGrid">
     <div><kbd>W A S D</kbd>移动</div><div><kbd>Shift</kbd>切换走路 / 跑步</div>
-    <div><kbd>F</kbd>互动 / 使用当前武器攻击</div><div><kbd>J</kbd>手击　<kbd>K</kbd>脚踢</div>
-    <div><kbd>E</kbd>翻滚闪避（短暂无敌，消耗精力）</div><div><kbd>Q</kbd>切换武器</div>
-    <div><kbd>B</kbd>背包　<kbd>C</kbd>制作　<kbd>V</kbd>属性</div><div><kbd>T</kbd>锻炼　<kbd>X</kbd>拆除面前设施</div>
-    <div><kbd>1~0</kbd>快捷使用物品</div><div><kbd>M</kbd>小地图　<kbd>R</kbd>刻日　<kbd>H</kbd>显隐状态栏</div>
+    <div><kbd>F</kbd>互动 / 使用当前武器攻击</div><div><kbd>J</kbd>手击　<kbd>K</kbd>脚踢（各耗精力）</div>
+    <div><kbd>E</kbd>翻滚闪避（0.30s 无敌，耗 24 精力）</div><div><kbd>Z</kbd>按住格挡 · 按下瞬间完美招架</div>
+    <div><kbd>Q</kbd>切换武器　<kbd>X</kbd>拆设施</div><div><kbd>B</kbd>背包　<kbd>C</kbd>制作　<kbd>V</kbd>属性　<kbd>T</kbd>锻炼</div>
+    <div><kbd>1~0</kbd>快捷使用物品</div><div><kbd>M</kbd>地图　<kbd>R</kbd>刻日　<kbd>H</kbd>显隐状态栏</div>
     <div><kbd>Space</kbd>暂停 / 继续</div><div><kbd>?</kbd>打开本手册　<kbd>Esc</kbd>关闭面板</div>
   </div>
   <h4>生存循环</h4>
-  <div class="helpNote">先找干草/棕榈叶/树枝，用镁棒或营火生火；天黑前搭好庇护所。饥饿、口渴、精神、体温都会持续消耗，记得吃熟食、喝干净水、烤火取暖。饱食/水分/精神任一归零都会持续掉血。</div>
-  <h4>战斗：翻滚、精力与野人</h4>
-  <div class="helpNote">攻击与翻滚都会消耗<b>精力</b>，精力不足时挥不出下一击、也滚不动；停下来几秒会快速恢复，奔跑也会慢慢耗精力。按 <kbd>E</kbd> 朝移动方向翻滚，整个翻滚过程（0.32 秒）无敌——狼扑、野人挥棒都能躲。野人分<b>斥候</b>（快而脆、打完就绕）、<b>壮汉</b>（慢而重、暴击也难打退）、<b>精英</b>（每波最多 1 个），看清前摇再翻滚反击。尖刺拒马能替你挡刀，但会消耗耐久。</div>
+  <div class="helpNote">先割草、去沙滩捡<b>浮木</b>（每块 1~2 份木材；椰子树只给椰子和棕榈叶，没有斧头砍不了乔木），按 C 做营火并用镁棒点燃；天黑前搭好庇护所。左上角常显<b>生命 / 饱食 / 水分 / 精力 / 精神 / 人性 / 野性</b>，体温、潮湿、负重收在下方摘要行，点「更多」可展开成完整状态条。饱食、水分、精神任一归零都会持续掉血。</div>
+  <h4>战斗：精力、翻滚、格挡与招架</h4>
+  <div class="helpNote"><b>精力</b>是战斗核心：手击耗 12（小刀 9）、脚踢耗 10、翻滚耗 24、格挡每秒耗 6。出手 / 翻滚 / 格挡后有约 1 秒恢复延迟，静止每秒只回 7，奔跑每秒耗 4.5；精力见底就挥不出下一击、滚不动也举不住格挡。<br>
+  <b>E 翻滚</b>：压低重心团身前滚翻 0.30 秒，全程无敌，冷却 1.05 秒，滚过攻击可获得 0.8 秒<b>反击窗口</b>（下一击伤害 ×1.35）。<br>
+  <b>Z 格挡 / 完美招架</b>：按住 Z 缓慢横移并举臂格挡，普通格挡只吃 35% 伤害；在<b>按下 Z 后 0.16 秒内</b>迎上攻击触发<b>完美招架</b>——0 伤害、震退 / 打断野人并立刻获得反击窗口。<br>
+  <b>武器特色</b>：斧类重击延长野人踉跄与破防；镐类（石镐 / 铁镐 / 金镐）破甲，对动物与野人 +20%；矛类（竹矛 / 铁矛 / 金矛）对大型动物 +25%，对正在蓄力的野人穿刺 +25%，被夜兽扑咬时横矛减伤更高；小刀出手快、耗精力更少；金器暴击倍率更高。<br>
+  野人分<b>斥候</b>（快而脆、打完绕圈）、<b>壮汉</b>（慢而重、暴击也难打退）、<b>精英</b>（每波最多 1 个）。看清前摇：能滚就滚，能招架就招架；尖刺拒马能替你挡刀但会掉耐久。</div>
   <h4>人性 / 野性</h4>
-  <div class="helpNote">吃生食、喝生水、受伤、精神低于 30 都会推高野性；野性 ≥50 起增加近战伤害但压低精神上限，满 100 会沦为野人失败。烤熟的食物、急救包、庇护所安睡、刻日、巨榕静心、与老秦交谈都能拉回人性。野性在 35~90 之间会触发<b>人性试炼</b>：克制（吃掉一份熟食或硬扛）压回野性，或顺从换取 12 小时 +10% 近战与饱腹感，但野性上涨、精神下降。</div>
-  <h4>随机事件与应对</h4>
-  <div class="helpNote"><b>陨石</b>：落地前有 7 秒警报、HUD 倒计时和落点危险圈，跑出 5 格外或按 E 翻滚躲开；落点会尽量避开营地 8 格。护住所抗砸：石木屋只掉 25%（正中只掉 65%），竹屋 45%，竹棚 62%，窝棚 82%；站在巨榕或石窟旁可挡掉 70% 气浪伤害。「金子」除了挖陨石岩，也能从部分补给箱（约 1/3）和精英野人（60%）身上获得。<b>野人</b>：每 6 天黄昏一波，16:00 预警；第 N 波 N 人、单波最多 6 人、最多 1 个精英。<b>夜间野兽</b>：屋里有火最安全，火把有概率逼退，拒马有 55% 概率挡退；第 1 夜最多只会来 1 只，之后每次袭击后还有 6 小时安静期。</div>
+  <div class="helpNote">吃生食、喝生水、受伤、精神低于 30 都会推高野性；野性 ≥50 起增加近战伤害但压低精神上限，满 100 会沦为野人失败。烤熟的食物、急救包、庇护所安睡、刻日、巨榕静心（精神 +14、野性 -2）、与老秦相处都能拉回人性。<b>金护符</b>只让野性增长 -10%，是护身符不是免罪符。野性在 <b>35~89</b> 时会触发<b>人性试炼</b>（约每天一次）：有熟食时吃掉可换野性 -10、精神 +5；没有熟食硬扛只回野性 -2，却要付出精神 -14、生命 -4 的代价；也可以顺从野性换饱腹 +20、野性 +10 与 12 小时内近战 +10%（同时获得 12 小时狂暴增幅）。</div>
   <h4>背包与负重</h4>
-  <div class="helpNote">20 格背包按种类叠放，每件物品都有重量；总重超过负重上限 25% 开始减速，满重一步也走不动。按 <kbd>B</kbd> 可按分类/名称过滤和搜索，点「丢最重」快速减负；木箱支持「全部存入」「只存材料食物」「尽量取出」。</div>
+  <div class="helpNote">20 格背包按种类叠放，但每件物品都有重量；总重超过负重上限（初始 30 kg，体魄越高越高）25% 开始减速，满重一步也走不动、也捡不了新东西。按 <kbd>B</kbd> 可按分类 / 名称过滤、搜索与排序；<b>「丢最重」需要再点一次确认，且不会选你当前装备的武器</b>。木箱支持「全部存入」「只存材料食物」「尽量取出」。</div>
   <h4>营地设施与老秦</h4>
-  <div class="helpNote">在出生点到岛心的半路上能找到<b>漂流者老秦</b>：每天可交谈（精神 +10、野性 -2）、交换补给、每 2 天打听最近未开的补给箱并在地图上标出、分一份熟食给他（精神 +8、野性 -5）。<b>雨水收集器</b>（竹竿×3、藤蔓×1、大叶×2）会自动接雨水，最多存 6 杯干净水，按 F 收成竹杯水，不用再喝生水涨野性。</div>
+  <div class="helpNote">在出生点到岛心的半路上能找到<b>漂流者老秦</b>：每天可交谈一次（精神 +4，不再白送野性回落）；每天可交换一次补给（3 石块 → 1 急救包；或 1 生鱼 → 1 烤鱼 + 1 破布）；每 <b>3 天</b>可打听一次最近的未开补给箱；分一份熟食给他（精神 +8、野性 -5）。他还有<b>两段托付</b>：①帮老秦修灶棚（木材×3 + 石块×3 → 燧石×2 + 绳索×1，并标出最近补给箱）；②给老秦带一份熟食（→ 铁片×1、精神 +10、野性 -3）。<br>
+  <b>雨水收集器</b>（竹竿×3、藤蔓×1、大叶×2）只在<b>下雨 / 暴雨</b>时自动接水，晴天一滴也接不到；最多存 <b>4 杯</b>，按 F 收成竹杯水，每杯只让野性 -0.15，不能再靠它把野性线做穿。</div>
+  <h4>随机事件与应对</h4>
+  <div class="helpNote"><b>陨石</b>：不定期无规律坠落，落地前有 7 秒警报、HUD 倒计时与落点危险圈；翻滚或跑出危险圈，也可躲在巨榕 / 石窟旁挡掉 70% 气浪。落点只轻度避开营地（少量尝试避开 4 格），<b>营地、设施和庇护所确实会被砸中</b>：石木屋 -25%（正中 -65%）、竹屋 -45%、竹棚 -62%、窝棚 -82%，普通设施直接摧毁，半径内植被与岩石直接抹平。陨石岩可挖 3 层，产出石料 / 燧石 / <b>金子</b>；金子也能从约 <b>1/4</b> 的补给箱（保底 1 箱）与 <b>35%</b> 的精英野人身上获得，用于制作金镐、金斧、金矛、金护符。<br>
+  <b>野人</b>：每 6 天黄昏一波，16:00 预警；第 N 波 N 人、单波最多 6 人、最多 1 个精英。<br>
+  <b>夜间野兽</b>：每 <b>18 秒</b>判定一次，初始 <b>10%</b>，未中则翻倍；屋里有火最安全，火把有概率逼退，拒马有 55% 概率挡退；第 1 夜概率封顶 <b>50%</b>、整夜最多来 1 只；每次袭击后有 <b>3 小时（180 分钟）</b>冷静期，别以为能高枕无忧。</div>
+  <h4>制作、科技分层与结局</h4>
+  <div class="helpNote">按 C 打开制作面板：可按分类筛选、搜索配方或材料、勾选「只看可制作」，点配方右侧 ☆ 收藏置顶；配方按<b>起步与石器 → 农作与食物 → 铁器与高级设施 → 陨金与远航</b>四层展示，不再 32 项从开局平铺。庇护所不只是耐久换皮：窝棚能睡觉，竹棚 / 竹屋更抗风雨，石木屋最抗砸，竹屋与石木屋还能在睡觉时提供额外精神恢复。结局演出会按基调切换光束 / 雨幕 / 余烬 / 潮雾与逐段入场动画，并响起对应和弦。</div>
 `;
+function buildHelpNav() {
+  const body = $('helpBody'); if (!body) return;
+  const hs = body.querySelectorAll('h4'); if (!hs.length) return;
+  const nav = document.createElement('div'); nav.id = 'helpNav';
+  hs.forEach((h, i) => {
+    if (!h.id) h.id = 'helpSec' + (i + 1);
+    h.classList.add('helpSection');
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = h.textContent.replace(/\s+/g, '');
+    b.onclick = () => h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    nav.appendChild(b);
+  });
+  const top = document.createElement('button');
+  top.className = 'chip top'; top.textContent = '↑ 回顶部';
+  top.onclick = () => body.scrollTo({ top: 0, behavior: 'smooth' });
+  nav.appendChild(top);
+  body.insertBefore(nav, body.firstChild);
+}
 function toggleHelp() {
   if (!G || G.over) return;
   const panel = $('helpPanel'); if (!panel) return;
   if (panel.classList.contains('hidden')) {
-    if ($('helpBody')) $('helpBody').innerHTML = HELP_HTML;
+    if ($('helpBody')) { $('helpBody').innerHTML = HELP_HTML; buildHelpNav(); }
     closeAllSidePanels('helpPanel');
     panel.classList.remove('hidden'); syncPanelPause();
     if (typeof sfx === 'function') sfx('uiOpen');
@@ -64,9 +93,9 @@ function openNpc(o) {
   G.flags = G.flags || {};
   if (!G.flags.npcMet) {
     G.flags.npcMet = true;
-    G.player.san = clamp(G.player.san + 6, 0, 100);
-    if (typeof addWild === 'function') addWild(-3, '遇到同类', { float: true });
-    toast('营地边坐着个晒得黝黑的男人——他说自己叫老秦，是翻船的幸存者。在这座孤岛上看见活人，你鼻子一酸。（精神 +6，野性 -3）', 'good');
+    G.player.san = clamp(G.player.san + 5, 0, 100);
+    if (typeof addWild === 'function') addWild(-1, '遇到同类', { float: true });
+    toast('营地边坐着个晒得黝黑的男人——他说自己叫老秦，是翻船的幸存者。在这座孤岛上看见活人，你鼻子一酸。（精神 +5，野性 -1）', 'good');
   }
   $('npcPanel').classList.remove('hidden');
   renderNpc();
@@ -83,41 +112,94 @@ function renderNpc() {
   if (!G || !NPC_OPEN) return;
   const o = NPC_OPEN, day = dayOf(G);
   const body = $('npcBody'); if (!body) return;
+  if (typeof o.quest !== 'number') o.quest = 0;
   const talked = o.talkDay === day;
   const traded = o.tradeDay === day;
   const fed = o.feedDay === day;
-  const asked = o.askDay === day;
+  const askReady = !(o.askAt > -1e8) || (G.gm - o.askAt >= 4320);
   const loreIdx = (o.talkCount || 0) % NPC_LORE.length;
   const cooked = npcFindCooked();
-  const canStone = invCount('stone') >= 2;
+  const canStone = invCount('stone') >= 3;
   const canFish = invCount('fish_raw') >= 1;
   const tradeReady = !traded && (canStone || canFish);
-  const tradeWhy = traded ? '今天已经交换过了，明天再来。' : (canStone ? '用 2 块石头帮他补灶，他回赠 1 个急救包。' : (canFish ? '送他 1 条生鱼，他回赠 1 份烤鱼和 1 块破布。' : '需要 2 块石头或 1 条生鱼才能交换。'));
+  const tradeWhy = traded ? '今天已经交换过了，明天再来。' : (canStone ? '用 3 块石头帮他补灶，他回赠 1 个急救包。' : (canFish ? '送他 1 条生鱼，他回赠 1 份烤鱼和 1 块破布。' : '需要 3 块石头或 1 条生鱼才能交换。'));
+  let questHtml = '', questWhy = '', questBtn = '', questCan = false;
+  if (o.quest === 0) {
+    questCan = invCount('wood') >= 3 && invCount('stone') >= 3;
+    questWhy = questCan ? '交付 木材×3、石块×3：老秦会把漏雨的灶棚修好，回赠 燧石×2、绳索×1，并帮你标出最近的补给箱。' : `帮老秦修灶棚：需要 木材×3（${invCount('wood')}/3）、石块×3（${invCount('stone')}/3）。`;
+    questBtn = '帮老秦修好漏雨的灶棚';
+  } else if (o.quest === 1) {
+    questCan = !!cooked;
+    questWhy = questCan ? `给老秦带一份${ITEMS[cooked].n}：他会把压箱底的铁片给你，并告诉你一段离岛的旧航线。` : '给老秦带一份熟食（烤熟的食物 / 风干鱼 / 饼干）：他会回赠 1 块铁片。';
+    questBtn = '给老秦带一份热乎的熟食';
+  } else {
+    questWhy = `老秦的灶棚已经修好，他也吃上了你带的热食。现在他愿意把压箱底的铁片和旧航线都告诉你。（已完成）`;
+  }
   body.innerHTML = `
     <div class="npcCard">
       <b>老秦</b> · 前跑船木匠，在岛上已经撑了四个多月。头发乱糟糟的，正蹲在用贝壳垒的小灶前拨火。
       <div class="npcQuote" style="margin-top:6px">${talked ? '「今天话匣子已经合上啦，去忙你的吧。」' : NPC_LORE[loreIdx]}</div>
     </div>
+    <div class="npcCard">
+      <b>老秦的托付</b> · ${o.quest >= 2 ? '已了却两桩心事' : `进度 ${o.quest + 1}/2`}
+      <div style="margin-top:4px;color:#b9c8de">${questWhy}</div>
+      ${o.quest < 2 ? `<div class="npcBtns" style="margin-top:7px"><button id="npcQuest" ${questCan ? '' : 'disabled'}>${questBtn}</button></div>` : ''}
+    </div>
     <div class="npcBtns">
-      <button id="npcTalk" ${talked ? 'disabled' : ''}>坐下来听老秦唠一会儿<small>${talked ? '今天已经聊过了' : '精神 +10，野性 -2，每天一次'}</small></button>
+      <button id="npcTalk" ${talked ? 'disabled' : ''}>坐下来听老秦唠一会儿<small>${talked ? '今天已经聊过了' : '精神 +4（不再白送野性回落），每天一次'}</small></button>
       <button id="npcTrade" ${tradeReady ? '' : 'disabled'}>和老秦交换补给<small>${tradeWhy}</small></button>
-      <button id="npcAsk" ${asked ? 'disabled' : ''}>打听岛上的情况<small>${asked ? '今天已经问过了' : '标出最近一个未开的补给箱方向与位置，每 2 天一次'}</small></button>
+      <button id="npcAsk" ${askReady ? '' : 'disabled'}>打听岛上的情况<small>${askReady ? '标出最近一个未开的补给箱方向与位置，每 3 天一次' : '老秦已经讲过这片海域了，过两天再来问'}</small></button>
       <button id="npcFeed" ${(fed || !cooked) ? 'disabled' : ''}>分给老秦一份熟食<small>${fed ? '今天已经分过了' : cooked ? `消耗 1 份${ITEMS[cooked].n}：精神 +8，野性 -5` : '需要一份熟食（烤熟的食物 / 风干鱼 / 饼干）'}</small></button>
     </div>
-    <div class="bagTip">老秦不会跟你走，也不会替你打架——但在这座孤岛上，能说句话的人本身就很稀缺。</div>`;
+    <div class="bagTip">老秦不会跟你走，也不会替你打架——但他有灶棚要修、有旧航线要讲；这座岛上能说句话的人本身就很稀缺。</div>`;
+  if ($('npcQuest')) $('npcQuest').onclick = () => {
+    if (!G || G.over) return;
+    if (o.quest === 0) {
+      if (invCount('wood') < 3 || invCount('stone') < 3) return;
+      take('wood', 3); take('stone', 3);
+      o.quest = 1;
+      give('flint', 2); give('rope', 1);
+      G.player.san = clamp(G.player.san + 6, 0, 100);
+      // 顺手标出最近一个未开的补给箱
+      let best = null, bd = 1e9;
+      for (const q of G.objs) {
+        if (q.t !== 'cache' || q.looted) continue;
+        const d = Math.hypot(q.x - o.x, q.y - o.y);
+        if (d < bd) { bd = d; best = q; }
+      }
+      if (best) {
+        for (let yy = Math.floor(best.y) - 6; yy <= Math.floor(best.y) + 6; yy++) for (let xx = Math.floor(best.x) - 6; xx <= Math.floor(best.x) + 6; xx++) {
+          if (xx < 0 || yy < 0 || xx >= G.size || yy >= G.size) continue;
+          if (Math.hypot(xx - best.x, yy - best.y) <= 6) G.seen[yy * G.size + xx] = 1;
+        }
+        G.flags = G.flags || {}; G.flags.cacheHint = { x: best.x, y: best.y, until: G.gm + 1440 };
+      }
+      toast('你和老秦用木头和石头把漏雨的灶棚重新垒好。他翻出一块燧石、一截绳索塞给你：「后生，往那边走有个没撬开的箱子。」（精神 +6）', 'good');
+      if (typeof sfx === 'function') sfx('craft');
+    } else if (o.quest === 1) {
+      const id = npcFindCooked(); if (!id) return;
+      take(id, 1);
+      o.quest = 2;
+      give('iron', 1);
+      G.player.san = clamp(G.player.san + 10, 0, 100);
+      if (typeof addWild === 'function') addWild(-3, '老秦的托付', { float: true });
+      toast(`老秦捧着那份${ITEMS[id].n}，吃得很慢。吃完他从怀里摸出一块磨得发亮的铁片，又在地上画了一条旧航线：「真想走，就顺着这条线出去。」（铁片×1，精神 +10，野性 -3）`, 'good');
+      if (typeof sfx === 'function') sfx('ack');
+    }
+    renderNpc(); afterBagChange(); updateHUD(true);
+  };
   if ($('npcTalk')) $('npcTalk').onclick = () => {
     if (o.talkDay === day) return;
     o.talkDay = day; o.talkCount = (o.talkCount || 0) + 1;
-    G.player.san = clamp(G.player.san + 10, 0, 100);
-    if (typeof addWild === 'function') addWild(-2, '老秦的闲话', { float: true });
-    toast('你听老秦讲了半天海上旧事，心里松快不少。（精神 +10，野性 -2）', 'good');
+    G.player.san = clamp(G.player.san + 4, 0, 100);
+    toast('你听老秦讲了半天海上旧事，心里松快了一点。（精神 +4）', 'good');
     renderNpc(); afterBagChange();
   };
   if ($('npcTrade')) $('npcTrade').onclick = () => {
     if (o.tradeDay === day) return;
-    if (invCount('stone') >= 2) {
-      take('stone', 2); give('bandage', 1);
-      toast('老秦收下 2 块石头补灶，塞给你 1 个急救包：「拿着，岛上用得着。」', 'good');
+    if (invCount('stone') >= 3) {
+      take('stone', 3); give('bandage', 1);
+      toast('老秦收下 3 块石头补灶，塞给你 1 个急救包：「拿着，岛上用得着。」', 'good');
     } else if (invCount('fish_raw') >= 1) {
       take('fish_raw', 1); give('fish_c', 1); give('cloth', 1);
       toast('老秦接过生鱼烤得滋滋响，分你一条烤鱼和一块破布。', 'good');
@@ -127,7 +209,7 @@ function renderNpc() {
     renderNpc(); afterBagChange();
   };
   if ($('npcAsk')) $('npcAsk').onclick = () => {
-    if (o.askDay === day) return;
+    if (o.askAt > -1e8 && G.gm - o.askAt < 4320) return;
     const p = G.player;
     let best = null, bd = 1e9;
     for (const q of G.objs) {
@@ -135,7 +217,7 @@ function renderNpc() {
       const d = Math.hypot(q.x - o.x, q.y - o.y);
       if (d < bd) { bd = d; best = q; }
     }
-    o.askDay = day;
+    o.askAt = G.gm;
     if (!best) {
       toast('老秦挠挠头：「附近的箱子都被你翻遍了吧？往岛更深处找找。」', 'good');
     } else {
@@ -173,7 +255,7 @@ function showTrialModal() {
   $('trialText').innerHTML = cooked
     ? `火堆上还温着一份${ITEMS[cooked].n}。可你盯着火光，忽然觉得生肉的血腥味比什么都香，手指不自觉地抠紧了掌心。<br><br>你可以把熟食吃下去，用热乎的人间味道把那股野性压回去；也可以任由它在血管里烧起来——更快、更狠，但离人更远一步。`
     : '火堆边什么都没有。你饿得发慌，手边没有熟食，只有胃里那股越想越凶的欲望，和血管里咝咝作响的什么东西。<br><br>你可以咬紧牙关硬扛过去；也可以松开缰绳，让那股野性烧起来——更快、更狠，但离人更远一步。';
-  $('trialA').textContent = cooked ? `吃掉${ITEMS[cooked].n}，守住人性（消耗 1 份熟食 · 野性 -10 · 精神 +5）` : '咬牙硬扛（野性 -4 · 精神 -8）';
+  $('trialA').textContent = cooked ? `吃掉${ITEMS[cooked].n}，守住人性（消耗 1 份熟食 · 野性 -10 · 精神 +5）` : '咬牙硬扛（野性 -2 · 精神 -14 · 生命 -4）';
   $('trialB').textContent = '松开缰绳，顺从野性（野性 +10 · 饱食 +20 · 12 小时内近战伤害 +10% · 精神 -6）';
   $('trialA').onclick = () => resolveWildTrial('resist');
   $('trialB').onclick = () => resolveWildTrial('yield');
@@ -194,9 +276,12 @@ function resolveWildTrial(choice) {
       if (typeof addWild === 'function') addWild(-10, '守住人性', { float: true });
       toast(`你慢慢吃掉那份${ITEMS[id].n}，热乎的油脂味把血腥冲动压了回去。（野性 -10，精神 +5）`, 'good');
     } else {
-      p.san = clamp(p.san - 8, 0, 100);
-      if (typeof addWild === 'function') addWild(-4, '咬紧牙关', { float: true });
-      toast('你咬住手背硬扛过去，疼得清醒了一点。（野性 -4，精神 -8）', 'good');
+      // v0.39：没有熟食硬扛的代价显著抬高，不再是无脑最优解
+      p.san = clamp(p.san - 14, 0, 100);
+      p.hp = clamp(p.hp - 4, 0, 100);
+      if (typeof addWild === 'function') addWild(-2, '咬紧牙关', { float: true });
+      toast('你咬住手背硬扛过去，牙齿把皮肉都咬破了，疼得眼前发黑。（野性 -2，精神 -14，生命 -4）', 'warn');
+      if (p.hp <= 0 && typeof ending === 'function') { ending('wound'); return; }
     }
     G.flags.trialsResisted = (G.flags.trialsResisted || 0) + 1;
   } else {

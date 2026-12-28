@@ -156,7 +156,28 @@ const SFX_DEFS = {
     sndNoise(t, 0.18, { ft: 'lowpass', freq: 900, gain: 0.25 });
     sndOsc(1180, t + 0.02, 0.18, { type: 'triangle', gain: 0.08, to: 700 });
   },
-  dodge(t) { sndNoise(t, 0.14, { ft: 'bandpass', freq: 1300, freqTo: 3200, q: 1.6, gain: 0.1 }); },
+  dodge(t) {
+    // v0.39 独立翻滚音效：布料破风 + 落地闷响 + 轻尘
+    sndNoise(t, 0.20, { ft: 'bandpass', freq: 700, freqTo: 2400, q: 1.1, gain: 0.14, atk: 0.02 });
+    sndNoise(t + 0.03, 0.14, { ft: 'highpass', freq: 2600, gain: 0.05 });
+    sndOsc(120, t + 0.20, 0.11, { type: 'sine', gain: 0.16, to: 62 });
+  },
+  guard(t) {
+    // 举盾 / 架臂：短促木头与金属摩擦声
+    sndOsc(210, t, 0.09, { type: 'triangle', gain: 0.13, to: 150 });
+    sndNoise(t, 0.08, { ft: 'bandpass', freq: 1100, freqTo: 700, q: 1.4, gain: 0.07 });
+  },
+  parry(t) {
+    // 完美招架：清脆的金属撞击 + 上扬泛音
+    sndOsc(1480, t, 0.16, { type: 'triangle', gain: 0.22, to: 2180 });
+    sndOsc(2220, t + 0.015, 0.22, { type: 'sine', gain: 0.12, to: 2900 });
+    sndNoise(t, 0.07, { ft: 'highpass', freq: 3200, gain: 0.14 });
+    sndOsc(180, t + 0.03, 0.15, { type: 'square', gain: 0.07, to: 90, lp: 700 });
+  },
+  counter(t) {
+    sndOsc(880, t, 0.08, { type: 'triangle', gain: 0.12, to: 1320 });
+    sndOsc(1320, t + 0.05, 0.11, { type: 'sine', gain: 0.10, to: 1760 });
+  },
   chop(t) {
     sndNoise(t, 0.08, { ft: 'bandpass', freq: 2400, freqTo: 900, q: 1.1, gain: 0.21 });
     sndOsc(190, t, 0.12, { type: 'triangle', gain: 0.24, to: 82 });
@@ -231,7 +252,20 @@ const SFX_DEFS = {
   },
   ack(t) { sndOsc(880, t, 0.07, { type: 'sine', gain: 0.055 }); },
   warn(t) { sndOsc(320, t, 0.1, { type: 'triangle', gain: 0.06, to: 240 }); },
-  ending(t) { [392, 523.25, 659.25, 783.99].forEach((f, i) => sndOsc(f, t + i * 0.18, 1.4, { type: 'sine', gain: 0.085, atk: 0.08 })); },
+  ending(t, opt) {
+    // v0.39：按结局基调切换和弦与节奏，不再所有结局一个音
+    const tone = opt && opt.tone;
+    const chords = {
+      win: [523.25, 659.25, 783.99, 1046.5, 1318.5],
+      tragic: [220, 261.63, 329.63, 293.66],
+      wild: [196, 233.08, 293.66, 349.23],
+      neutral: [392, 466.16, 523.25, 587.33],
+    };
+    const seq = chords[tone] || chords.neutral;
+    seq.forEach((f, i) => sndOsc(f, t + i * 0.16, tone === 'tragic' ? 2.0 : 1.3, { type: tone === 'wild' ? 'triangle' : 'sine', gain: 0.085, atk: 0.08 }));
+    if (tone === 'tragic') sndOsc(110, t + seq.length * 0.16, 2.3, { type: 'sine', gain: 0.09, atk: 0.2 });
+    if (tone === 'win') sndOsc(1568, t + seq.length * 0.16, 1.6, { type: 'triangle', gain: 0.055, atk: 0.05 });
+  },
 };
 
 /* 播一个音效：name 见 SFX_DEFS；同帧连发有最小间隔，防止爆音 */

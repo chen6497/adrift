@@ -28,25 +28,38 @@ function updateGame(dt) {
     if (!G.seen[ti]) { G.seen[ti] = 1; G.seenCount++; if (!G.fogT) G.fogT = {}; G.fogT[ti] = mtime; }
   }
 
-  /* 移动（v0.38：翻滚闪避优先于普通输入；跑步消耗精力，停下快速恢复） */
+  /* 移动（v0.39：翻滚无敌、Z 格挡/招架；精力恢复有延迟，跑步与格挡持续消耗） */
   if (p.dodgeCd > 0) p.dodgeCd = Math.max(0, p.dodgeCd - gdt);
   if (p.dodge) {
     p.dodge.t += gdt;
     if (p.dodge.t >= p.dodge.dur) p.dodge = null;
   }
+  if (typeof p.counterT !== 'number') p.counterT = 0;
+  if (p.counterT > 0) p.counterT = Math.max(0, p.counterT - gdt);
+  if (typeof p.staminaDelay !== 'number') p.staminaDelay = 0;
+  if (p.staminaDelay > 0) p.staminaDelay = Math.max(0, p.staminaDelay - gdt);
   let mx = 0, my = 0;
-  if (!p.action && !p.dodge) {
+  if (!p.action && !p.dodge && !p.guard) {
     if (KEYS.w || KEYS.arrowup) { mx -= 1; my -= 1; }
     if (KEYS.s || KEYS.arrowdown) { mx += 1; my += 1; }
     if (KEYS.a || KEYS.arrowleft) { mx -= 1; my += 1; }
     if (KEYS.d || KEYS.arrowright) { mx += 1; my -= 1; }
   }
   ensureStamina();
-  const len = Math.hypot(mx, my);
-  const RUN = !!p.runMode && len > 0 && !p.dodge && p.stamina > 3;   // v0.24：Shift 切换；v0.38：没精力只能走
   const CARRY_MUL = (typeof carrySpeedMul === 'function') ? carrySpeedMul() : 1; // v0.36：负重减速 / 满重定身
   const IMMOBILE = CARRY_MUL <= 0;
-  const SPD = IMMOBILE ? 0 : (RUN ? 4.30 : 2.55) * CARRY_MUL;
+  // v0.39：按住 Z 格挡——不能跑、不能翻滚，缓慢横移，持续耗精力；按下瞬间 0.16s 内挨打触发完美招架
+  const wantGuard = !!KEYS.z && !p.action && !p.dodge && !(p.eat > 0) && !IMMOBILE && p.stamina > 1;
+  if (wantGuard) {
+    if (!p.guard) { p.guardT = 0; if (typeof sfx === 'function') sfx('guard'); }
+    p.guard = true; p.guardT = (p.guardT || 0) + gdt;
+    p.stamina = Math.max(0, p.stamina - GUARD_DRAIN * gdt);
+    p.staminaDelay = Math.max(p.staminaDelay, 0.6);
+    if (p.stamina <= 0) { p.guard = false; p.guardT = 0; p.staminaDelay = 0.8; }
+  } else { p.guard = false; p.guardT = 0; }
+  const len = Math.hypot(mx, my);
+  const RUN = !!p.runMode && len > 0 && !p.dodge && !p.guard && p.stamina > 3;   // v0.24：Shift 切换；v0.39：格挡 / 没精力只能走
+  const SPD = IMMOBILE ? 0 : (RUN ? 4.25 : 2.55) * CARRY_MUL * (p.guard ? 0.5 : 1);
   if (p.vx === undefined) { p.vx = 0; p.vy = 0; p.ampS = 0; }
   let spd = 0;
   if (p.dodge && !IMMOBILE) {
@@ -55,7 +68,7 @@ function updateGame(dt) {
     p.vx = mv.dx / Math.max(gdt, 1e-4); p.vy = mv.dy / Math.max(gdt, 1e-4);
     spd = Math.hypot(p.vx, p.vy);
     p.running = false; p.moving = true;
-    p.anim += gdt * 6.0;
+    p.anim += gdt * 11.0;
     const dvx = p.dodge.vx, dvy = p.dodge.vy;
     const dxs = dvx - dvy, dys = dvx + dvy;
     if (Math.abs(dys) > 0.9 * Math.abs(dxs)) p.dirv = dys < 0 ? -1 : 1;
@@ -85,9 +98,13 @@ function updateGame(dt) {
       else { p.dirv = 0; p.face = dxs > 0 ? 1 : -1; }
     }
   }
-  // 精力恢复 / 奔跑消耗
-  if (p.running) p.stamina = Math.max(0, p.stamina - 3.4 * gdt);
-  else p.stamina = Math.min(STAMINA_MAX, p.stamina + (p.action ? 9 : 15) * gdt);
+  // 精力恢复 / 奔跑消耗（v0.39：出手 / 翻滚 / 格挡后有恢复延迟，静止约 7/s，不再 1 秒回满）
+  if (p.running) {
+    p.stamina = Math.max(0, p.stamina - 4.5 * gdt);
+    p.staminaDelay = Math.max(p.staminaDelay || 0, 0.35);
+  } else if (!p.guard && p.staminaDelay <= 0) {
+    p.stamina = Math.min(STAMINA_MAX, p.stamina + (p.action ? 3.5 : 7.0) * gdt);
+  }
   // 步幅平滑：起跑时迈开、停步时双腿自然收拢（不会从半步硬切回站姿）
   const ampT = (spd > 0.04 && !IMMOBILE) ? (p.running ? 1.56 : 1) : 0;
   p.ampS += (ampT - p.ampS) * (1 - Math.exp(-gdt * 9));
@@ -155,17 +172,18 @@ function updateGame(dt) {
       if (rnd() < 0.46) { o.catch = 'rabbit'; toast('套索陷阱那边有动静——去看看！', 'good'); }
     }
     if (o.t === 'raincatcher') {
-      // v0.38 雨水收集器：雨天 / 暴雨自动蓄水，晴天只慢慢凝露水；最多 6 杯
-      const cap = 6;
+      // v0.39 雨水收集器：只在雨天 / 暴雨自动蓄水，晴天不再凭空凝水；最多 4 杯
+      const cap = 4;
       if (!(o.water >= 0)) o.water = 0;
-      if (o.water < cap) {
-        const rate = rain ? (wx === 'storm' ? 0.030 : 0.020) : 0.0008;
+      if (o.water < cap && rain) {
+        const rate = wx === 'storm' ? 0.028 : 0.018;
         o.water = Math.min(cap, o.water + dg * rate);
         if (o.water >= cap && !o._fullNoted) {
           o._fullNoted = true;
-          toast('雨水收集器满了（6 杯）——按 F 收成干净的竹杯水。', 'good');
+          toast('雨水收集器满了（4 杯）——按 F 收成干净的竹杯水。', 'good');
         } else if (o.water < cap) o._fullNoted = false;
-      }
+      } else if (o.water >= cap && !o._fullNoted) o._fullNoted = true;
+      else if (o.water < cap) o._fullNoted = false;
     }
   }
   /* 可再生资源刷新：按各自内置 CD 全局推进（不依赖玩家位置，见 40-logic/respawn.js）
@@ -190,6 +208,14 @@ function updateGame(dt) {
   /* 状态结算 */
   const nearFire = nearLitFire(p.x, p.y, 3.4);
   const shel = nearShelter(p.x, p.y, 3.2);
+  // v0.39：庇护所不再只是耐久换皮——竹屋/石木屋有实际防潮与安神差异
+  let shelKind = '';
+  if (shel) {
+    for (const o of (G._shelterObjs || G.objs || [])) {
+      if (!o || !SHELTERS[o.t]) continue;
+      if (Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y) <= 3.2) { shelKind = o.t; break; }
+    }
+  }
   const banyanShel = nearGreatBanyan(p.x, p.y, GREAT_BANYAN_RAIN_R);
   const hour = hourOf(G);
   const sickF = p.sick ? 1.3 : 1;
@@ -203,6 +229,8 @@ function updateGame(dt) {
   let wetRate = 0;
   if (rain && !shel && !banyanShel) wetRate += (wx === 'storm' ? 0.55 : 0.38) * (has('raincoat') ? 0.25 : (has('tarp') ? 0.5 : 1));
   if (nearFire) wetRate -= 0.9;
+  if (shelKind === 'stonehouse') wetRate -= 0.35;
+  else if (shelKind === 'bamhouse') wetRate -= 0.20;
   if (!rain) wetRate -= 0.09;
   p.wet = clamp(p.wet + wetRate * dg, 0, 100);
 
@@ -214,6 +242,9 @@ function updateGame(dt) {
   if (rain && !shel) dS -= 0.006;
   if (p.sick) dS -= 0.02;
   if (shel) dS += 0.015;
+  if (shelKind === 'stonehouse') dS += 0.030;
+  else if (shelKind === 'bamhouse') dS += 0.015;
+  else if (shelKind === 'bamboohut') dS += 0.006;
   if (banyanShel) dS += (hour >= 8 && hour < 17 ? 0.045 : 0.018);   // v0.31：巨榕树荫安神
   if (p.hunger <= 0 || p.thirst <= 0) dS -= 0.035;
   p.san = clamp(p.san + dS * bdg, 0, 100);

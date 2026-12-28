@@ -40,15 +40,43 @@ function visibleBagIds() {
   else if (BAG_SORT === 'name') ids.sort((a, b) => (ITEMS[a].n || '').localeCompare(ITEMS[b].n || '', 'zh-CN'));
   return ids;
 }
+/* v0.39：「丢最重」改为两段确认，且不会自动选当前装备中的武器，避免手滑丢金镐金矛 */
+let DROP_HEAVY_PENDING = null, DROP_HEAVY_TIMER = null;
+function resetDropHeavyBtn() {
+  DROP_HEAVY_PENDING = null;
+  if (DROP_HEAVY_TIMER) { clearTimeout(DROP_HEAVY_TIMER); DROP_HEAVY_TIMER = null; }
+  const btn = $('bagDropHeavy');
+  if (btn) { btn.textContent = '丢最重'; btn.classList.remove('danger'); }
+}
 function dropHeaviestStack() {
   if (!G) return;
   const ids = sortedInvIds();
-  if (!ids.length) { toast('背包是空的。'); return; }
+  if (!ids.length) { resetDropHeavyBtn(); toast('背包是空的。'); return; }
+  const equipped = (typeof G.weapon === 'string' && G.weapon !== 'fist' && G.inv[G.weapon] > 0) ? G.weapon : null;
   let best = null, bw = -1;
-  for (const id of ids) { const w = itemWt(id) * G.inv[id]; if (w > bw) { bw = w; best = id; } }
-  if (!best) return;
+  for (const id of ids) {
+    if (id === equipped) continue;                 // 保护当前装备的武器
+    const w = itemWt(id) * G.inv[id];
+    if (w > bw) { bw = w; best = id; }
+  }
+  if (!best) {
+    resetDropHeavyBtn();
+    toast('剩下的都是你装备中的武器，不自动丢弃——要丢请在物品格上手动点「丢全」。', 'warn');
+    return;
+  }
+  const btn = $('bagDropHeavy');
+  if (DROP_HEAVY_PENDING !== best) {
+    DROP_HEAVY_PENDING = best;
+    if (DROP_HEAVY_TIMER) clearTimeout(DROP_HEAVY_TIMER);
+    const n = G.inv[best];
+    if (btn) { btn.textContent = `确认丢 ${ITEMS[best].n}×${n}？`; btn.classList.add('danger'); }
+    toast(`再点一次「确认丢 ${ITEMS[best].n}×${n}？」：预计减负 ${bw.toFixed(1)} kg（3 秒内有效）`, 'warn');
+    DROP_HEAVY_TIMER = setTimeout(() => { resetDropHeavyBtn(); }, 3200);
+    return;
+  }
   const n = G.inv[best];
   take(best, n);
+  resetDropHeavyBtn();
   if (typeof sfx === 'function') sfx('store');
   toast(`丢掉最重的一组：${ITEMS[best].n}×${n}（减负 ${bw.toFixed(1)} kg）。`);
   renderBag(); afterBagChange();

@@ -150,7 +150,7 @@ function newGame(cfg) {
     const loot = { biscuit: 1 + (h < 0.42 ? 1 : 0), rope: 1, cloth: 1 };
     const bonus = ['bandage', 'iron', 'lighter', 'flint'][Math.floor(h2v * 4) % 4];
     loot[bonus] = 1;
-    if (hash2(pt[0], pt[1], S + 781) < 0.34) loot.gold = 1; // v0.38：约 1/3 补给箱藏着金子，避免被陨石卡进度
+    if (hash2(pt[0], pt[1], S + 781) < 0.26) loot.gold = 1; // v0.39：约 1/4 补给箱藏着金子（保底 1 箱），不再批发
     addObj('cache', pt[0], pt[1], { loot, note: CACHE_NOTES[Math.floor(h * CACHE_NOTES.length) % CACHE_NOTES.length] });
   }
   // v0.38：至少保证一个补给箱藏着金子（约 1/3 概率，兜底再补一个最远的），不让金子完全看陨石脸色
@@ -195,7 +195,7 @@ function newGame(cfg) {
       objs.forEach((q, i) => { q.id = i; });
       grid.fill(-1);
       for (let i = 0; i < objs.length; i++) grid[objs[i].y * N + objs[i].x] = i;
-      addObj('npc_camp', np[0], np[1], { npc: 'qin', talkDay: 0, tradeDay: 0, askDay: 0, feedDay: 0, talkCount: 0 });
+      addObj('npc_camp', np[0], np[1], { npc: 'qin', talkDay: 0, tradeDay: 0, askDay: 0, feedDay: 0, talkCount: 0, askAt: -9999, quest: 0 });
     }
   }
 
@@ -369,7 +369,8 @@ function newGame(cfg) {
       x: sx + 0.5, y: sy + 0.5, gender: cfg.gender === 'f' ? 'f' : 'm', hp: 100, hunger: 85, thirst: 80, san: 100,
       temp: 36.6, wet: 0, sick: false, sickUntil: 0, face: 1, dirv: 0, eat: 0, moving: false, anim: 0,
       action: null, hurtBy: '', strike: null, runMode: false,   // v0.24：Shift 切换走路/跑步，默认走路
-      stamina: 100, dodge: null, dodgeCd: 0, dodgeVx: 0, dodgeVy: 0, dodgeT: 0   // v0.38：精力 / 翻滚闪避状态
+      stamina: 100, dodge: null, dodgeCd: 0, dodgeVx: 0, dodgeVy: 0, dodgeT: 0,   // v0.38：精力 / 翻滚闪避状态
+      guard: false, guardT: 0, staminaDelay: 0, counterT: 0   // v0.39：格挡 / 完美招架 / 反击窗口
     },
     gm: 420,           // 第 1 天 07:00
     speed: 1, paused: false, over: false, showMap: N >= 300,
@@ -382,7 +383,7 @@ function newGame(cfg) {
     flags: {},
     wild: 0,            // v0.33：野性值 0~100（人性值 = 100 - 野性值），满 100 沦为野人
     feralSurgeUntil: 0, // v0.38：顺从野性后的近战增益截止时刻（游戏分钟）
-    trialNext: 420 + 660, // v0.38：下一次人性试炼检查时刻（游戏分钟）
+    trialNext: 1440, // v0.39：下一次人性试炼检查时刻（游戏分钟）
     raid: defaultRaidState(), // v0.33：野人袭击排期 / 战绩状态
     raiders: [],        // v0.33：场上存活的野人敌怪（实时追击，随存档保存）
     meteor: { nextAt: 420 + METEOR_FIRST_MIN + rnd() * (METEOR_FIRST_MAX - METEOR_FIRST_MIN), count: 0, lastAt: 0, lastX: -1, lastY: -1 }, // v0.35：陨石事件排期与统计

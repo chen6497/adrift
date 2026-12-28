@@ -155,7 +155,8 @@ function toast(msg, cls) {
   box.appendChild(d);
   // v0.34：窄屏不再堆 5 条把角色盖住（高度越小同时保留的越少）
   const hNow = (typeof window !== 'undefined' && window.innerHeight) || 900;
-  const maxT = hNow < 760 ? 2 : hNow < 900 ? 3 : 5;
+  const wNow = (typeof window !== 'undefined' && window.innerWidth) || 1200;
+  const maxT = (hNow < 760 || wNow < 760) ? 2 : hNow < 900 ? 3 : 5;
   while (box.children.length > maxT) box.removeChild(box.firstChild);
   setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 650); }, 3600);
 }
