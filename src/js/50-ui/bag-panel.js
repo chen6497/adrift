@@ -68,10 +68,10 @@ function renderBag() {
       d.dataset.tipN = it.n; d.dataset.tipD = (it.d || '') + (PASSIVE[id] ? '（装备后生效）' : ''); d.dataset.tipIc = it.ic;
       d.innerHTML = `<span class="bsIdx">${i + 1}</span><span class="bsIc">${it.ic}</span><span class="bsNm">${it.n}</span>` +
         `<span class="bsCt">×${G.inv[id]}</span>${PASSIVE[id] ? '<span class="bsEq">装备</span>' : ''}` +
-        `<button class="bsDrop" title="丢弃 1 个">丢1</button>`;
+        `<span class="bsDropWrap"><button class="bsDrop" data-d="1" title="丢弃 1 个">丢1</button><button class="bsDrop" data-d="all" title="丢弃整组">丢全</button></span>`;
       d.onclick = () => { useItem(id); renderBag(); afterBagChange(); };
-      const b = d.querySelector('.bsDrop');
-      if (b) b.onclick = (ev) => { ev.stopPropagation(); dropOneItem(id); };
+      const drops = d.querySelectorAll('.bsDrop');
+      drops.forEach(b => { b.onclick = (ev) => { ev.stopPropagation(); if (b.dataset.d === 'all') dropAllItem(id); else dropOneItem(id); }; });
     } else {
       d.innerHTML = `<span class="bsIdx">${i + 1}</span>`;
     }
@@ -83,6 +83,14 @@ function dropOneItem(id) {
   take(id, 1);
   if (typeof sfx === 'function') sfx('store');
   toast(`丢弃了 1 个${ITEMS[id].n}。`);
+  renderBag(); afterBagChange();
+}
+function dropAllItem(id) {
+  if (!G || !(G.inv[id] > 0)) return;
+  const n = G.inv[id];
+  take(id, n);
+  if (typeof sfx === 'function') sfx('store');
+  toast(`丢弃了全部 ${n} 个${ITEMS[id].n}。`);
   renderBag(); afterBagChange();
 }
 /* 背包内容变化后同步快捷栏 / 角标 / 木箱面板 */

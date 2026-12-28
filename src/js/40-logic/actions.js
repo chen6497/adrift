@@ -3,7 +3,7 @@ const ACTION_SFX = {
   palm: 'rustle', tree: 'chop', bamboo: 'chop', banyan: 'chop', ironwood: 'chop', teak: 'chop',
   fir: 'chop', birch: 'chop', willow: 'chop', oak: 'chop', betel: 'chop', fanpalm: 'chop',
   pandanus: 'chop', papaya: 'chop', banana: 'chop', mangrove: 'chop',
-  rock: 'pick', cave: 'pick',
+  rock: 'pick', cave: 'pick', quarry: 'pick', greatbanyan: 'rustle',
   bush: 'rustle', grass: 'rustle', vine: 'rustle', fern: 'rustle', saltgrass: 'rustle',
   seagrape: 'rustle', herb: 'rustle', flower: 'rustle', seaweed: 'rustle', sargassum: 'rustle',
   mush: 'pickup', potato: 'pickup', chili: 'pickup', garlic: 'pickup', bilberry: 'pickup',
@@ -18,7 +18,7 @@ const ACTION_SFX = {
 /* ---------- 动作可能产出的物品（用于背包 20 格容量闸门） ---------- */
 const ACTION_LOOT = {
   palm: ['coconut', 'leaf'], tree: ['wood', 'twig'], bush: ['berry'], grass: ['grass'],
-  rock: ['stone', 'flint'], flint: ['flint'], drift: ['wood'], shell: ['shell'], crab: ['crab'],
+  rock: ['stone', 'flint'], quarry: ['stone', 'flint'], flint: ['flint'], drift: ['wood'], shell: ['shell'], crab: ['crab'],
   shrimp: ['shrimp'], clam: ['shell'], sdead: ['fish_raw'], vine: ['vine'], mush: ['mushroom'],
   fern: ['grass', 'leaf'], cave: ['stone'], bamboo: ['bamboo', 'grass'], potato: ['potato'],
   chili: ['chili'], garlic: ['garlic'], banana: ['banana'], papaya: ['papaya'], herb: ['herb'],
@@ -128,6 +128,23 @@ function finishAction(a) {
     case 'grass': {
       if (o.avail) { give('grass', 2); toast('割下 2 捆干草。', 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
       else toast('草还没长回来。');
+      break;
+    }
+    case 'quarry': {
+      // 山体矿脉：山根与整块山体相连，越挖越深，永不枯竭
+      if (has('pick')) {
+        give('stone', 3);
+        let m = '从山体岩壁上敲下 3 块石料。';
+        if (rnd() < 0.65) { give('flint', 1); m += '碎石里还夹着一块燧石。'; }
+        toast(m + '山体深处的矿脉还厚得很。', 'good');
+      } else {
+        give('stone', 1);
+        toast('徒手从山体表面掰下 1 块石头。带着石镐来能一次采 3 块，还更容易敲出燧石。', 'good');
+      }
+      break;
+    }
+    case 'greatbanyan': {
+      toast('这棵千年巨榕的树冠像一把撑开的巨伞，雨天站在树冠下不会淋湿。暂时没有其他效果。', 'good');
       break;
     }
     case 'rock': {

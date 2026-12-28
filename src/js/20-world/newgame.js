@@ -13,12 +13,29 @@ function newGame(cfg) {
   }
   /* 0) 先定位沉船与出生沙滩（种群种植要避开出生点，并让第一片竹林靠近出生地） */
   const c = (N - 1) / 2;
+  /* v0.30 大岛沙滩带宽会随地图放大到十几格，出生点优先选「贴着一片内陆草地/丛林」的岸边沙滩，
+   * 既保留沉船旁沙滩，又保证开局走几步就能进树林，不会困在宽沙滩中央。 */
   let best = -1, bestD = 1e9;
-  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+  for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) {
     const idx = y * N + x;
     if (map[idx] !== T.SAND) continue;
     const d = Math.abs(x - c) + Math.abs(y - c) + hash2(x, y, S + 7) * 4;
-    if (d < bestD) {
+    if (d >= bestD) continue;
+    let sandN = 0, innerN = 0;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const tt = map[(y + dy) * N + x + dx];
+      if (tt === T.SAND) sandN++;
+      else if (tt === T.GRASS || tt === T.JUNGLE || tt === T.HIGHLAND) innerN++;
+    }
+    if (sandN >= 8 && innerN >= 2) { bestD = d; best = idx; }
+  }
+  if (best < 0) { // 兜底：任意 3×3 较完整的沙滩
+    bestD = 1e9;
+    for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+      const idx = y * N + x;
+      if (map[idx] !== T.SAND) continue;
+      const d = Math.abs(x - c) + Math.abs(y - c) + hash2(x, y, S + 7) * 4;
+      if (d >= bestD) continue;
       let sandN = 0;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (map[(y + dy) * N + x + dx] === T.SAND) sandN++;
       if (sandN >= 5) { bestD = d; best = idx; }
@@ -50,13 +67,76 @@ function newGame(cfg) {
   plantPopulations(map, N, S, rich, grid, addObj, groves, sx + 0.5, sy + 0.5);
   addObj('wreck', wx, wy);
 
+  /* 0c) 岛中央唯一一棵「千年巨榕」：暂时只遮雨挡雨，不提供睡眠 / 防风等其他效果 */
+  const shape = WORLD_SHAPE || { bx: Math.round(c), by: Math.round(c), mx: c + N * 0.09, my: c, mR: N * 0.095, mountainN: 0 };
+  if (!shape.bx && shape.bx !== 0) shape.bx = Math.round(c);
+  const banyanX = Math.max(1, Math.min(N - 2, shape.bx)), banyanY = Math.max(1, Math.min(N - 2, shape.by));
+  const banyanObj = addObj('greatbanyan', banyanX, banyanY);
+
+  /* 0d) 山体洞穴 / 山体矿脉：删掉旧版散落在全岛的小洞穴，只在岩石山体上布置 2~3 处可挖洞穴 */
+  const nearMt = (tx, ty, tiers, maxR) => {
+    let best = -1, bd = 1e9;
+    for (let dy = -maxR; dy <= maxR; dy++) for (let dx = -maxR; dx <= maxR; dx++) {
+      const x = Math.round(tx + dx), y = Math.round(ty + dy);
+      if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1) continue;
+      const i = y * N + x;
+      if (grid[i] >= 0 || !tiers.includes(map[i])) continue;
+      const d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = [x, y]; }
+    }
+    return best;
+  };
+  const mtTiers = [T.MOUNTAIN, T.ROCK, T.HIGHLAND];
+  const cavePts = [], caveAng = [0.4, 0.4 + 2.094, 0.4 + 4.189];
+  for (let k = 0; k < 3; k++) {
+    let placedCave = null;
+    for (let tries = 0; tries < 6 && !placedCave; tries++) {
+      const ang = caveAng[k] + (hash2(S, k * 7 + tries, 1201) - 0.5) * 0.7 + tries * 0.35;
+      const rr = shape.mR * (0.45 + 0.35 * hash2(S, k * 11 + tries, 1203));
+      const raw = [shape.mx + Math.cos(ang) * rr * 1.12, shape.my + Math.sin(ang) * rr * 0.86];
+      const spot = nearMt(raw[0], raw[1], mtTiers, 12);
+      if (!spot) continue;
+      // 洞穴彼此隔开至少小半个山体，别挤在同一面山坡上
+      if (cavePts.some(p => Math.hypot(p[0] - spot[0], p[1] - spot[1]) < Math.max(7, shape.mR * 0.32))) continue;
+      placedCave = spot;
+    }
+    if (!placedCave) {
+      // 兜底：从山体中心按环形随机再找一处
+      for (let tries = 0; tries < 60 && !placedCave; tries++) {
+        const a = rnd() * 6.2832, rr = shape.mR * (0.35 + rnd() * 0.55);
+        const spot = nearMt(shape.mx + Math.cos(a) * rr, shape.my + Math.sin(a) * rr, mtTiers, 8);
+        if (spot && !cavePts.some(p => Math.hypot(p[0] - spot[0], p[1] - spot[1]) < Math.max(6, shape.mR * 0.28))) placedCave = spot;
+      }
+    }
+    if (placedCave) {
+      addObj('cave', placedCave[0], placedCave[1]);
+      cavePts.push(placedCave);
+    }
+  }
+  // 山体矿脉：分布在山体各处，可以无限开采石材（不会枯竭）
+  const quarryN = 10;
+  for (let k = 0; k < quarryN; k++) {
+    let spot = null;
+    for (let tries = 0; tries < 5 && !spot; tries++) {
+      const ang = k / quarryN * 6.2832 + (hash2(S, k, 1301) - 0.5) * 0.35 + tries * 0.4;
+      const rr = shape.mR * (0.28 + 0.62 * hash2(S, k * 3 + tries, 1303));
+      const cand = nearMt(shape.mx + Math.cos(ang) * rr * 1.12, shape.my + Math.sin(ang) * rr * 0.86, [T.MOUNTAIN, T.ROCK], 10);
+      if (!cand) continue;
+      if (cavePts.some(p => Math.hypot(p[0] - cand[0], p[1] - cand[1]) < 3.2)) continue;
+      if (objs.some(q => q.t === 'quarry' && Math.hypot(q.x - cand[0], q.y - cand[1]) < 4)) continue;
+      spot = cand;
+    }
+    if (spot) addObj('quarry', spot[0], spot[1], { infinite: true });
+  }
+
   /* 1) 按地形撒散生小物件（已占格 / 出生点跳过；竹林与大型树只保留少量林缘散生个体）
-   *    v0.23：出生点 4.2 格内不撒野生物件，留出干净的沙滩起步区；靠近沙滩的草地/丛林带密度减半。 */
+   *    v0.30：巨榕树冠下留出干净林荫空地，中心草丛不遮住巨榕树根。 */
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const idx = y * N + x;
     if (grid[idx] >= 0) continue;
     if (x === sx && y === sy) continue;
     if (Math.hypot(x - sx, y - sy) < 4.2) continue;
+    if (Math.hypot(x - banyanX, y - banyanY) < 3.2) continue;
     const t = map[idx], den = DENSITY[t]; if (!den) continue;
     let dmul = 1;
     if (t >= T.GRASS) {
@@ -112,23 +192,7 @@ function newGame(cfg) {
       if (c2) addObj('mudpit', c2[0], c2[1]);
     }
   }
-  /* 3b) 洞穴：山脚朝向低地的岩壁（带石镐可凿开成庇护所） */
-  let caveN = 0;
-  for (let tries = 0; tries < 900 && caveN < 3; tries++) {
-    const idx = Math.floor(rnd() * N * N), x = idx % N, y = (idx / N) | 0;
-    const tt = map[idx];
-    if (tt !== T.ROCK && tt !== T.HIGHLAND) continue;
-    if (grid[idx] >= 0) continue;
-    let facesLow = false;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + dx, ny = y + dy;
-      if (nx < 1 || ny < 1 || nx >= N - 1 || ny >= N - 1) continue;
-      const nt = map[ny * N + nx];
-      if ((nt === T.GRASS || nt === T.JUNGLE || nt === T.SAND) && grid[ny * N + nx] < 0) { facesLow = true; break; }
-    }
-    if (!facesLow) continue;
-    addObj('cave', x, y); caveN++;
-  }
+  /* 3b) （v0.30 已移除）旧版散落全岛的随机小洞穴，改由 0d 在中央岩山山体上布置 2~3 处洞穴 */
   /* 3c) 红树林：紧贴陆地的潮间带（红树耐盐，根扎在滩涂上） */
   {
     const tidalMap = computeTidal(map, N);
@@ -171,8 +235,10 @@ function newGame(cfg) {
   tryPlaceNearSpawn('drift', [[-1, 1], [0, 1], [1, -1], [0, -1], [-1, -1], [2, 1]], tt => tt === T.SAND);
   tryPlaceNearSpawn('flint', [[1, 2], [-1, 2], [2, 1], [-2, 1], [1, -2], [-1, -2]], tt => tt === T.SAND);
   // 最近的一块草地/丛林：补几样内陆基础资源（干草 / 浆果 / 藤蔓 / 清热草 / 野花 / 香蕉）
+  // 搜索半径随岛宽放大：880 的沙滩带本身就有十几格厚，中心到内陆可能二十多格。
   let ix = -1, iy = -1, ibest = 1e9;
-  for (let dy = -12; dy <= 12; dy++) for (let dx = -12; dx <= 12; dx++) {
+  const inR = Math.max(12, Math.ceil(N * 0.055));
+  for (let dy = -inR; dy <= inR; dy++) for (let dx = -inR; dx <= inR; dx++) {
     const d2 = dx * dx + dy * dy;
     if (d2 >= ibest) continue;
     const tx = sx + dx, ty = sy + dy;
@@ -223,6 +289,7 @@ function newGame(cfg) {
     fireMode: diff.fire, env: diff.env, sickMul: diff.sick,
     char: cfg.char, perk,
     map, seen: new Uint8Array(N * N), objs, grid, groves,
+    greatBanyan: banyanObj,              // 岛中央唯一千年巨榕（挡雨用，读档时会重新定位）
     tidal: computeTidal(map, N), tide: 0.6, tideExposed: false,
     inv, lighterFuel,
     player: {
@@ -249,5 +316,6 @@ function newGame(cfg) {
     rainWarned: false,
   };
   // 若带手表则已知精确时间
+  rebuildWorldIndex(G);
   return G;
 }

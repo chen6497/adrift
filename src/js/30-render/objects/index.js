@@ -95,7 +95,7 @@ const WIND_PLANTS = {
   pandanus: 1, seagrape: 1, saltgrass: 1, glasswort: 1, mangrove: 1,
   potato: 1, crop_potato: 1, chili: 1, crop_chili: 1, garlic: 1, crop_garlic: 1,
   banana: 1, papaya: 1, herb: 1, betel: 1, fanpalm: 1, banyan: 1, ironwood: 1, teak: 1,
-  fir: 1, oak: 1, birch: 1, willow: 1, bilberry: 1, moss: 1, lichen: 1,
+  fir: 1, oak: 1, birch: 1, willow: 1, bilberry: 1, moss: 1, lichen: 1, greatbanyan: 1,
 };
 
 /* ---------- v0.22 物件贴图缓存 ----------
@@ -103,7 +103,7 @@ const WIND_PLANTS = {
  * 静态植被与地面小物件首次出现时离屏画成一张小贴图（每种 8 个形态 × 左右翻转），
  * 之后每帧只 drawImage；有风时在贴图上做锚定根部的轻微剪切摆动，保持「无风静止 / 风大更晃」。 */
 const OBJ_SPRITE_TYPES = Object.assign({}, WIND_PLANTS, {
-  rock: 1, flint: 1, drift: 1, shell: 1, clam: 1, sdead: 1, turtlenest: 1, oyster: 1, barnacle: 1,
+  rock: 1, flint: 1, drift: 1, shell: 1, clam: 1, sdead: 1, turtlenest: 1, oyster: 1, barnacle: 1, quarry: 1,
 });
 const OBJ_SPRITE_BUCKETS = 8, OBJ_SPRITE_PIXEL_CAP = 26e6; // 约 100MB 封顶，超出按插入顺序淘汰
 let objSpriteCache = new Map(), objSpritePixels = 0;
@@ -127,7 +127,7 @@ function buildObjSprite(o, bkt) {
   const c = document.createElement('canvas'); c.width = w; c.height = hh;
   const g = c.getContext('2d');
   g.setTransform(pr, 0, 0, pr, 0, 0);
-  const ax = w / (2 * pr), ay = hh / pr - 22;
+  const ax = w / (2 * pr), ay = hh / pr - (o.t === 'greatbanyan' ? 56 : 22);
   const saveCtx = ctx, saveAmp = WIND_STATE.amp, saveAnimT = WIND_STATE.animT;
   ctx = g; WIND_STATE.amp = 0; WIND_STATE.animT = 0;
   try {

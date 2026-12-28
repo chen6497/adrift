@@ -125,6 +125,132 @@ OBJ_PAINTERS['banyan'] = function (o, sx, sy, time, seed) {
   for (const [dx, dy] of [[-24, -82], [4, -90], [24, -80], [-8, -74], [12, -70]]) { ctx.beginPath(); ctx.arc(sx + dx + sway * 0.8, sy + dy, 9, 0.35, 1.5); ctx.stroke(); }
 };
 
+/* ---------- v0.30 岛中央唯一千年巨榕 ----------
+ * 比普通榕树大一圈的岛心地标：粗壮板根 + 数人合抱的树干 + 百余条垂地气根 + 巨伞形树冠（约 5 格宽）。
+ * 只作为雨棚：树冠下 5.2 格内可挡雨（见 nearGreatBanyan），不提供睡眠 / 防风 / 精神等额外效果。 */
+OBJ_PAINTERS['greatbanyan'] = function (o, sx, sy, time, seed) {
+  const sd = hash2(o.x, o.y, 197), sway = wsway(Math.sin(time * 0.62 + sd * 6.28) * 2.7);
+  blobShadow(sx, sy + 8, 118, 36, 1.05);
+  // 板根：像裙摆一样从树干基部向四周撑开
+  const roots = [
+    [[-88, sy + 8], [-66, sy - 12], [-34, sy - 54], [-14, sy - 12], [-8, sy + 8]],
+    [[88, sy + 8], [66, sy - 12], [38, sy - 54], [14, sy - 12], [8, sy + 8]],
+    [[-54, sy + 12], [-42, sy - 4], [-24, sy - 30], [-8, sy - 8]],
+    [[56, sy + 12], [44, sy - 4], [26, sy - 34], [8, sy - 8]],
+    [[4, sy + 12], [2, sy - 26], [22, sy - 6]],
+  ];
+  const rcols = ['#4b3220', '#60422a', '#765132', '#5c3d26', '#806039'];
+  roots.forEach((pts, i) => {
+    const p2 = pts.map(([x, y]) => [sx + x, y]);
+    poly(p2, rcols[i % rcols.length], OUT, 2.8);
+  });
+  // 主根亮面与树皮沟壑
+  poly([[sx + 8, sy + 2], [sx + 13, sy - 44], [sx + 30, sy - 72], [sx + 20, sy - 36], [sx + 18, sy + 2]], '#8b673d');
+  poly([[sx - 4, sy + 4], [sx - 5, sy - 70], [sx - 16, sy - 136], [sx + 14, sy - 136], [sx + 8, sy - 68], [sx + 9, sy + 4]], '#5a3c22', OUT, 3.2);
+  poly([[sx + 2, sy], [sx + 2, sy - 132], [sx + 13, sy - 132], [sx + 17, sy]], '#7a5630');
+  poly([[sx + 9, sy - 4], [sx + 10, sy - 122], [sx + 13, sy - 122], [sx + 14, sy - 4]], '#9c7442');
+  ctx.lineCap = 'round';
+  for (const [x0, y0, x1, y1, w] of [[-22, -12, -15, -74, 3], [-12, -46, -8, -120, 2.6], [-28, -58, -10, -96, 2.4], [4, -20, 5, -88, 2.2], [18, -30, 14, -108, 2.2], [-10, -90, 22, -104, 2.4]]) {
+    line(sx + x0, sy + y0, sx + x1 + sway * 0.15, sy + y1, 'rgba(38,24,14,.55)', w);
+  }
+  // 主枝：从树干顶部向四周撑开
+  const limbs = [[-128, -166], [-84, -182], [-34, -188], [30, -188], [84, -182], [130, -164], [-56, -154], [58, -154]];
+  for (const [lx, ly] of limbs) {
+    const mx = lx * 0.55, my = (ly + 110) * 0.45 - 40;
+    ctx.strokeStyle = OUT; ctx.lineWidth = 13; ctx.beginPath(); ctx.moveTo(sx + (lx < 0 ? -18 : 18), sy - 118); ctx.quadraticCurveTo(sx + mx, sy + my, sx + lx + sway, sy + ly); ctx.stroke();
+    ctx.strokeStyle = '#5d4027'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(sx + (lx < 0 ? -18 : 18), sy - 118); ctx.quadraticCurveTo(sx + mx, sy + my, sx + lx + sway, sy + ly); ctx.stroke();
+    ctx.strokeStyle = '#8a6439'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(sx + (lx < 0 ? -16 : 16), sy - 122); ctx.quadraticCurveTo(sx + mx + 3, sy + my - 4, sx + lx + sway, sy + ly - 2); ctx.stroke();
+  }
+  // 垂挂气生根：从树冠边缘一直垂到地面 / 垂到半空，风一吹随树冠轻摆
+  const vines = [
+    [-142, -160, 162, -6], [-116, -150, 154, 4], [-92, -140, 144, -3], [-68, -134, 140, 5],
+    [-42, -130, 136, -4], [-18, -126, 132, 2], [10, -126, 130, -5], [34, -128, 134, 4],
+    [58, -132, 140, -2], [82, -138, 146, 3], [106, -146, 152, -4], [134, -156, 160, 5],
+    [-104, -168, 92, 6], [100, -170, 96, -5], [-52, -178, 72, 3], [52, -180, 74, -4],
+  ];
+  for (const [dx, top, len, bend] of vines) {
+    const bx = sx + dx + sway * 0.75;
+    ctx.beginPath(); ctx.moveTo(sx + dx * 0.82 + sway * 0.5, sy + top);
+    ctx.quadraticCurveTo(bx + bend * 2.2, sy + top + len * 0.55, sx + dx * 0.98 + sway * 0.9, sy + top + len);
+    ctx.strokeStyle = OUT; ctx.lineWidth = 5; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(sx + dx * 0.82 + sway * 0.5, sy + top);
+    ctx.quadraticCurveTo(bx + bend * 2.2, sy + top + len * 0.55, sx + dx * 0.98 + sway * 0.9, sy + top + len);
+    ctx.strokeStyle = '#a9824f'; ctx.lineWidth = 2.4; ctx.stroke();
+  }
+  // 巨伞树冠：后暗 → 主绿 → 受光黄绿 → 顶部亮斑，层层叠出体积
+  const P = ['#173f2d', '#20543a', '#2b6a44', '#3a834e', '#4e9f5a', '#69b96a'];
+  const back = [[-132, -168, 46], [-84, -186, 52], [-30, -194, 54], [28, -194, 54], [84, -186, 52], [132, -168, 46], [-156, -146, 34], [156, -146, 34], [-58, -156, 42], [58, -156, 42], [0, -166, 46]];
+  for (const [dx, dy, r] of back) leafBlob(sx + dx + sway * 0.35, sy + dy, r, P[0], 3.2);
+  const mid = [[-142, -160, 36], [-100, -178, 40], [-52, -188, 42], [0, -194, 44], [52, -188, 42], [100, -178, 40], [142, -160, 36], [-118, -146, 30], [118, -146, 30], [-66, -150, 34], [66, -150, 34], [0, -160, 38]];
+  for (const [dx, dy, r] of mid) leafBlob(sx + dx + sway * 0.6, sy + dy, r, P[2], 2.8);
+  const lit = [[-116, -174, 28], [-72, -190, 32], [-24, -200, 34], [26, -200, 34], [74, -190, 32], [116, -174, 28], [-44, -166, 26], [42, -166, 26], [0, -176, 30]];
+  for (const [dx, dy, r] of lit) leafBlob(sx + dx + sway * 0.85, sy + dy, r, P[3], 2.5);
+  for (const [dx, dy, r] of [[-94, -186, 20], [-48, -204, 22], [0, -212, 24], [48, -204, 22], [94, -186, 20], [-26, -184, 18], [28, -184, 18]]) {
+    leafBlob(sx + dx + sway, sy + dy, r, P[4], 2.2);
+  }
+  for (const [dx, dy, r] of [[-72, -200, 11], [-24, -216, 12], [24, -216, 12], [72, -200, 11], [0, -198, 10]]) {
+    circ(sx + dx + sway * 1.05, sy + dy, r, P[5]);
+  }
+  // 树冠底缘阴影弧 + 垂挂的小叶串
+  ctx.strokeStyle = 'rgba(8,30,20,.45)'; ctx.lineWidth = 2.2;
+  for (const [dx, dy, rr] of [[-110, -142, 16], [-64, -134, 20], [-14, -128, 20], [38, -130, 20], [88, -138, 18], [128, -150, 14]]) {
+    ctx.beginPath(); ctx.arc(sx + dx + sway * 0.6, sy + dy, rr, 0.25, 1.5); ctx.stroke();
+  }
+  for (const [dx, dy] of [[-126, -132], [-88, -120], [-46, -108], [0, -104], [46, -108], [88, -122], [126, -134], [-106, -152], [104, -154]]) {
+    line(sx + dx + sway * 0.8, sy + dy, sx + dx + sway * 1.0 + 2, sy + dy + 16, '#3a7f4a', 2);
+    leafBlob(sx + dx + sway * 1.0 + 1, sy + dy + 16, 5, '#4f9c57', 1.6);
+  }
+  // 老榕果：暗红果子一串串挂在冠下
+  for (const [dx, dy] of [[-74, -150], [-38, -160], [14, -164], [56, -156], [98, -148], [-114, -154], [122, -150], [0, -148]]) {
+    circ(sx + dx + sway * 0.7, sy + dy, 2.6, '#b54a3e');
+    circ(sx + dx + 5 + sway * 0.7, sy + dy + 4, 2, '#c45c4a');
+  }
+  // 树冠中若隐若现的藤蔓与苔藓
+  ctx.strokeStyle = 'rgba(20,52,32,.42)'; ctx.lineWidth = 1.8;
+  for (const [dx, dy] of [[-96, -182], [-24, -196], [58, -190], [118, -170]]) {
+    ctx.beginPath(); ctx.arc(sx + dx + sway * 0.8, sy + dy, 14, 0.4, 1.7); ctx.stroke();
+  }
+};
+
+/* ---------- 山体矿脉 ----------
+ * 把山体岩石画成半嵌在山坡上的大块矿岩，缝里有淡金色石脉，提示可以反复无限采石。 */
+OBJ_PAINTERS['quarry'] = function (o, sx, sy, time, seed) {
+  blobShadow(sx, sy + 4, 34, 13);
+  // 主岩块
+  poly([[sx - 30, sy + 2], [sx - 23, sy - 24], [sx - 6, sy - 44], [sx + 16, sy - 38], [sx + 29, sy - 16], [sx + 26, sy + 3]], '#8e8b84', OUT, 2.6);
+  // 受光面 / 背光面
+  poly([[sx - 23, sy - 24], [sx - 6, sy - 44], [sx + 4, sy - 26], [sx - 12, sy - 10]], '#b6b2a8');
+  poly([[sx + 4, sy - 26], [sx + 16, sy - 38], [sx + 29, sy - 16], [sx + 16, sy - 4]], '#73726e');
+  // 旁边两块小石
+  poly([[sx + 22, sy + 4], [sx + 29, sy - 13], [sx + 42, sy - 8], [sx + 43, sy + 4]], '#7f7c75', OUT, 2.2);
+  poly([[sx - 37, sy + 4], [sx - 31, sy - 9], [sx - 19, sy - 5], [sx - 17, sy + 4]], '#98958d', OUT, 2.2);
+  // 岩缝与层理
+  ctx.lineCap = 'round';
+  line(sx - 18, sy - 18, sx - 4, sy - 30, 'rgba(48,44,40,.6)', 2);
+  line(sx - 4, sy - 30, sx + 8, sy - 20, 'rgba(48,44,40,.55)', 1.8);
+  line(sx - 14, sy - 4, sx + 14, sy - 8, 'rgba(48,44,40,.45)', 1.8);
+  line(sx + 12, sy - 22, sx + 22, sy - 14, 'rgba(48,44,40,.5)', 1.6);
+  // 石脉（淡金 / 石英白）暗示矿脉取之不尽
+  line(sx - 10, sy - 38, sx + 2, sy - 22, '#efe3b8', 2.2);
+  line(sx - 2, sy - 24, sx + 12, sy - 12, '#e8d39a', 1.8);
+  line(sx - 26, sy - 12, sx - 19, sy - 2, 'rgba(239,227,184,.8)', 1.6);
+  circ(sx + 6, sy - 34, 1.8, '#fff4d2');
+  circ(sx - 20, sy - 22, 1.5, '#f4e6b6');
+
+  // 采石时崩出的细碎火花 / 石屑（轻量动效，不依赖全局粒子）
+  if (o._hit && o._hitAt) {
+    const age = (time - o._hitAt + 60) % 60;
+    if (age < 0.35) {
+      ctx.fillStyle = `rgba(255,238,186,${1 - age / 0.35})`;
+      for (let i = 0; i < 6; i++) {
+        const a = i * 1.1 + hash2(o.x, i, 71) * 2;
+        const rr2 = 8 + age * 70;
+        ctx.fillRect(sx + Math.cos(a) * rr2 - 1, sy - 24 + Math.sin(a) * rr2 * 0.6 - 1, 2.2, 2.2);
+      }
+    }
+  }
+};
+
 OBJ_PAINTERS['ironwood'] = function (o, sx, sy, time, seed) {
   const sd = hash2(o.x, o.y, 101), sway = wsway(Math.sin(time * 1.0 + sd * 6.28) * 1.8);
   if (!o.avail) {

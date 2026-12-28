@@ -11,6 +11,7 @@ const LAND_RGB = {
   4: [60, 136, 84],     // 丛林：浓郁翡翠
   5: [168, 193, 112],   // 高地：橄榄
   6: [202, 188, 157],   // 岩石台地：暖砂岩
+  7: [170, 163, 150],   // 岩山主峰：冷灰岩
 };
 const SEA_STOPS = [
   [0.0, 210, 249, 236],
@@ -261,6 +262,16 @@ function bakeLandDetail(t, tt, cx, cy, h, S, gx, gy) {
     t.beginPath(); t.moveTo(lx - 12, cy - 3.4); t.lineTo(lx - 4, cy - 8.4); t.lineTo(lx + 2, cy - 4); t.stroke();
     for (let i = 0; i < 3; i++) { t.fillStyle = 'rgba(150,118,84,.45)'; t.beginPath(); t.arc(cx + (hash2(hh2, i, 81) - 0.5) * 44, cy + (hash2(hh2, i, 83) - 0.5) * 20, 1.4 + hash2(hh2, i, 85) * 1.2, 0, 6.2832); t.fill(); }
     if (h < 0.3) { t.fillStyle = 'rgba(150,196,96,.55)'; t.beginPath(); t.ellipse(cx + 8 + (h - 0.15) * 20, cy + 3, 9, 4, 0, 0, 6.2832); t.fill(); }
+  } else if (tt === T.MOUNTAIN) {
+    // 岩山主峰：冷灰岩层理 + 亮棱 + 苔藓斑
+    const lx = cx + (h - 0.5) * 26;
+    t.strokeStyle = 'rgba(76,74,72,.55)'; t.lineWidth = 1.8; t.lineCap = 'round'; t.lineJoin = 'round';
+    t.beginPath(); t.moveTo(lx - 18, cy + 1); t.lineTo(lx - 6, cy - 9); t.lineTo(lx + 2, cy - 3); t.lineTo(lx + 16, cy - 8); t.stroke();
+    if (h > 0.4) { t.strokeStyle = 'rgba(64,60,58,.45)'; t.lineWidth = 1.4; t.beginPath(); t.moveTo(lx + 1, cy - 3); t.lineTo(lx + 7, cy + 6); t.lineTo(lx - 3, cy + 10); t.stroke(); }
+    t.strokeStyle = 'rgba(244,240,232,.6)'; t.lineWidth = 1.5;
+    t.beginPath(); t.moveTo(lx - 14, cy - 2.6); t.lineTo(lx - 6, cy - 10.4); t.lineTo(lx + 1, cy - 5); t.stroke();
+    for (let i = 0; i < 4; i++) { t.fillStyle = i % 2 ? 'rgba(205,198,184,.5)' : 'rgba(98,92,88,.35)'; t.beginPath(); t.arc(cx + (hash2(hh2, i, 87) - 0.5) * 48, cy + (hash2(hh2, i, 89) - 0.5) * 22, 1.6 + hash2(hh2, i, 90) * 1.4, 0, 6.2832); t.fill(); }
+    if (h < 0.26) { t.fillStyle = 'rgba(122,150,96,.45)'; t.beginPath(); t.ellipse(cx - 9, cy + 4, 8, 3.6, 0.2, 0, 6.2832); t.fill(); }
   }
 }
 
@@ -302,6 +313,12 @@ function bakeWaterDetail(t, tt, cx, cy, h, S, gx, gy) {
 /* ---------- 主烘焙 ---------- */
 function buildTerrainCanvas(G) {
   buildTerrainLuts();
+  if (G.size > 180) {
+    terrainCv = null;
+    buildTerrainChunks(G);
+    return;
+  }
+  terrainChunkState = null;
   const N = G.size, S = G.seedInt, map = G.map;
   const logicalW = N * TW, logicalH = N * TH + TOY + 30;
   const sc = clamp(Math.sqrt(24e6 / (logicalW * logicalH)), 0.62, 1);
@@ -420,7 +437,7 @@ function buildTerrainCanvas(G) {
     }
   }
   // 2b. 台面：32 / 80 两层。同一层所有菱形并成一条路径一次裁剪 → 台面内部没有格线拼缝
-  for (const tier of [32, 80]) {
+  for (const tier of [32, 80, 120]) {
     t.save();
     t.beginPath();
     let any = false;
@@ -441,8 +458,8 @@ function buildTerrainCanvas(G) {
       const cx = posx(gx, gy), cy = posy(gx, gy) - tier;
       for (let i = 0; i < 3; i++) {
         const hx = hash2(gx * 3 + i, gy * 5 + 1, S + 211), hy = hash2(gx * 5 + 1, gy * 3 + i, S + 213), hr = hash2(gx + i, gy + 2, S + 217);
-        const col = tt === T.ROCK
-          ? (hr > 0.55 ? 'rgba(255,236,202,.22)' : 'rgba(120,84,58,.16)')
+        const col = (tt === T.ROCK || tt === T.MOUNTAIN)
+          ? (hr > 0.55 ? (tt === T.MOUNTAIN ? 'rgba(236,234,226,.24)' : 'rgba(255,236,202,.22)') : 'rgba(92,84,76,.18)')
           : (hr > 0.5 ? 'rgba(214,236,150,.20)' : 'rgba(58,116,80,.16)');
         t.fillStyle = col;
         t.beginPath(); t.ellipse(cx + (hx - 0.5) * 42, cy + (hy - 0.5) * 18, 9 + hr * 13, 3.6 + hr * 4.6, (hx - 0.5) * 0.9, 0, 6.2832); t.fill();
@@ -542,3 +559,327 @@ function aa2(tt) {
 }
 /* 湿沙带边缘的轻微扰动 */
 function fnWet(gx, gy) { return (lutS(LUT_WY, gx * 2.1 + 5, gy * 2.1 + 9) - 0.5) * 0.9; }
+/* =========================================================
+ * v0.30 大岛分块地表渲染（880 / 1120 / 1400）
+ *   旧版把整张 N×N 岛烘焙到一张 (N*64)×(N*32) 的 canvas，880 时是 56320×28206 像素，浏览器根本分配不出来。
+ *   现在按 14×14 图块一块块懒烘焙（每块 896×584，按需缓存最近 28 块，超出按 LRU 淘汰），
+ *   每块内含：低分辨率 SDF 海陆渐变底图（平滑放大）、台地崖壁与抬升台面、矢量细节（草/沙/岩纹/水波）。
+ *   海面 SDF 距离场与岸线泡沫桶全局只算一次；渲染时只画屏幕覆盖到的 1~9 块。
+ * ========================================================= */
+let terrainChunkState = null;
+const TCH = 14, TCH_PAD = 128, TCH_W = TCH * TW, TCH_H = TCH * TH + TCH_PAD + 8, TCH_LR = 0.25, TCH_CACHE = 28;
+const MINI_N = 220;
+const MINI_COL = [[15,95,150],[47,180,196],[247,230,187],[150,207,99],[60,136,72],[168,193,112],[202,191,157],[178,170,155]];
+
+function buildShoreBuckets(G) {
+  const N = G.size, S = G.seedInt, map = G.map;
+  const buckets = new Map(); let total = 0;
+  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+    const idx = y * N + x;
+    if (map[idx] !== T.SHALLOW) continue;
+    let near = false, ndx = 0, ndy = 0;
+    if (map[idx + 1] >= T.SAND) { near = true; ndx = 1; }
+    else if (map[idx - 1] >= T.SAND) { near = true; ndx = -1; }
+    else if (map[idx + N] >= T.SAND) { near = true; ndy = 1; }
+    else if (map[idx - N] >= T.SAND) { near = true; ndy = -1; }
+    if (!near || hash2(x, y, S + 131) >= 0.86) continue;
+    const key = ((y >> 4) << 8) | (x >> 4);
+    let arr = buckets.get(key); if (!arr) { arr = []; buckets.set(key, arr); }
+    arr.push([x, y, ndx, ndy]); total++;
+  }
+  G._shoreBuckets = buckets; G._shoreCount = total; G.shore = null;
+}
+
+function buildTerrainChunks(G) {
+  buildTerrainLuts();
+  const N = G.size, S = G.seedInt, map = G.map;
+  const isLand = new Uint8Array(N * N), isSea = new Uint8Array(N * N);
+  for (let i = 0; i < N * N; i++) { isLand[i] = map[i] >= T.SAND ? 1 : 0; isSea[i] = map[i] <= T.SHALLOW ? 1 : 0; }
+  const dToLand = chamferDist(isLand, N), dToSea = chamferDist(isSea, N);
+  terrainChunkState = { G, N, S, map, dToLand, dToSea, chunks: new Map(), miniBase: null, miniBaseData: null, miniCv: null, miniCtx: null, miniSeen: -1, miniAt: 0 };
+  G._mapEnc = null;
+  buildShoreBuckets(G);
+  buildMiniBase(terrainChunkState);
+}
+
+function buildMiniBase(st) {
+  const N = st.N, map = st.map;
+  const cv = document.createElement('canvas'); cv.width = MINI_N; cv.height = MINI_N;
+  const c = cv.getContext('2d');
+  const img = c.createImageData(MINI_N, MINI_N), d = img.data;
+  for (let py = 0; py < MINI_N; py++) for (let px = 0; px < MINI_N; px++) {
+    const gx = Math.min(N - 1, Math.floor(px * N / MINI_N)), gy = Math.min(N - 1, Math.floor(py * N / MINI_N));
+    const col = MINI_COL[map[gy * N + gx]] || MINI_COL[0];
+    const di = (py * MINI_N + px) * 4;
+    d[di] = col[0]; d[di + 1] = col[1]; d[di + 2] = col[2]; d[di + 3] = 255;
+  }
+  c.putImageData(img, 0, 0);
+  st.miniBase = cv; st.miniBaseData = d;
+}
+
+function buildTerrainChunk(st, ccx, ccy) {
+  const N = st.N, S = st.S, map = st.map, hw = TW / 2, hh = TH / 2;
+  const tx0 = ccx * TCH, ty0 = ccy * TCH;
+  const cv = document.createElement('canvas'); cv.width = TCH_W; cv.height = TCH_H;
+  const t = cv.getContext('2d');
+  const lcx = (i, j) => (i - j) * hw + TCH * hw;
+  const lcy = (i, j) => (i + j) * hh + hh + TCH_PAD;
+
+  /* 1) 低分辨率 SDF 底图：局部带 padding 的格字段 + 双线性采样，放大后与旧版整图烘焙同一套调色 */
+  const PWc = TCH + 5, PNc = PWc * PWc, px0 = tx0 - 2, py0 = ty0 - 2;
+  const PSl = new Float32Array(PNc), PRl = new Float32Array(PNc), PGl = new Float32Array(PNc), PBl = new Float32Array(PNc);
+  for (let j = 0; j < PWc; j++) for (let i = 0; i < PWc; i++) {
+    const gx = px0 + i, gy = py0 + j, pi = j * PWc + i;
+    if (gx < 0 || gy < 0 || gx >= N || gy >= N) {
+      PSl[pi] = 12; PRl[pi] = 220; PGl[pi] = 220; PBl[pi] = 220;
+    } else {
+      const idx = gy * N + gx;
+      PSl[pi] = map[idx] >= T.SAND ? -(st.dToSea[idx] - 0.5) : (st.dToLand[idx] - 0.5);
+      const rgb = LAND_RGB[map[idx]];
+      if (rgb) { PRl[pi] = rgb[0]; PGl[pi] = rgb[1]; PBl[pi] = rgb[2]; }
+      else { PRl[pi] = 220; PGl[pi] = 220; PBl[pi] = 220; }
+    }
+  }
+  const LWc = Math.round(TCH_W * TCH_LR), LHc = Math.round(TCH_H * TCH_LR);
+  const lrCv = document.createElement('canvas'); lrCv.width = LWc; lrCv.height = LHc;
+  const lctx = lrCv.getContext('2d');
+  const img = lctx.createImageData(LWc, LHc), data = img.data;
+  const sea = [0, 0, 0];
+  const DAP_OFF = S * 0.37 % 97;
+  const baseOrigX = (tx0 - ty0 - TCH) * hw + N * hw;
+  const baseOrigY = (tx0 + ty0) * hh + TOY - TCH_PAD;
+  const cx0g = N * TW / 2;
+  for (let py = 0; py < LHc; py++) {
+    const origY = baseOrigY + (py + 0.5) / TCH_LR;
+    const v0 = (origY - TOY) / TH;
+    for (let px = 0; px < LWc; px++) {
+      const origX = baseOrigX + (px + 0.5) / TCH_LR;
+      const u0 = (origX - cx0g) / TW;
+      let gx = u0 + v0 - 0.5, gy = v0 - u0 - 0.5;
+      const wx = lutS(LUT_WX, gx * 2.3, gy * 2.3), wy = lutS(LUT_WY, gx * 2.3, gy * 2.3);
+      gx += (wx - 0.5) * 1.15; gy += (wy - 0.5) * 1.15;
+      const lx = clamp(gx - px0, 0, PWc - 1.001), ly = clamp(gy - py0, 0, PWc - 1.001);
+      const xi = Math.floor(lx), yi = Math.floor(ly), fx = lx - xi, fy = ly - yi;
+      const i00 = yi * PWc + xi, i10 = i00 + 1, i01 = i00 + PWc, i11 = i01 + 1;
+      const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+      const sd = PSl[i00] * w00 + PSl[i10] * w10 + PSl[i01] * w01 + PSl[i11] * w11;
+      const dap = lutS(LUT_DAP, gx * 1.7 + DAP_OFF, gy * 1.7 + 13);
+      const kk = (dap - 0.5) * 2;
+      const fine = lutS(LUT_DAP, gx * 8.3 + 77, gy * 8.3 + 41) - 0.5;
+      let r, g, b;
+      if (sd > 0.0) {
+        seaColorAt(sd, sea); r = sea[0]; g = sea[1]; b = sea[2];
+        const lum = 1 + kk * 0.085 + fine * 0.06;
+        r *= lum; g *= lum; b *= lum;
+        if (sd < 5.2) {
+          const cf = clamp(1.15 - sd / 4.6, 0, 1);
+          const c1 = lutS(LUT_CAU, gx * 4.6, gy * 4.6), c2 = lutS(LUT_CAU, gx * 7.1 + 90, gy * 7.1 + 31);
+          const cu = Math.max(c1, c2 * 0.85) * cf;
+          r += cu * 92; g += cu * 78; b += cu * 52;
+        }
+        if (sd > 2.5) {
+          const c3 = lutS(LUT_CAU, gx * 1.2 + 20, gy * 2.6 + 55);
+          const wb = c3 * clamp((sd - 2.5) / 4, 0, 1) * 0.14;
+          r += wb * 150; g += wb * 170; b += wb * 170;
+        }
+        const fn = lutS(LUT_WX, gx * 3.4 + 11, gy * 3.4 + 7), fn2 = lutS(LUT_WY, gx * 2.6 + 53, gy * 2.6 + 29);
+        const s1 = 0.10 + fn * 0.30;
+        const f1 = clamp(1 - Math.abs(sd - s1) / 0.17, 0, 1); const f1s = f1 * f1;
+        const s2 = 0.95 + fn2 * 0.65;
+        const f2 = clamp(1 - Math.abs(sd - s2) / 0.11, 0, 1) * clamp((fn - 0.42) * 5, 0, 1);
+        const fo = Math.max(f1s * 0.95, f2 * 0.62);
+        if (fo > 0.01) { r += (255 - r) * fo; g += (255 - g) * fo; b += (255 - b) * fo; }
+      } else {
+        r = PRl[i00] * w00 + PRl[i10] * w10 + PRl[i01] * w01 + PRl[i11] * w11;
+        g = PGl[i00] * w00 + PGl[i10] * w10 + PGl[i01] * w01 + PGl[i11] * w11;
+        b = PBl[i00] * w00 + PBl[i10] * w10 + PBl[i01] * w01 + PBl[i11] * w11;
+        const lum = 1 + kk * 0.19 + fine * 0.09;
+        r *= lum; g *= lum; b *= lum;
+        if (kk > 0) { r += kk * 14; g += kk * 8; } else { b += kk * 8; }
+        const wetW = clamp((sd + 1.7 + fnWet(gx, gy)) / 1.5, 0, 1);
+        if (wetW > 0.01) {
+          r += (206 - r) * wetW * 0.86; g += (172 - g) * wetW * 0.86; b += (124 - b) * wetW * 0.86;
+          const gl = clamp(1 - Math.abs(sd + 0.28) / 0.24, 0, 1);
+          if (gl > 0.01) { r += (252 - r) * gl * 0.5; g += (244 - g) * gl * 0.5; b += (220 - b) * gl * 0.5; }
+        }
+      }
+      const di = (py * LWc + px) * 4;
+      data[di] = r < 0 ? 0 : (r > 255 ? 255 : r);
+      data[di + 1] = g < 0 ? 0 : (g > 255 ? 255 : g);
+      data[di + 2] = b < 0 ? 0 : (b > 255 ? 255 : b);
+      data[di + 3] = 255;
+    }
+  }
+  lctx.putImageData(img, 0, 0);
+  t.imageSmoothingEnabled = true; t.imageSmoothingQuality = 'high';
+  t.drawImage(lrCv, 0, 0, LWc, LHc, 0, 0, TCH_W, TCH_H);
+
+  /* 2) 崖壁（按等距深度排序） */
+  for (let d = 0; d <= 2 * TCH - 2; d++) {
+    for (let i = Math.max(0, d - (TCH - 1)); i <= Math.min(TCH - 1, d); i++) {
+      const j = d - i, gx = tx0 + i, gy = ty0 + j;
+      if (gx < 0 || gy < 0 || gx >= N || gy >= N) continue;
+      const idx = gy * N + gx, tt = map[idx], el = ELEV[tt];
+      if (el <= 0) continue;
+      const ex = gx + 1 < N ? ELEV[map[gy * N + gx + 1]] : 0;
+      const ey = gy + 1 < N ? ELEV[map[(gy + 1) * N + gx]] : 0;
+      drawCliffEdge(t, lcx(i, j), lcy(i, j), el, ex, ey);
+    }
+  }
+  /* 3) 台面：32 / 80 / 120 三层，整层裁剪后复用底图像素并叠加受光渐变 */
+  for (const tier of [32, 80, 120]) {
+    t.save(); t.beginPath(); let any = false;
+    for (let j = 0; j < TCH; j++) for (let i = 0; i < TCH; i++) {
+      const gx = tx0 + i, gy = ty0 + j;
+      if (gx < 0 || gy < 0 || gx >= N || gy >= N) continue;
+      if (ELEV[map[gy * N + gx]] < tier) continue;
+      const cx = lcx(i, j), cy = lcy(i, j) - tier;
+      t.moveTo(cx, cy - hh); t.lineTo(cx + hw, cy); t.lineTo(cx, cy + hh); t.lineTo(cx - hw, cy); t.closePath(); any = true;
+    }
+    if (!any) { t.restore(); continue; }
+    t.clip();
+    t.drawImage(lrCv, 0, 0, LWc, LHc, 0, -tier, TCH_W, TCH_H);
+    for (let j = 0; j < TCH; j++) for (let i = 0; i < TCH; i++) {
+      const gx = tx0 + i, gy = ty0 + j;
+      if (gx < 0 || gy < 0 || gx >= N || gy >= N) continue;
+      const idx = gy * N + gx, tt = map[idx];
+      if (ELEV[tt] < tier) continue;
+      const cx = lcx(i, j), cy = lcy(i, j) - tier;
+      for (let k = 0; k < 3; k++) {
+        const hx = hash2(gx * 3 + k, gy * 5 + 1, S + 211), hy = hash2(gx * 5 + 1, gy * 3 + k, S + 213), hr = hash2(gx + k, gy + 2, S + 217);
+        const col = (tt === T.ROCK || tt === T.MOUNTAIN)
+          ? (hr > 0.55 ? (tt === T.MOUNTAIN ? 'rgba(236,234,226,.24)' : 'rgba(255,236,202,.22)') : 'rgba(92,84,76,.18)')
+          : (hr > 0.5 ? 'rgba(214,236,150,.20)' : 'rgba(58,116,80,.16)');
+        t.fillStyle = col;
+        t.beginPath(); t.ellipse(cx + (hx - 0.5) * 42, cy + (hy - 0.5) * 18, 9 + hr * 13, 3.6 + hr * 4.6, (hx - 0.5) * 0.9, 0, 6.2832); t.fill();
+      }
+    }
+    const lg = t.createLinearGradient(0, TCH_PAD - tier, TCH_W, TCH_H - tier);
+    lg.addColorStop(0, 'rgba(255,244,210,.20)'); lg.addColorStop(0.45, 'rgba(255,244,210,.04)'); lg.addColorStop(1, 'rgba(58,46,38,.14)');
+    t.fillStyle = lg; t.fillRect(0, 0, TCH_W, TCH_H);
+    t.restore();
+  }
+  /* 4) 台地边缘受光亮边 / 垂草 */
+  for (let d = 0; d <= 2 * TCH - 2; d++) {
+    for (let i = Math.max(0, d - (TCH - 1)); i <= Math.min(TCH - 1, d); i++) {
+      const j = d - i, gx = tx0 + i, gy = ty0 + j;
+      if (gx < 0 || gy < 0 || gx >= N || gy >= N) continue;
+      const idx = gy * N + gx, tt = map[idx], el = ELEV[tt];
+      if (el <= 0) continue;
+      const cx = lcx(i, j), cy = lcy(i, j) - el;
+      const ex = gx + 1 < N ? ELEV[map[gy * N + gx + 1]] : 0;
+      const ey = gy + 1 < N ? ELEV[map[(gy + 1) * N + gx]] : 0;
+      if (el > ey) {
+        t.lineCap = 'round';
+        t.strokeStyle = 'rgba(52,36,24,.5)'; t.lineWidth = 2.2;
+        t.beginPath(); t.moveTo(cx - hw, cy); t.lineTo(cx, cy + hh); t.stroke();
+        t.strokeStyle = 'rgba(255,236,196,.62)'; t.lineWidth = 1.7;
+        t.beginPath(); t.moveTo(cx - hw + 2, cy - 1.8); t.lineTo(cx - 2, cy + hh - 1.8); t.stroke();
+        t.fillStyle = tt === T.HIGHLAND ? 'rgba(150,204,104,.8)' : 'rgba(150,150,136,.62)';
+        for (let k = 0; k < 2; k++) {
+          const u = 0.26 + k * 0.44 + hash2(gx * 3 + k, gy, S + 231) * 0.16;
+          t.beginPath(); t.ellipse(cx - hw + u * TW, cy + (u - 0.5) * TH - 1.6, 6 + k * 2, 2.6, 0.46, 0, 6.2832); t.fill();
+        }
+      }
+      if (el > ex) {
+        t.lineCap = 'round';
+        t.strokeStyle = 'rgba(70,46,28,.42)'; t.lineWidth = 2;
+        t.beginPath(); t.moveTo(cx, cy + hh); t.lineTo(cx + hw, cy); t.stroke();
+        t.strokeStyle = 'rgba(255,248,220,.9)'; t.lineWidth = 2;
+        t.beginPath(); t.moveTo(cx + 2, cy + hh - 1.9); t.lineTo(cx + hw - 2, cy - 1.9); t.stroke();
+        t.fillStyle = tt === T.HIGHLAND ? 'rgba(176,224,120,.82)' : 'rgba(168,166,152,.6)';
+        for (let k = 0; k < 2; k++) {
+          const u = 0.3 + k * 0.4 + hash2(gx, gy * 3 + k, S + 233) * 0.16;
+          t.beginPath(); t.ellipse(cx + hw - u * TW, cy + (u - 0.5) * TH - 1.8, 6 + k * 2, 2.6, -0.46, 0, 6.2832); t.fill();
+        }
+      }
+    }
+  }
+  /* 5) 矢量细节（草簇 / 沙粒 / 落叶 / 岩纹 / 水面波光） */
+  for (let d = 0; d <= 2 * TCH - 2; d++) {
+    for (let i = Math.max(0, d - (TCH - 1)); i <= Math.min(TCH - 1, d); i++) {
+      const j = d - i, gx = tx0 + i, gy = ty0 + j;
+      if (gx < 0 || gy < 0 || gx >= N || gy >= N) continue;
+      const tt = map[gy * N + gx], hsh = hash2(gx, gy, S + 101);
+      if (tt <= T.SHALLOW) bakeWaterDetail(t, tt, lcx(i, j), lcy(i, j), hsh, S, gx, gy);
+      else bakeLandDetail(t, tt, lcx(i, j), lcy(i, j) - ELEV[tt], hsh, S, gx, gy);
+    }
+  }
+  return cv;
+}
+
+function drawTerrainChunked(G, g, camX, camY, gxMin, gxMax, gyMin, gyMax) {
+  const st = terrainChunkState;
+  if (!st || st.G !== G) return false;
+  const hw = TW / 2, hh = TH / 2;
+  const cx0 = Math.floor(gxMin / TCH), cx1 = Math.floor(gxMax / TCH);
+  const cy0 = Math.floor(gyMin / TCH), cy1 = Math.floor(gyMax / TCH);
+  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+    if (cx < 0 || cy < 0 || cx * TCH >= st.N || cy * TCH >= st.N) continue;
+    const key = (cy << 8) | cx;
+    let cv = st.chunks.get(key);
+    if (cv) { st.chunks.delete(key); st.chunks.set(key, cv); }
+    else {
+      cv = buildTerrainChunk(st, cx, cy);
+      st.chunks.set(key, cv);
+      if (st.chunks.size > TCH_CACHE) { const oldKey = st.chunks.keys().next().value; st.chunks.delete(oldKey); }
+    }
+    const tx0 = cx * TCH, ty0 = cy * TCH;
+    const dx = camX + (tx0 - ty0) * hw - TCH * hw;
+    const dy = camY + (tx0 + ty0) * hh - TCH_PAD;
+    // 只贴屏幕覆盖到的部分，避免把画布外的大块也交给合成器
+    const sx0 = Math.max(0, dx), sy0 = Math.max(0, dy);
+    const sx1 = Math.min(W, dx + TCH_W), sy1 = Math.min(H, dy + TCH_H);
+    if (sx1 <= sx0 || sy1 <= sy0) continue;
+    g.drawImage(cv, sx0 - dx, sy0 - dy, sx1 - sx0, sy1 - sy0, sx0, sy0, sx1 - sx0, sy1 - sy0);
+  }
+  return true;
+}
+
+/* 大岛小地图：预缩放底图 + 已探索区域点亮 + 篝火 / 洞穴 / 巨榕标记；最多 0.45 秒刷新一次 */
+function drawBigMinimap(G, g, mx, my, ms, p) {
+  const st = terrainChunkState;
+  if (!st || st.G !== G) return false;
+  const N = st.N, map = st.map;
+  if (!st.miniCv) {
+    st.miniCv = document.createElement('canvas'); st.miniCv.width = MINI_N; st.miniCv.height = MINI_N;
+    st.miniCtx = st.miniCv.getContext('2d');
+  }
+  const now = (typeof mtime === 'number' ? mtime : 0);
+  if (st.miniSeen !== G.seenCount || now - st.miniAt > 0.45 || st.miniSeen === -1) {
+    const img = st.miniCtx.createImageData(MINI_N, MINI_N), d = img.data, bd = st.miniBaseData;
+    for (let py = 0; py < MINI_N; py++) {
+      const gy = Math.min(N - 1, Math.floor(py * N / MINI_N));
+      for (let px = 0; px < MINI_N; px++) {
+        const gx = Math.min(N - 1, Math.floor(px * N / MINI_N));
+        const di = (py * MINI_N + px) * 4;
+        if (G.seen[gy * N + gx]) {
+          d[di] = bd[di]; d[di + 1] = bd[di + 1]; d[di + 2] = bd[di + 2]; d[di + 3] = 255;
+        } else {
+          const col = MINI_COL[map[gy * N + gx]] || MINI_COL[0];
+          d[di] = 10 + col[0] * 0.14; d[di + 1] = 22 + col[1] * 0.16; d[di + 2] = 38 + col[2] * 0.18; d[di + 3] = 255;
+        }
+      }
+    }
+    st.miniCtx.putImageData(img, 0, 0);
+    const cell = MINI_N / N;
+    const mark = o => {
+      if (!G.seen[o.y * N + o.x]) return;
+      const x = o.x * cell, y = o.y * cell, sz = Math.max(2.2, cell * 1.4);
+      if (((o.t === 'campfire' || o.t === 'stove') && o.lit) || o.t === 'cavehome') { st.miniCtx.fillStyle = '#ff9d2e'; st.miniCtx.fillRect(x - sz / 2, y - sz / 2, sz, sz); }
+      else if (o.t === 'wreck' || o.t === 'greatbanyan') { st.miniCtx.fillStyle = o.t === 'greatbanyan' ? '#7fe08a' : '#e9c46a'; st.miniCtx.fillRect(x - sz / 2, y - sz / 2, sz, sz); }
+      else if (o.t === 'quarry') { st.miniCtx.fillStyle = 'rgba(230,226,216,.85)'; st.miniCtx.fillRect(x - 1, y - 1, 2.2, 2.2); }
+    };
+    if (G._tickObjs) for (const o of G._tickObjs) mark(o);
+    if (G._shelterObjs) for (const o of G._shelterObjs) mark(o);
+    if (G.greatBanyan) mark(G.greatBanyan);
+    if (G.objs) for (const o of G.objs) { if (o.t === 'wreck' || o.t === 'quarry') mark(o); }
+    st.miniSeen = G.seenCount; st.miniAt = now;
+  }
+  g.imageSmoothingEnabled = false;
+  g.drawImage(st.miniCv, mx, my, ms, ms);
+  g.imageSmoothingEnabled = true;
+  const cell = ms / N;
+  g.fillStyle = '#fff'; g.fillRect(mx + p.x * cell - 2, my + p.y * cell - 2, 4, 4);
+  return true;
+}

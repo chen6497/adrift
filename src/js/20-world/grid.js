@@ -52,6 +52,7 @@ const OBJ_COL_R = {
   campfire: 0.26, shelter: 0.48, bamboohut: 0.50, stonehouse: 0.56,
   cave: 0.50, cavehome: 0.50, bamboo: 0.30, banana: 0.30, papaya: 0.32,
   hive: 0.28, spout: 0.26, stove: 0.28, rack: 0.32, banyan: 0.50,
+  greatbanyan: 1.12, quarry: 0.58,
   ironwood: 0.50, teak: 0.50, fir: 0.44, oak: 0.38, birch: 0.36,
   pandanus: 0.34, mangrove: 0.30, betel: 0.30, fanpalm: 0.32, birdcolony: 0.34,
 };

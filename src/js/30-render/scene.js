@@ -1,7 +1,7 @@
 /* ---------- 主场景渲染 ---------- */
 let camSX = 0, camSY = 0, camSG = null, grainPat = null;
 /* 各物件从脚底锚点向上的绘制高度（同时用于：遮挡主角时半透明、F 标记位置、鼠标悬停命中框） */
-const OBJ_HOFF = { pond: 36, fish: 36, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cavehome: 74, campfire: 64, chest: 46, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
+const OBJ_HOFF = { pond: 36, fish: 36, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cavehome: 74, quarry: 60, greatbanyan: 265, campfire: 64, chest: 46, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
   pandanus: 84, seagrape: 26, saltgrass: 24, glasswort: 26, mangrove: 74, oyster: 26, barnacle: 26, turtlenest: 18, turtle: 40, birdcolony: 76,
   betel: 128, fanpalm: 86, banyan: 142, ironwood: 150, teak: 152, fir: 132, oak: 112, birch: 122, willow: 42, bilberry: 36, moss: 20, lichen: 20,
   snake: 34, boar: 54, lizard: 22, gecko: 30, butterfly: 42, beetle: 20, ant: 18, hermit: 20, starfish: 16, urchin: 16, seaweed: 14, sargassum: 18 };
@@ -25,8 +25,18 @@ function renderGame(G, time, dt) {
 
   ctx.fillStyle = '#179ec2'; ctx.fillRect(0, 0, W, H);
 
-  // 1) 预烘焙地表：只裁出屏幕内那一块再缩放贴上来（大地图时不再每帧采样整张 5k~7k 宽的底图）
-  if (terrainCv) {
+  // 视口对应的图块范围（先算，地表分块 / 雾 / 实体 / 浪花都用它）
+  const toIso = (sx, sy) => { const u = sx - camX, v = sy - camY; return [u / TW + v / TH, v / TH - u / TW]; };
+  const cs = [toIso(0, 0), toIso(W, 0), toIso(0, H), toIso(W, H)];
+  let gxMin = 1e9, gxMax = -1e9, gyMin = 1e9, gyMax = -1e9;
+  for (const c of cs) { gxMin = Math.min(gxMin, c[0]); gxMax = Math.max(gxMax, c[0]); gyMin = Math.min(gyMin, c[1]); gyMax = Math.max(gyMax, c[1]); }
+  gxMin = Math.max(0, Math.floor(gxMin) - 1); gxMax = Math.min(N - 1, Math.ceil(gxMax) + 1);
+  gyMin = Math.max(0, Math.floor(gyMin) - 1); gyMax = Math.min(N - 1, Math.ceil(gyMax) + 1);
+
+  // 1) 地表：小地图沿用整张预烘焙；v0.30 的 600~1400 大岛按 14×14 分块懒烘焙 + 视口裁剪贴图
+  if (terrainChunkState && terrainChunkState.G === G) {
+    drawTerrainChunked(G, ctx, camX, camY, gxMin, gxMax, gyMin, gyMax);
+  } else if (terrainCv) {
     const lw = N * TW, lh = N * TH + TOY + 30;
     const dx = camX - N * hw, dy = camY - TOY;
     const x0 = Math.max(0, dx), y0 = Math.max(0, dy), x1 = Math.min(W, dx + lw), y1 = Math.min(H, dy + lh);
@@ -37,14 +47,6 @@ function renderGame(G, time, dt) {
         x0, y0, x1 - x0, y1 - y0);
     }
   }
-
-  // 视口对应的图块范围
-  const toIso = (sx, sy) => { const u = sx - camX, v = sy - camY; return [u / TW + v / TH, v / TH - u / TW]; };
-  const cs = [toIso(0, 0), toIso(W, 0), toIso(0, H), toIso(W, H)];
-  let gxMin = 1e9, gxMax = -1e9, gyMin = 1e9, gyMax = -1e9;
-  for (const c of cs) { gxMin = Math.min(gxMin, c[0]); gxMax = Math.max(gxMax, c[0]); gyMin = Math.min(gyMin, c[1]); gyMax = Math.max(gyMax, c[1]); }
-  gxMin = Math.max(0, Math.floor(gxMin) - 1); gxMax = Math.min(N - 1, Math.ceil(gxMax) + 1);
-  gyMin = Math.max(0, Math.floor(gyMin) - 1); gyMax = Math.min(N - 1, Math.ceil(gyMax) + 1);
 
   // 1b) 退潮：潮间带露出湿沙（软边沙洲贴图自然叠合，按潮位淡入淡出）
   if (G.tidal && G.tide !== undefined) {
@@ -80,14 +82,14 @@ function renderGame(G, time, dt) {
   }
 
   // 2) 岸边动态浪花：白色泡沫带随潮位涨落、朝岸方向一进一退（软白泡沫团 + 主浪线 + 飞溅泡沫珠）
-  if (G.shore) {
+  if (G.shore || G._shoreBuckets) {
     const tideK = G.tide === undefined ? 0.5 : G.tide;
     ctx.lineCap = 'round';
-    for (let i = 0; i < G.shore.length; i++) {
-      const s0 = G.shore[i], fx = s0[0], fy = s0[1], ndx = s0[2] || 0, ndy = s0[3] || 0;
+    const drawShoreOne = (s0, i) => {
+      const fx = s0[0], fy = s0[1], ndx = s0[2] || 0, ndy = s0[3] || 0;
       const sxp = (fx - fy) * hw + camX, syp = (fx + fy) * hh + camY + hh;
-      if (sxp < -70 || sxp > W + 70 || syp < -50 || syp > H + 50) continue;
-      if (!G.seen[fy * N + fx]) continue;
+      if (sxp < -70 || sxp > W + 70 || syp < -50 || syp > H + 50) return;
+      if (!G.seen[fy * N + fx]) return;
       // 指向岸的法线（屏幕空间）
       let ux = (ndx - ndy) * hw * 0.3, uy = (ndx + ndy) * hh * 0.3;
       if (!ux && !uy) { ux = 0; uy = 6; }
@@ -127,6 +129,19 @@ function renderGame(G, time, dt) {
         ctx.fillStyle = `rgba(255,255,255,${(0.3 + 0.5 * kk) * (0.5 + ht * 0.5)})`;
         ctx.beginPath(); ctx.arc(bxp, byp, 0.9 + ht * 1.3 * (0.6 + kk * 0.6), 0, 6.2832); ctx.fill();
       }
+    };
+    if (G._shoreBuckets) {
+      // 大岛：只遍历视口覆盖到的岸线桶，避免每帧检查整圈海岸线
+      let si = 0;
+      const bx0 = Math.max(0, Math.floor((gxMin - 2) / 16)), bx1 = Math.floor((gxMax + 2) / 16);
+      const by0 = Math.max(0, Math.floor((gyMin - 2) / 16)), by1 = Math.floor((gyMax + 2) / 16);
+      for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
+        const arr = G._shoreBuckets.get((by << 8) | bx);
+        if (!arr) continue;
+        for (let k = 0; k < arr.length; k++) drawShoreOne(arr[k], si++);
+      }
+    } else if (G.shore) {
+      for (let i = 0; i < G.shore.length; i++) drawShoreOne(G.shore[i], i);
     }
   }
 
@@ -198,8 +213,10 @@ function renderGame(G, time, dt) {
   // 4) 实体按深度排序
   const ents = [];
   const inView = (sx, sy) => sx > -150 && sx < W + 150 && sy > -30 && sy < H + 190;
-  for (let i = 0; i < G.objs.length; i++) {
-    const o = G.objs[i];
+  // 只取视口附近的物件桶（视口外多留 5 格给高树冠 / 巨榕），不再每帧扫全量几万个物件
+  const visObjs = getObjsInRect(G, gxMin - 5, gxMax + 5, gyMin - 5, gyMax + 5, []);
+  for (let i = 0; i < visObjs.length; i++) {
+    const o = visObjs[i];
     const sxp = (o.x - o.y) * hw + camX, syp = (o.x + o.y) * hh + camY + hh - ELEV[G.map[o.y * N + o.x]];
     if (!inView(sxp, syp)) continue;
     if (!G.seen[o.y * N + o.x]) continue;
@@ -495,19 +512,24 @@ function renderGame(G, time, dt) {
     const my = Math.max(108, Math.round(14 + 136 * (typeof HUD_SCALE === 'number' ? HUD_SCALE : 1)));
     ctx.fillStyle = 'rgba(10,16,28,.86)'; ctx.fillRect(mx - 8, my - 8, ms + 16, ms + 16);
     ctx.strokeStyle = 'rgba(233,196,106,.5)'; ctx.lineWidth = 1; ctx.strokeRect(mx - 8, my - 8, ms + 16, ms + 16);
-    const cell = ms / N;
-    const mini = ['#0f5f96', '#2fb4c4', '#f7e6bb', '#96cf63', '#3c8848', '#a8c170', '#cabf9d'];
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      if (!G.seen[y * N + x]) continue;
-      ctx.fillStyle = mini[G.map[y * N + x]];
-      ctx.fillRect(mx + x * cell, my + y * cell, Math.ceil(cell), Math.ceil(cell));
+    if (terrainChunkState && terrainChunkState.G === G) {
+      // 大岛：预缩放底图 + 已探索点亮 + 缓存标记，不再每帧遍历 880×880 全图
+      drawBigMinimap(G, ctx, mx, my, ms, p);
+    } else {
+      const cell = ms / N;
+      const mini = ['#0f5f96', '#2fb4c4', '#f7e6bb', '#96cf63', '#3c8848', '#a8c170', '#cabf9d', '#b2aa98'];
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        if (!G.seen[y * N + x]) continue;
+        ctx.fillStyle = mini[G.map[y * N + x]];
+        ctx.fillRect(mx + x * cell, my + y * cell, Math.ceil(cell), Math.ceil(cell));
+      }
+      for (const o of G.objs) {
+        if (!G.seen[o.y * N + o.x]) continue;
+        if (((o.t === 'campfire' || o.t === 'stove') && o.lit) || o.t === 'cavehome' || o.t === 'greatbanyan') { ctx.fillStyle = o.t === 'greatbanyan' ? '#7fe08a' : '#ff9d2e'; ctx.fillRect(mx + o.x * cell - 1, my + o.y * cell - 1, Math.max(3, cell), Math.max(3, cell)); }
+        if (o.t === 'wreck') { ctx.fillStyle = '#e9c46a'; ctx.fillRect(mx + o.x * cell - 1, my + o.y * cell - 1, Math.max(3, cell), Math.max(3, cell)); }
+      }
+      ctx.fillStyle = '#fff'; ctx.fillRect(mx + p.x * cell - 2, my + p.y * cell - 2, 4, 4);
     }
-    for (const o of G.objs) {
-      if (!G.seen[o.y * N + o.x]) continue;
-      if (((o.t === 'campfire' || o.t === 'stove') && o.lit) || o.t === 'cavehome') { ctx.fillStyle = '#ff9d2e'; ctx.fillRect(mx + o.x * cell - 1, my + o.y * cell - 1, Math.max(3, cell), Math.max(3, cell)); }
-      if (o.t === 'wreck') { ctx.fillStyle = '#e9c46a'; ctx.fillRect(mx + o.x * cell - 1, my + o.y * cell - 1, Math.max(3, cell), Math.max(3, cell)); }
-    }
-    ctx.fillStyle = '#fff'; ctx.fillRect(mx + p.x * cell - 2, my + p.y * cell - 2, 4, 4);
     ctx.fillStyle = '#c9d4e4'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('已探索 ' + Math.round(G.seenCount / (N * N) * 100) + '%', mx + ms / 2, my + ms + 2);
   }

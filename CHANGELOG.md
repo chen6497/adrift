@@ -1,5 +1,33 @@
 # 更新记录
 
+## v0.30 — 880 级长条大岛 · 中央岩山与无限矿脉 · 千年巨榕 · 背包主动丢弃
+- **岛屿尺寸全线 ×10，并改为长条岛**（`src/index.html`、`src/js/50-ui/screens.js`、`src/js/20-world/gen.js`、`src/js/10-data/terrain.js`）：
+  - 开局可选的 4 档岛屿尺寸由 `60 / 88 / 112 / 140` 放大为 `600 / 880（默认） / 1120 / 1400`，界面文案说明为长条岛。
+  - `genWorld` 重写：岛屿改用旋转 `-0.62rad` 的弧形长条椭圆轮廓（长轴半长 `0.43N`、短轴半宽 `0.15N`，中段弯曲并叠加多尺度噪声），呈类似台湾 / 日本本岛的狭长弧形；`WORLD_SHAPE` 记录岛心、山脉中心与尺寸供开局布置使用。
+  - 地形生成加入粗网格噪声 + 双线性插值（`step=3` 于大岛），880 生成耗时由约 20s 降到约 4s，外形保持一致。
+  - 出生点改为优先选择「紧贴内陆草地 / 丛林的岸边沙滩」，并在随地图放大的半径内搜索最近草地/丛林补齐干草、浆果、藤蔓、清热草、野花、香蕉等起步资源，避免大岛宽沙滩导致开局只有沙地。
+- **中央岩石山 + 山体洞穴 + 无限矿脉**（`terrain.js` 新增 `T.MOUNTAIN = 7`、`ELEV[7] = 120`；`20-world/newgame.js`、`10-data/objdef.js`、`20-world/grid.js`、`40-logic/actions.js`、`hover.js`、`terrain-bake.js`）：
+  - 山脉位于弧形岛脊一侧（`t=-0.34`、半径 `0.095N`），由外向内 `HIGHLAND → ROCK → MOUNTAIN` 连续过渡，山根直接压接整块陆地，没有漂浮孤石；岩山与山体在分块地表中有独立配色、岩纹与 120px 抬高台面。
+  - 删除旧版散落全岛的随机小洞穴（`newgame.js` 3b 分支清空），改为沿山体按 3 个朝向布置 **2~3 处可挖洞穴**（三个种子实测均为 3 处，落在岩石 / 岩山格上；仍需要石镐凿开）。
+  - 山体各处生成 **10 处「山体矿脉」`quarry`**（新物件，`OBJ_HOFF=60`）：带石镐一次采 3 石块 + 65% 燧石，徒手采 1 石块；`infinite: true`，采集后 `avail` 永不置空，可无限反复开采。
+  - 新增 `quarry` 绘制（`objects/forest.js`）：半嵌山坡的大块矿岩 + 岩缝淡金石脉 + 细碎高光；加入物件贴图缓存。
+- **删除普通榕树，只留岛中央唯一「千年巨榕」**（`gen.js`、`newgame.js`、`state.js`、`update.js`、`targeting.js`、`hover.js`、`forest.js`、`objects/index.js`）：
+  - 普通 `banyan` 从丛林密度表与 `GROVE_SPECIES` 种群中全部移除（三个种子实测 `banyan = 0`）；岛中央 `(N-1)/2` 留出 6.5 格平整草地并清出巨榕周围空地。
+  - 新物件 `greatbanyan`（`OBJ_HOFF=265`，碰撞半径 1.12）：在岛中央生成唯一一棵，`G.greatBanyan` 持有引用并在读档 `rebuildWorldIndex` 时重新定位；外观为板根 + 粗壮树干 + 垂地气根 + 巨伞树冠 + 老榕果（可随风轻摆）。
+  - 功能：`nearGreatBanyan` 半径 5.2 格内雨天挡雨并保护火堆不被淋灭；**暂时没有睡眠 / 防风 / 精神等其他效果**；按 F「仰望」提示其当前用途；小地图以绿色标记岛心巨榕。
+- **大岛性能与存档改造**：
+  - **地表分块渲染**（`30-render/terrain-bake.js`、`scene.js`）：`size > 180` 不再整图预烘焙，改为 14×14 图块（896×584 canvas）按视口懒烘焙、LRU 缓存 28 块；全局只计算一次海陆 SDF 距离场与按桶组织的岸线浪花；小地图改为 220×220 预缩放底图 + 已探索区域点亮 + 营火 / 洞穴 / 巨榕 / 矿脉标记（0.45s 节流）。
+  - **空间索引**（`40-logic/state.js`）：新增 16×16 格物件桶 `_objBuckets`、`_tickObjs`（营火 / 泥灶 / 盐池 / 套索）、`_shelterObjs`；`getObjsInRect` / `getNearbyObjs` 供渲染、悬停、交互目标、近火与近庇护所判定使用，不再全量遍历 `G.objs`；`registerObj` / `indexRemoveObj` 维护索引，`removeObj` 改为尾元素换位 O(1) 删除；`craft.js` 新建物件统一走 `registerObj`。
+  - **存档压缩**（`20-world/save.js` 重写）：地图用 RLE 游程 + base64（与原始字节 base64 二选一）压缩；`seen` 按 1 bit/格打包；`tidal` 不存读档重算；物件省略默认字段。880 岛含 1.4 万物件实测存档约 **400 KB**（旧版未压缩会超出 localStorage 上限）；读档后 `_mapEnc` 保持压缩串，二次保存仍约 404 KB。
+  - 大岛自动存档间隔改为 45 秒并缓存 `_mapEnc`；`respawnTick` 全局 0.2 秒节流检查一次；HUD 新增「巨榕避雨」状态标签。
+- **背包主动丢弃**（`50-ui/bag-panel.js`、`styles/bag.css`、`src/index.html`）：
+  - 每格右下角常驻「丢1」「丢全」按钮（不再只在悬停时出现），新增 `dropAllItem`；丢弃整组会清空格子并提示；背包底部说明文案同步更新。
+- **测试**：
+  - `node build.mjs` 通过（68 个 JS 模块 / 8 个 CSS / 13389 行 JS / 产物 5913470 bytes / `node --check` 通过）。
+  - Node 生成回归：600 / 880 / 1400 岛轮廓均为狭长弧形，880 陆地约占 13.2%、山脉（岩山+岩石）约 2.3 万格；三种子 880 开局均为 0 普通榕树、1 巨榕、3 洞穴、10 山体矿脉、12k~14k 物件、3 片大型竹林（每片 420~760 株），出生点 15 格内均有草地/丛林；880 存档压缩往返一致（map/seen/objs/索引/巨榕引用）。
+  - 内置浏览器实机（880×880 / 720s 一天）：开局、跑步、跨区域探索、巨榕与矿脉外观、矿脉 F 开采（徒手采得石块且目标持续可采）、山体洞穴 F 交互、背包 B 面板与「丢1」实际扣除、存档继续均正常，控制台 0 报错；无头环境约 32fps，地表分块拼接无明显接缝。
+- **文档**：`荒岛求生·游戏百科.md` 同步更新岛屿尺寸、长条岛、岩山、矿脉、千年巨榕、背包丢弃与大岛性能说明，并覆盖同步到飞书云盘。
+
 ## v0.29 — WebAudio 音效与动态配乐（零外部音频）· 打斗伤害弹出数字 · 背包 20 格上限与木箱
 - **音效与音乐（纯 WebAudio 实时合成，不引入任何外部音频文件）**（新增 `src/js/60-audio/audio.js`、`src/js/60-audio/music.js`；`build.mjs` 在 `40-logic/ending.js` 后登记两个模块）：
   - **`SND` 音频引擎**：`master → compressor → destination`，分 `sfxBus` / `musicBus` / `ambBus` 三路总线；振荡器（`sndOsc`）与共享噪声缓冲（`sndNoise`）合成；`SFX_DEFS` 约 30 种音效——`click / uiOpen / uiClose / swing / hit / crit / hurt / critHurt / dodge / chop / pick / rustle / pickup / splash / eat / drink / craft / build / ignite / cook / step / victory / levelup / deny / thunder / chestOpen / chestClose / store / ack / warn / ending`；`sfx(name,opt)` 带同类最小间隔节流，避免连点叠音爆音。

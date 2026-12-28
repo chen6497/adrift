@@ -112,6 +112,7 @@ function updateHUD(force) {
   const nearFire = nearLitFire(p.x, p.y, 3.4), shel = nearShelter(p.x, p.y, 3.2);
   if (nearFire) tags.push('<span class="tag ok">火堆取暖</span>');
   if (shel) tags.push('<span class="tag ok">庇护所避雨</span>');
+  else if (G.weather && (G.weather.type === 'rain' || G.weather.type === 'storm') && typeof nearGreatBanyan === 'function' && nearGreatBanyan(p.x, p.y, GREAT_BANYAN_RAIN_R)) tags.push('<span class="tag ok">巨榕树冠挡雨</span>');
   if (G.wind > 0) tags.push(`<span class="tag ${G.wind >= 2 ? '' : 'info'}">${windName(G.wind)}</span>`);
   if (typeof isBeastNightNow === 'function' && isBeastNightNow()) {
     if (nearFire) tags.push('<span class="tag ok">火堆驱兽</span>');
@@ -120,7 +121,7 @@ function updateHUD(force) {
       tags.push(`<span class="tag">夜·无火 · 野兽 ${bp}%</span>`);
     }
   }
-  if (G.objs.some(o => SHELTERS[o.t] && o.t !== 'cavehome' && o.maxDur && o.dur / o.maxDur <= 0.35)) tags.push('<span class="tag">庇护所耐久告急</span>');
+  if ((G._shelterObjs || G.objs).some(o => SHELTERS[o.t] && o.t !== 'cavehome' && o.maxDur && o.dur / o.maxDur <= 0.35)) tags.push('<span class="tag">庇护所耐久告急</span>');
   if (G.tideExposed && G.tidal && G.tidal[Math.floor(p.y) * G.size + Math.floor(p.x)]) tags.push('<span class="tag info">滩涂赶海</span>');
   const wx = G.weather.type;
   if (wx === 'rain' || wx === 'storm') tags.push('<span class="tag info">' + wxName[wx] + '</span>');

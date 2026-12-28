@@ -77,16 +77,113 @@ function toast(msg, cls) {
   setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 650); }, 3600);
 }
 
-function removeObj(o) {
-  const i = G.objs.indexOf(o); if (i < 0) return;
-  const N = G.size;
-  G.grid[o.y * N + o.x] = -1;
-  G.objs.splice(i, 1);
-  for (let k = i; k < G.objs.length; k++) { G.objs[k].id = k; G.grid[G.objs[k].y * N + G.objs[k].x] = k; }
+/* =========================================================
+ * 世界物件空间索引（v0.30 大岛优化）
+ *   - 880×880 / 1400×1400 的岛上物件数万，旧版每帧 / 每次悬停 / 每次找目标都扫全量 G.objs，
+ *     探索越远越卡；现在统一放进 16×16 格的空间桶，渲染 / 碰撞目标 / 近邻判定只查附近桶。
+ *   - 物件数组采用「尾元素换位删除」，拾取一个小物件不再 O(n) 重排几万个 id。
+ * ========================================================= */
+const OBJ_BKT = 16, OBJ_BKT_SHIFT = 4;
+const TICK_TYPES = { campfire: 1, stove: 1, saltpan: 1, snare: 1 };
+function objBktKey(x, y) { return (((y >> OBJ_BKT_SHIFT) << 8) | (x >> OBJ_BKT_SHIFT)); }
+function indexAddObj(G, o) {
+  if (!G._objBuckets) G._objBuckets = new Map();
+  const k = objBktKey(o.x, o.y);
+  let arr = G._objBuckets.get(k);
+  if (!arr) { arr = []; G._objBuckets.set(k, arr); }
+  arr.push(o);
+  if (TICK_TYPES[o.t]) { if (!G._tickObjs) G._tickObjs = []; G._tickObjs.push(o); }
+  if (SHELTERS[o.t]) { if (!G._shelterObjs) G._shelterObjs = []; G._shelterObjs.push(o); }
+}
+function indexRemoveObj(G, o) {
+  if (G._objBuckets) {
+    const arr = G._objBuckets.get(objBktKey(o.x, o.y));
+    if (arr) {
+      const i = arr.indexOf(o);
+      if (i >= 0) { arr[i] = arr[arr.length - 1]; arr.pop(); }
+      if (!arr.length) G._objBuckets.delete(objBktKey(o.x, o.y));
+    }
+  }
+  for (const key of ['_tickObjs', '_shelterObjs']) {
+    const list = G[key];
+    if (!list) continue;
+    const i = list.indexOf(o);
+    if (i >= 0) { list[i] = list[list.length - 1]; list.pop(); }
+  }
+}
+function rebuildWorldIndex(g) {
+  if (!g) return;
+  g._objBuckets = new Map(); g._tickObjs = []; g._shelterObjs = [];
+  const N = g.size;
+  for (let i = 0; i < g.objs.length; i++) {
+    const o = g.objs[i];
+    o.id = i;
+    if (o.avail === undefined) o.avail = true;
+    if (o.regrow === undefined) o.regrow = 0;
+    if (o.x >= 0 && o.y >= 0 && o.x < N && o.y < N) g.grid[o.y * N + o.x] = i;
+    indexAddObj(g, o);
+  }
+  g.greatBanyan = null;
+  for (const o of g.objs) if (o.t === 'greatbanyan') { g.greatBanyan = o; break; }
+  g._respawnAcc = 0;
+  g._miniAt = 0; g._miniSeen = -1; g._miniCv = null; g._miniMap = null;
+}
+/* 取矩形图块范围内的物件（渲染 / 悬停用；少量桶遍历，不再每帧扫全量 G.objs） */
+function getObjsInRect(G, gx0, gx1, gy0, gy1, out) {
+  out = out || [];
+  if (!G._objBuckets) rebuildWorldIndex(G);
+  const S = OBJ_BKT_SHIFT;
+  const bx0 = Math.max(0, Math.floor(gx0 / OBJ_BKT)), bx1 = Math.floor(gx1 / OBJ_BKT);
+  const by0 = Math.max(0, Math.floor(gy0 / OBJ_BKT)), by1 = Math.floor(gy1 / OBJ_BKT);
+  for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
+    const arr = G._objBuckets.get((by << 8) | bx);
+    if (!arr) continue;
+    for (let i = 0; i < arr.length; i++) out.push(arr[i]);
+  }
+  return out;
+}
+/* 取 (x,y) 半径 r 格内的物件（等价于旧版遍历全图筛距离，结果更少更快） */
+function getNearbyObjs(G, x, y, r, out) {
+  out = out || [];
+  if (!G._objBuckets) rebuildWorldIndex(G);
+  const bx0 = Math.max(0, Math.floor((x - r) / OBJ_BKT)), bx1 = Math.floor((x + r) / OBJ_BKT);
+  const by0 = Math.max(0, Math.floor((y - r) / OBJ_BKT)), by1 = Math.floor((y + r) / OBJ_BKT);
+  for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
+    const arr = G._objBuckets.get((by << 8) | bx);
+    if (!arr) continue;
+    for (let i = 0; i < arr.length; i++) out.push(arr[i]);
+  }
+  return out;
 }
 
+function removeObj(o) {
+  if (!G || !o) return;
+  const i = (o.id >= 0 && o.id !== undefined && G.objs[o.id] === o) ? o.id : G.objs.indexOf(o);
+  if (i < 0) return;
+  const N = G.size, gi = o.y * N + o.x;
+  if (gi >= 0 && gi < N * N && G.grid[gi] === i) G.grid[gi] = -1;
+  const last = G.objs.pop();
+  if (i < G.objs.length) {
+    G.objs[i] = last; last.id = i;
+    const lgi = last.y * N + last.x;
+    if (lgi >= 0 && lgi < N * N) G.grid[lgi] = i;
+  }
+  o.id = -1;
+  indexRemoveObj(G, o);
+  if (G.greatBanyan === o) G.greatBanyan = null;
+}
+
+function registerObj(o) {
+  const N = G.size;
+  o.id = G.objs.length;
+  if (o.avail === undefined) o.avail = true;
+  if (o.regrow === undefined) o.regrow = 0;
+  G.objs.push(o);
+  G.grid[o.y * N + o.x] = o.id;
+  indexAddObj(G, o);
+  return o;
+}
 function addObj(t, x, y, extra) {
-  const N = G.size, id = G.objs.length;
-  const o = Object.assign({ id, t, x, y, avail: true, regrow: 0 }, extra || {});
-  G.objs.push(o); G.grid[y * N + x] = id; return o;
+  const o = Object.assign({ t, x, y, avail: true, regrow: 0 }, extra || {});
+  return registerObj(o);
 }

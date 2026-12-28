@@ -25,9 +25,13 @@
 .bslot .bsNm{font-size:10.5px;color:#d5deeb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin-top:1px;}
 .bslot .bsCt{position:absolute;right:5px;top:3px;font-size:11px;color:var(--gold);font-weight:700;}
 .bslot .bsEq{position:absolute;left:4px;bottom:2px;font-size:9px;color:#7fb069;}
-.bslot .bsDrop{position:absolute;right:3px;bottom:3px;font-size:9.5px;padding:1px 4px;border-radius:4px;
-  background:#3a1f24;border:1px solid #7a3a3f;color:#f0b3b3;opacity:0;transition:opacity .12s;}
+.bslot .bsDropWrap{position:absolute;right:3px;bottom:3px;display:flex;gap:3px;}
+.bslot .bsDrop{font-size:9.5px;padding:1px 4px;border-radius:4px;line-height:1.35;
+  background:#3a1f24;border:1px solid #7a3a3f;color:#f0b3b3;opacity:.82;transition:opacity .12s,background .12s;}
+.bslot .bsDrop:hover{opacity:1;background:#57282f;}
 .bslot:hover .bsDrop{opacity:1;}
+.bslot .bsIdx{font-size:9px;}
+.bslot{padding-bottom:17px;}
 .bslot .bsBtns{position:absolute;right:3px;bottom:3px;display:flex;gap:3px;}
 .bslot .bsAct{font-size:9.5px;padding:1px 4px;border-radius:4px;background:#20324c;border:1px solid #3a557f;color:#cfe0f5;}
 .bslot .bsAct:hover{border-color:var(--gold);color:#ffe6a4;}

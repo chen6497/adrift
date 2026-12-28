@@ -104,9 +104,9 @@ function updateGame(dt) {
   const rain = wx === 'rain' || wx === 'storm';
   if (rain && wx === 'storm' && rnd() < gdt * 0.12) { G.lightning = 1; if (typeof sfx === 'function') sfx('thunder'); }
   if (G.lightning > 0) G.lightning = Math.max(0, G.lightning - gdt * 2.4);
-  for (const o of G.objs) {
+  for (const o of (G._tickObjs || G.objs)) {
     if ((o.t === 'campfire' || o.t === 'stove') && o.lit) {
-      const sheltered = nearShelter(o.x + 0.5, o.y + 0.5, 3.2) || o.t === 'stove';
+      const sheltered = nearShelter(o.x + 0.5, o.y + 0.5, 3.2) || o.t === 'stove' || nearGreatBanyan(o.x + 0.5, o.y + 0.5, GREAT_BANYAN_RAIN_R);
       let loss = o.t === 'stove' ? 0.10 : 0.16;
       if (rain && !sheltered) loss = wx === 'storm' ? 3.0 : 2.0;
       o.fuel -= loss * dg;
@@ -127,8 +127,10 @@ function updateGame(dt) {
       if (rnd() < 0.46) { o.catch = 'rabbit'; toast('套索陷阱那边有动静——去看看！', 'good'); }
     }
   }
-  /* 可再生资源刷新：按各自内置 CD 全局推进（不依赖玩家位置，见 40-logic/respawn.js） */
-  respawnTick();
+  /* 可再生资源刷新：按各自内置 CD 全局推进（不依赖玩家位置，见 40-logic/respawn.js）
+   v0.30：大岛物件多，改为每 0.2 现实秒全局检查一次（到点即刷新，精度足够且省掉每帧全量扫描） */
+  G._respawnAcc = (G._respawnAcc || 0) + gdt;
+  if (G._respawnAcc >= 0.2) { G._respawnAcc = 0; respawnTick(); }
   /* 风损：按游戏分钟全局结算，风越大、庇护所等级越低掉耐久越快，归零即坍塌留废墟 */
   tickShelterWeather(dg);
   /* 夜间野兽：醒着在屋外 / 附近无火时，每 15 游戏秒判定一次（暂停不走、倍速同步加快） */
@@ -138,6 +140,7 @@ function updateGame(dt) {
   /* 状态结算 */
   const nearFire = nearLitFire(p.x, p.y, 3.4);
   const shel = nearShelter(p.x, p.y, 3.2);
+  const banyanShel = nearGreatBanyan(p.x, p.y, GREAT_BANYAN_RAIN_R);
   const hour = hourOf(G);
   const sickF = p.sick ? 1.3 : 1;
 
@@ -148,7 +151,7 @@ function updateGame(dt) {
 
   // 潮湿
   let wetRate = 0;
-  if (rain && !shel) wetRate += (wx === 'storm' ? 0.55 : 0.38) * (has('raincoat') ? 0.25 : (has('tarp') ? 0.5 : 1));
+  if (rain && !shel && !banyanShel) wetRate += (wx === 'storm' ? 0.55 : 0.38) * (has('raincoat') ? 0.25 : (has('tarp') ? 0.5 : 1));
   if (nearFire) wetRate -= 0.9;
   if (!rain) wetRate -= 0.09;
   p.wet = clamp(p.wet + wetRate * dg, 0, 100);
@@ -242,7 +245,7 @@ function updateGame(dt) {
 
   /* 自动存档 */
   saveTimer += dt;
-  if (saveTimer > 20) { saveTimer = 0; saveGame(); }
+  if (saveTimer > (G.size > 300 ? 45 : 20)) { saveTimer = 0; saveGame(); }
   G.dirtyHud = true;
 }
 let saveTimer = 0;

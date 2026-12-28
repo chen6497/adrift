@@ -1,17 +1,26 @@
-/* ---------- 距离 / 邻近判定 ---------- */
+/* ---------- 距离 / 邻近判定（v0.30：空间桶近邻查询，大岛不再全量扫 G.objs） ---------- */
 function nearLitFire(x, y, r) {
-  for (const o of G.objs) {
+  const rr = r || 3.4;
+  for (const o of getNearbyObjs(G, x, y, rr + 0.6)) {
     if ((o.t === 'campfire' || o.t === 'stove') && o.lit) {
-      if (Math.hypot(o.x + 0.5 - x, o.y + 0.5 - y) <= (r || 3.4)) return true;
+      if (Math.hypot(o.x + 0.5 - x, o.y + 0.5 - y) <= rr) return true;
     }
   }
   return false;
 }
 function nearShelter(x, y, r) {
-  for (const o of G.objs) {
-    if (SHELTERS[o.t] && Math.hypot(o.x + 0.5 - x, o.y + 0.5 - y) <= (r || 3.2)) return true;
+  const rr = r || 3.2;
+  for (const o of getNearbyObjs(G, x, y, rr + 0.6)) {
+    if (SHELTERS[o.t] && Math.hypot(o.x + 0.5 - x, o.y + 0.5 - y) <= rr) return true;
   }
   return false;
+}
+/* 岛中央千年巨榕：v0.30 只在雨天提供树冠挡雨，不算庇护所、不能睡觉、不挡野兽 / 风 */
+const GREAT_BANYAN_RAIN_R = 5.2;
+function nearGreatBanyan(x, y, r) {
+  const o = G && G.greatBanyan;
+  if (!o) return false;
+  return Math.hypot(o.x + 0.5 - x, o.y + 0.5 - y) <= (r || GREAT_BANYAN_RAIN_R);
 }
 
 /* ---------- 生病 ---------- */
@@ -29,13 +38,13 @@ function maybeSick(chance) {
 /* ---------- 交互目标 ---------- */
 function findTarget() {
   const p = G.player; let best = null, bestScore = 1.8;
-  for (const o of G.objs) {
+  for (const o of getNearbyObjs(G, p.x, p.y, 2.8)) {
     const dx = o.x + 0.5 - p.x, dy = o.y + 0.5 - p.y;
     let d = Math.hypot(dx, dy);
     if (o.t === 'fish') d -= 0.55;
     if (o.t === 'pond') d -= 0.25;
     if (o.t === 'wreck') d -= 0.25;
-    if (o.t === 'campfire' || o.t === 'chest' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'stove' || o.t === 'ruin') d -= 0.3;
+    if (o.t === 'campfire' || o.t === 'chest' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'stove' || o.t === 'ruin' || o.t === 'greatbanyan') d -= 0.3;
     if (d < bestScore) { bestScore = d; best = o; }
   }
   return best;

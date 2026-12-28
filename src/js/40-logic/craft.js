@@ -23,7 +23,10 @@ function craft(r) {
     const offs = [[1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 2], [-2, 2]];
     const isCrop = r.out.indexOf('__crop_') === 0;
     // 特殊选址：竹槽靠水塘、盐池在沙滩靠海、鱼笼下浅海、套索下草地/丛林
-    const nearPond = (tx, ty) => G.objs.some(q => q.t === 'pond' && Math.abs(q.x - tx) + Math.abs(q.y - ty) <= 3);
+    const nearPond = (tx, ty) => {
+      const arr = getNearbyObjs(G, tx + 0.5, ty + 0.5, 4);
+      return arr.some(q => q.t === 'pond' && Math.abs(q.x - tx) + Math.abs(q.y - ty) <= 3);
+    };
     const nearSea = (tx, ty) => {
       for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
         const nx = tx + dx, ny = ty + dy; if (nx < 0 || ny < 0 || nx >= G.size || ny >= G.size) continue;
@@ -39,8 +42,8 @@ function craft(r) {
       if (r.out === '__trap') {
         // 竹鱼笼：下在浅海里（浅滩格，别挡住自己走的潮间带也无妨）
         if (tt !== T.SHALLOW || G.grid[ti] >= 0) continue;
-        const id = G.objs.length, o = { id, t: 'trap', x: tx, y: ty, catch: null, avail: true, regrow: 0 };
-        G.objs.push(o); G.grid[ti] = id; placed = o; break;
+        placed = registerObj({ t: 'trap', x: tx, y: ty, catch: null, avail: true, regrow: 0 });
+        break;
       }
       if (tt < T.SAND || !TERRAIN[tt].walk) continue;
       if (isCrop && tt < T.GRASS) continue;
@@ -54,20 +57,20 @@ function craft(r) {
         if (!(ex0 && (ex0.t === 'grass' || ex0.t === 'flower' || ex0.t === 'fern'))) continue;
         removeObj(ex0);
       }
-      const id = G.objs.length; let o;
-      if (r.out === '__campfire') o = { id, t: 'campfire', x: tx, y: ty, lit: false, fuel: 0, avail: true, regrow: 0 };
-      else if (r.out === '__chest') o = { id, t: 'chest', x: tx, y: ty, store: {}, avail: true, regrow: 0 };
-      else if (r.out === '__shelter') o = makeShelterObj('shelter', id, tx, ty);
-      else if (r.out === '__bamboohut') o = makeShelterObj('bamboohut', id, tx, ty);
-      else if (r.out === '__bamhouse') o = makeShelterObj('bamhouse', id, tx, ty);
-      else if (r.out === '__stonehouse') o = makeShelterObj('stonehouse', id, tx, ty);
-      else if (r.out === '__spout') o = { id, t: 'spout', x: tx, y: ty, avail: true, regrow: 0 };
-      else if (r.out === '__saltpan') o = { id, t: 'saltpan', x: tx, y: ty, prog: 0, ready: false, avail: true, regrow: 0 };
-      else if (r.out === '__rack') o = { id, t: 'rack', x: tx, y: ty, slot: null, readyAt: 0, avail: true, regrow: 0 };
-      else if (r.out === '__snare') o = { id, t: 'snare', x: tx, y: ty, catch: null, nextAt: G.gm + 180, avail: true, regrow: 0 };
-      else if (r.out === '__stove') o = { id, t: 'stove', x: tx, y: ty, lit: false, fuel: 0, avail: true, regrow: 0 };
-      else o = { id, t: r.out.slice(2), x: tx, y: ty, avail: false, growAt: G.gm + (r.out === '__crop_potato' ? 720 : 540), regrow: 0, planted: true };
-      G.objs.push(o); G.grid[ti] = id; placed = o; break;
+      let o;
+      if (r.out === '__campfire') o = { t: 'campfire', x: tx, y: ty, lit: false, fuel: 0, avail: true, regrow: 0 };
+      else if (r.out === '__chest') o = { t: 'chest', x: tx, y: ty, store: {}, avail: true, regrow: 0 };
+      else if (r.out === '__shelter') o = makeShelterObj('shelter', 0, tx, ty);
+      else if (r.out === '__bamboohut') o = makeShelterObj('bamboohut', 0, tx, ty);
+      else if (r.out === '__bamhouse') o = makeShelterObj('bamhouse', 0, tx, ty);
+      else if (r.out === '__stonehouse') o = makeShelterObj('stonehouse', 0, tx, ty);
+      else if (r.out === '__spout') o = { t: 'spout', x: tx, y: ty, avail: true, regrow: 0 };
+      else if (r.out === '__saltpan') o = { t: 'saltpan', x: tx, y: ty, prog: 0, ready: false, avail: true, regrow: 0 };
+      else if (r.out === '__rack') o = { t: 'rack', x: tx, y: ty, slot: null, readyAt: 0, avail: true, regrow: 0 };
+      else if (r.out === '__snare') o = { t: 'snare', x: tx, y: ty, catch: null, nextAt: G.gm + 180, avail: true, regrow: 0 };
+      else if (r.out === '__stove') o = { t: 'stove', x: tx, y: ty, lit: false, fuel: 0, avail: true, regrow: 0 };
+      else o = { t: r.out.slice(2), x: tx, y: ty, avail: false, growAt: G.gm + (r.out === '__crop_potato' ? 720 : 540), regrow: 0, planted: true };
+      placed = registerObj(o); break;
     }
     if (!placed) {
       const wm = { sea: '晒盐池要建在沙滩上、并且离海不超过 3 格。', grass: '套索陷阱要下在草地或丛林里。', pond: '引水竹槽要建在水塘 3 格以内。' }[why];

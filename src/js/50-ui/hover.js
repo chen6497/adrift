@@ -43,7 +43,9 @@ function objSubLabel(o) {
     if (o.avail !== false) return '';
     return o.regrow > G.gm ? `约 ${fmtDur(o.regrow - G.gm)}后刷新` : '';
   }
-  if (o.t === 'cave') return has('pick') ? '带着镐，可以凿开' : '需要石镐才能凿开';
+  if (o.t === 'cave') return has('pick') ? '山体上的洞口，带着石镐可以凿开' : '山体上的洞口，需要石镐才能凿开';
+  if (o.t === 'quarry') return '嵌在山体里的矿脉 · 石料取之不尽，可反复开采';
+  if (o.t === 'greatbanyan') return '岛中央唯一的千年巨榕 · 树冠如伞：雨天站在树下可挡雨（暂时没有其他效果）';
   if (SHELTERS[o.t]) {
     const info = SHELTERS[o.t];
     const nightNow = (typeof isBeastNightNow === 'function' && isBeastNightNow());
@@ -63,9 +65,14 @@ function objSubLabel(o) {
 function pickWorldObj(mx, my) {
   if (!G) return null;
   const N = G.size, hw = TW / 2, hh = TH / 2, camX = G.camX | 0, camY = G.camY | 0;
+  // 只取视口覆盖到的空间桶，避免 880 / 1400 大岛每次鼠标移动都扫全量物件
+  const u0 = (0 - camX) / hw, v0 = (0 - camY - hh) / hh;
+  const u1 = (W - camX) / hw, v1 = (H - camY - hh) / hh;
+  const xs = [(u0 + v0) / 2, (u0 + v1) / 2, (u1 + v0) / 2, (u1 + v1) / 2];
+  const ys = [(v0 - u0) / 2, (v1 - u0) / 2, (v0 - u1) / 2, (v1 - u1) / 2];
+  const gx0 = Math.min(...xs) - 4, gx1 = Math.max(...xs) + 4, gy0 = Math.min(...ys) - 4, gy1 = Math.max(...ys) + 4;
   let best = null, bestScore = 1e9;
-  for (let i = 0; i < G.objs.length; i++) {
-    const o = G.objs[i];
+  for (const o of getObjsInRect(G, gx0, gx1, gy0, gy1, [])) {
     if (!G.seen[o.y * N + o.x]) continue;
     const sx = (o.x - o.y) * hw + camX, sy = (o.x + o.y) * hh + camY + hh - ELEV[G.map[o.y * N + o.x]];
     if (sx < -80 || sx > W + 80 || sy < -60 || sy > H + 80) continue;

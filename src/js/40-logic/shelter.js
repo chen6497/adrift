@@ -52,8 +52,7 @@ function tickShelterWeather(dg) {
   const wind = clamp(G.wind || 0, 0, 3);
   const wx = G.weather ? G.weather.type : 'clear';
   const base = baseWindDmgPerHour(wind, wx);
-  for (let i = G.objs.length - 1; i >= 0; i--) {
-    const o = G.objs[i];
+  for (const o of (G._shelterObjs || G.objs).slice()) {
     const info = SHELTERS[o.t];
     if (!info) continue;
     ensureShelterFields(o);

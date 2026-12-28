@@ -1,18 +1,109 @@
-/* 存档读写（localStorage） */
+/* 存档读写（localStorage）
+ * v0.30 大岛存档压缩：
+ *   - map：优先 RLE 游程编码 + base64（880 / 1400 的 % 深海连续区域压缩率极高；短数组回退原字节 base64）
+ *   - seen：按 1 bit / 格打包成 base64（880×880 从约 3 MB JSON 降到 ~130 KB）
+ *   - tidal：不存，读档时由 map 重新计算（省一大块）
+ *   - objs：默认字段（avail:true / regrow:0 / id）省略，只保存 [t,x,y,{非默认字段}]，省掉 60% 以上字符
+ *   旧版数组 / 普通对象存档仍可正常读取。 */
+function bytesToB64(u8) {
+  let s = ''; const CH = 0x8000;
+  for (let i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+  return btoa(s);
+}
+function b64ToBytes(b64) {
+  const bin = atob(b64), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return u8;
+}
+function encodeMapBytes(map) {
+  const raw = bytesToB64(map);
+  const runs = [];
+  let i = 0;
+  while (i < map.length) {
+    const v = map[i]; let j = i + 1;
+    while (j < map.length && map[j] === v && j - i < 0x1fffff) j++;
+    let n = j - i;
+    runs.push(v);
+    while (n >= 128) { runs.push((n & 127) | 128); n = Math.floor(n / 128); }
+    runs.push(n);
+    i = j;
+  }
+  const rle = bytesToB64(new Uint8Array(runs));
+  return raw.length <= rle.length ? 'b:' + raw : 'r:' + rle;
+}
+function decodeMapBytes(str, size) {
+  if (typeof str !== 'string') return new Uint8Array(str);
+  if (str[0] === 'b') return b64ToBytes(str.slice(2));
+  const rle = b64ToBytes(str.slice(2));
+  const map = new Uint8Array(size * size);
+  let p = 0, q = 0;
+  while (p < rle.length && q < map.length) {
+    const v = rle[p++];
+    let n = 0, shift = 0;
+    while (p < rle.length) {
+      const b = rle[p++]; n |= (b & 127) << shift;
+      if (!(b & 128)) break;
+      shift += 7;
+    }
+    const end = Math.min(map.length, q + n);
+    map.fill(v, q, end); q = end;
+  }
+  return map;
+}
+function encodeSeenBits(seen) {
+  const out = new Uint8Array(Math.ceil(seen.length / 8));
+  for (let i = 0; i < seen.length; i++) if (seen[i]) out[i >> 3] |= (1 << (i & 7));
+  return bytesToB64(out);
+}
+function decodeSeenBits(b64, len) {
+  const bytes = b64ToBytes(b64);
+  const seen = new Uint8Array(len);
+  const lim = Math.min(len, bytes.length * 8);
+  for (let i = 0; i < lim; i++) if (bytes[i >> 3] & (1 << (i & 7))) seen[i] = 1;
+  return seen;
+}
+function packObjV2(o) {
+  const a = [o.t, o.x, o.y];
+  const ex = {};
+  let hasEx = false;
+  for (const k in o) {
+    if (k === 'id' || k === 't' || k === 'x' || k === 'y' || k === '_open') continue;
+    if (k === 'avail' && o[k] !== false) continue;
+    if (k === 'regrow' && !o[k]) continue;
+    ex[k] = o[k]; hasEx = true;
+  }
+  if (hasEx) a.push(ex);
+  return a;
+}
+function unpackObjV2(a) {
+  if (!Array.isArray(a)) return a;
+  const o = { t: a[0], x: a[1], y: a[2], avail: true, regrow: 0 };
+  if (a[3]) Object.assign(o, a[3]);
+  return o;
+}
+
 /* ---------- 存档序列化 ---------- */
 function saveGame() {
   if (!G || G.over) return;
   try {
     const s = {};
     for (const k in G) {
-      if (k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx' || k === 'groves' || k === 'floats') continue;
+      if (k[0] === '_' || k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx' || k === 'groves' || k === 'floats' || k === 'greatBanyan') continue;
       s[k] = G[k];
     }
-    s.map = Array.from(G.map); s.seen = Array.from(G.seen); s.tidal = Array.from(G.tidal);
-    // 物件字段整体保存（耐久 dur / maxDur / 废墟战利品 loot / 木箱 store 等新字段不能再被白名单丢掉）
-    s.objs = G.objs.map(o => { const c = {}; for (const k in o) { if (k === 'id' || k === '_open') continue; c[k] = o[k]; } return c; });
+    if (!G._mapEnc) G._mapEnc = encodeMapBytes(G.map);
+    s.map = G._mapEnc;
+    s.seen = encodeSeenBits(G.seen);
+    s.saveFmt = 2;
+    s.objs = G.objs.map(packObjV2);
     localStorage.setItem(SAVE_KEY, JSON.stringify(s));
-  } catch (e) { }
+  } catch (e) {
+    if (G && !G._saveWarned && typeof console !== 'undefined') {
+      G._saveWarned = true;
+      console.warn('[save] 存档失败：', e && e.message);
+      if (typeof toast === 'function') toast('自动存档失败：浏览器本地存储空间不足或不可用。可先导出 / 清理其它站点数据再试。', 'warn');
+    }
+  }
 }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
 function loadGame() {
@@ -21,22 +112,26 @@ function loadGame() {
     if (!s) return null;
     const diff = DIFFS[s.diffKey] || DIFFS.survivor;
     s.diff = diff; s.perk = (CHARS[s.char] || CHARS.survivor).perk;
-    s.map = new Uint8Array(s.map); s.seen = new Uint8Array(s.seen);
-    s.tidal = s.tidal ? new Uint8Array(s.tidal) : computeTidal(s.map, s.size);
+    const mapEnc = s.map;
+    s.map = decodeMapBytes(mapEnc, s.size);
+    s.seen = typeof s.seen === 'string' ? decodeSeenBits(s.seen, s.size * s.size) : new Uint8Array(s.seen);
+    s.tidal = computeTidal(s.map, s.size);
     if (s.tide === undefined) s.tide = 0.6; s.tideExposed = false;
     s.grid = new Int32Array(s.size * s.size).fill(-1);
+    s.objs = (s.objs || []).map(unpackObjV2);
     for (let i = 0; i < s.objs.length; i++) {
-      s.objs[i].id = i; s.grid[s.objs[i].y * s.size + s.objs[i].x] = i;
-      if (SHELTERS[s.objs[i].t]) ensureShelterFields(s.objs[i]);
+      const o = s.objs[i];
+      if (SHELTERS[o.t]) ensureShelterFields(o);
       // v0.29：木箱储物 & 开盖动画字段兼容
-      if (s.objs[i].t === 'chest') { if (!s.objs[i].store || typeof s.objs[i].store !== 'object') s.objs[i].store = {}; }
-      delete s.objs[i]._open;
+      if (o.t === 'chest') { if (!o.store || typeof o.store !== 'object') o.store = {}; }
+      if (WILD_ANIMALS[o.t]) ensureAnimalState(o);
+      delete o._open;
     }
     if (s.weather && typeof s.weather === 'object') s.weather = s.weather; else s.weather = { type: 'clear', day: 1 };
     if (s.wind === undefined || s.wind === null) s.wind = 1;
     s.wind = Math.max(0, Math.min(3, s.wind | 0));
     delete s.fogT;
-  s.showMap = false; s.paused = false; s.speed = 1;
+    s.showMap = false; s.paused = false; s.speed = 1;
     if (s.player) { s.player.action = null; s.player.strike = null; s.player.hasTorch = false; s.player.runMode = !!s.player.runMode; if (s.player.gender !== 'f') s.player.gender = (s.cfg && s.cfg.gender === 'f') ? 'f' : 'm'; }
     if (!Array.isArray(s.respawns)) s.respawns = [];
     if (!s.beast || typeof s.beast !== 'object') s.beast = { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null };
@@ -53,12 +148,13 @@ function loadGame() {
     s.attrs = normalizeAttrs(s.attrs);
     if (!s.attrMilestone || typeof s.attrMilestone !== 'object') s.attrMilestone = {};
     if (!s.weapon || !WEAPONS[s.weapon]) s.weapon = null;
-    if (Array.isArray(s.objs)) for (const o of s.objs) if (WILD_ANIMALS[o.t]) ensureAnimalState(o);
     s.daySec = (+s.daySec > 0) ? +s.daySec : ((s.cfg && +s.cfg.daySec > 0) ? +s.cfg.daySec : 240);
     if (s.cfg) s.cfg.daySec = s.daySec;
     s.target = null;
     s.shore = null;
     if (!Array.isArray(s.groves)) s.groves = [];
+    s._mapEnc = typeof mapEnc === 'string' ? mapEnc : null;
+    rebuildWorldIndex(s);   // 建空间桶 / 营火与庇护所索引 / 找回中央巨榕引用
     return s;
   } catch (e) { return null; }
 }

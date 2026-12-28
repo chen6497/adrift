@@ -227,7 +227,7 @@ function findStrikeTarget(kind) {
   const p = G.player, reach = kind === 'kick' ? 1.85 : 1.55;
   const f = playerFacingVec(p);
   let best = null, bestScore = 1e9;
-  for (const o of G.objs) {
+  for (const o of getNearbyObjs(G, p.x, p.y, reach + 1.2)) {
     if (!WILD_ANIMALS[o.t]) continue;
     const dx = o.x + 0.5 - p.x, dy = o.y + 0.5 - p.y;
     const d = Math.hypot(dx, dy);

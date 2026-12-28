@@ -63,6 +63,8 @@ const OBJ_DEF = {
   betel:    { n: '槟榔树',     verb: '摘槟榔',   dur: 0.9, block: true },
   fanpalm:  { n: '蒲葵',       verb: '割蒲葵叶', dur: 0.8, block: true },
   banyan:   { n: '榕树',       verb: '砍伐',     dur: 1.6, block: true },
+  greatbanyan:{ n: '千年巨榕', verb: '仰望',     dur: 0.5, block: true },
+  quarry:   { n: '山体矿脉',   verb: '开采石材', dur: 1.3, block: true },
   ironwood: { n: '铁木',       verb: '砍伐',     dur: 1.8, block: true },
   teak:     { n: '柚木',       verb: '砍伐',     dur: 1.8, block: true },
   fir:      { n: '冷杉',       verb: '砍伐',     dur: 1.5, block: true },
