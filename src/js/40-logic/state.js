@@ -167,7 +167,7 @@ function toast(msg, cls) {
  *   - 物件数组采用「尾元素换位删除」，拾取一个小物件不再 O(n) 重排几万个 id。
  * ========================================================= */
 const OBJ_BKT = 16, OBJ_BKT_SHIFT = 4;
-const TICK_TYPES = { campfire: 1, stove: 1, saltpan: 1, snare: 1 };
+const TICK_TYPES = { campfire: 1, stove: 1, saltpan: 1, snare: 1, raincatcher: 1 };
 function objBktKey(x, y) { return (((y >> OBJ_BKT_SHIFT) << 8) | (x >> OBJ_BKT_SHIFT)); }
 function indexAddObj(G, o) {
   if (!G._objBuckets) G._objBuckets = new Map();

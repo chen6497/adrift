@@ -31,6 +31,9 @@ function ensureRaidState() {
     if (!r.gender) r.gender = r.elite ? (G.player && G.player.gender === 'f' ? 'm' : 'f') : 'm';
     if (!r.dirv && r.dirv !== 0) r.dirv = 1;
     if (!r.face) r.face = 1;
+    if (!r.role) r.role = r.elite ? 'elite' : 'normal';
+    if (!(r.atkCdBase > 0)) r.atkCdBase = r.elite ? RAIDER_ELITE.attackCd : RAIDER_BASE.attackCd;
+    if (!(r.windupBase > 0)) r.windupBase = r.elite ? RAIDER_ELITE.windup : RAIDER_BASE.windup;
   }
   return st;
 }
@@ -58,6 +61,14 @@ function raidEnemyGender(role) {
   const hero = G && G.player && G.player.gender === 'f' ? 'f' : 'm';
   if (role === 'elite') return hero === 'f' ? 'm' : 'f';
   return rnd() < 0.5 ? 'f' : 'm';
+}
+function raiderRoleDef(r) {
+  if (r && r.elite) return RAIDER_ELITE;
+  return (r && RAIDER_ROLES && RAIDER_ROLES[r.role]) ? RAIDER_ROLES[r.role] : RAIDER_ROLES.normal;
+}
+function raiderAtkBase(r) {
+  if (r && r.elite) return RAIDER_ELITE;
+  return (r && r.atkCdBase > 0) ? { attackCd: r.atkCdBase, windup: r.windupBase || RAIDER_BASE.windup } : RAIDER_BASE;
 }
 
 /* 在玩家周围 9~14 格的可行走陆地上找一个野人落脚点 */
@@ -108,15 +119,25 @@ function spawnRaid(day, opts) {
     if (elite) eliteUsed++;
     const gender = elite ? raidEnemyGender('elite') : raidEnemyGender('normal');
     const def = elite ? RAIDER_ELITE : RAIDER_BASE;
+    // v0.38：第 2 波起普通野人分化为斥候/壮汉/普通，行动节奏不一样
+    let role = 'normal';
+    if (!elite && wave >= 2 && !opts.noRoles) {
+      const rr = (i * 2 + wave) % 3;
+      role = rr === 1 ? 'scout' : rr === 2 ? 'brute' : 'normal';
+    }
+    const rm = elite ? { n: '', hpMul: 1, dmgMul: 1, speedMul: 1, windupMul: 1, cdMul: 1, radius: RAIDER_ELITE.radius } : (RAIDER_ROLES[role] || RAIDER_ROLES.normal);
     const pos = opts.positions && opts.positions[i] ? opts.positions[i] : findRaiderSpawn(i, count);
+    const hp = Math.round(def.hp * rm.hpMul);
     const r = {
       id: 'r' + day + '_' + i + '_' + (G.seedInt || 0),
       x: pos.x, y: pos.y,
-      gender, elite,
-      name: elite ? (gender === 'f' ? '精英女野人' : '精英男野人') : '野人',
-      hp: def.hp, maxHp: def.hp, dmg: def.dmg, speed: def.speed,
+      gender, elite, role,
+      name: elite ? (gender === 'f' ? '精英女野人' : '精英男野人') : (rm.n || '野人'),
+      hp, maxHp: hp,
+      dmg: Math.round(def.dmg * rm.dmgMul), speed: def.speed * rm.speedMul,
+      atkCdBase: def.attackCd * rm.cdMul, windupBase: def.windup * rm.windupMul,
       attackCd: 0.55 + i * 0.22, windup: 0, windupTotal: 0, attackAnim: 0,
-      reach: def.reach, radius: def.radius,
+      reach: def.reach, radius: rm.radius || def.radius,
       face: p.x >= pos.x ? 1 : -1, dirv: 0, anim: rnd() * 2, moving: false,
       stagger: 0, hurtFlash: 0, lostT: 0, side: i % 2 ? 1 : -1,
       dead: false, deadT: 0, cause: null,
@@ -212,10 +233,15 @@ function raidTick(gdt, dg) {
       faceRaiderToward(r, ux, uy);
       if (r.windup <= 0) {
         r.windup = 0;
-        r.attackCd = r.elite ? RAIDER_ELITE.attackCd : RAIDER_BASE.attackCd;
+        r.attackCd = r.atkCdBase || (r.elite ? RAIDER_ELITE.attackCd : RAIDER_BASE.attackCd);
         if (dist <= r.reach + 0.5) {
-          const dead = raiderHitPlayer(r);
-          if (dead || G.over) return;
+          if (typeof isDodging === 'function' && isDodging()) {
+            addFloat(r.x, r.y, '闪空了！', { h: 98, color: '#8fe3ff', size: 19 });
+            if (typeof sfx === 'function') sfx('swing');
+          } else {
+            const dead = raiderHitPlayer(r);
+            if (dead || G.over) return;
+          }
         } else {
           addFloat(r.x, r.y, '落空', { h: 96, color: '#e6e0c8', size: 18 });
           if (typeof sfx === 'function') sfx('swing');
@@ -238,11 +264,29 @@ function raidTick(gdt, dg) {
 
     /* 近身：开始蓄力 */
     if (dist <= r.reach && r.attackCd <= 0) {
-      r.windupTotal = r.elite ? RAIDER_ELITE.windup : RAIDER_BASE.windup;
+      r.windupTotal = r.windupBase || (r.elite ? RAIDER_ELITE.windup : RAIDER_BASE.windup);
       r.windup = r.windupTotal;
       r.attackAnim = 0.38;
       r.moving = false;
       faceRaiderToward(r, ux, uy);
+      continue;
+    }
+    /* 斥候：出手后不站桩，绕着你侧移拉开半步再找机会 */
+    if (r.role === 'scout' && r.attackCd > 0.15 && dist < 2.2) {
+      const away = dist < 1.35 ? -1 : 0.35, side = (r.side || 1) * (dist < 1.35 ? 1 : 0.8);
+      const sx = -uy * side, sy = ux * side;
+      const ax = ux * away + sx, ay = uy * away + sy;
+      const al = Math.hypot(ax, ay) || 1;
+      const step = r.speed * 0.8 * gdt;
+      const res = resolveCircleWorld(G, r.x + ax / al * step, r.y + ay / al * step, r.radius || 0.27);
+      const mvx = res.x - r.x, mvy = res.y - r.y;
+      r.x = res.x; r.y = res.y;
+      if (Math.hypot(mvx, mvy) > 1e-4) {
+        const dxs = mvx - mvy, dys = mvx + mvy;
+        if (Math.abs(dys) > 0.9 * Math.abs(dxs)) { r.dirv = dys < 0 ? -1 : 1; r.face = ux > 0 ? 1 : -1; }
+        else { r.dirv = 0; r.face = dxs > 0 ? 1 : -1; }
+        r.moving = true; r.anim += gdt * 3.2;
+      } else r.moving = false;
       continue;
     }
     /* 否则向玩家逼近 */
@@ -379,8 +423,9 @@ function playerAttackRaider(r, rolls, wpnOverride) {
   if (typeof sfx === 'function') sfx(hit.crit ? 'crit' : 'hit');
   if (r.hp <= 0) { raiderDefeated(r, wpn); return { dmg: hit.dmg, crit: hit.crit, killed: true }; }
   if (hit.crit) {
-    r.stagger = 1.15; r.windup = 0;
-    addFloat(r.x, r.y, '踉跄！', { h: r.elite ? 114 : 100, color: '#ffe066', size: 22 });
+    const stag = r.elite ? 0.85 : (r.role === 'brute' ? 0.55 : 1.15);
+    r.stagger = stag; r.windup = 0;
+    addFloat(r.x, r.y, r.role === 'brute' ? '壮汉闷哼！' : '踉跄！', { h: r.elite ? 114 : 100, color: '#ffe066', size: 22 });
     G.flags = G.flags || {};
     G.flags.critStaggers = (G.flags.critStaggers || 0) + 1;
   }
@@ -401,7 +446,11 @@ function raiderDefeated(r, wpn) {
   const addLoot = (id, n) => { if (id && n > 0) loot[id] = (loot[id] || 0) + n; };
   if (r.elite) {
     addLoot('iron', 1); addLoot('cloth', 1);
-    for (const ch of RAID_LOOT_ELITE.chance) if (rnd() < ch.p) addLoot(ch.id, ch.n);
+    for (const ch of RAID_LOOT_ELITE.chance) {
+      // v0.38：精英野人有 60% 概率带着金子，陨石不再是唯一来源
+      if (ch.id === 'gold') { if (rnd() < 0.6) addLoot('gold', 1); }
+      else if (rnd() < ch.p) addLoot(ch.id, ch.n);
+    }
   } else {
     addLoot('cloth', 1);
     for (const ch of RAID_LOOT_BASE.chance) if (rnd() < ch.p) addLoot(ch.id, ch.n);

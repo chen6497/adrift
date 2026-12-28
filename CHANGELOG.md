@@ -1,5 +1,42 @@
 # 更新记录
 
+## v0.38 — 回应第二人格 13 条批评：HUD / 背包 / 制作 QoL · 引导与节奏 · 翻滚精力与野人分工 · 陨石反制 · 人性试炼 · 老秦与雨水收集器 · 结局演出
+- **HUD 精简与操作手册（批评 1、12）**（`src/index.html`、`src/styles/hud.css`、`src/styles/overlays.css`、`src/js/50-ui/hud.js`、`src/js/50-ui/help-npc.js`、`src/js/50-ui/bindings.js`、`src/js/50-ui/input.js`、`src/js/50-ui/game-start.js`）：
+  - 左上常显 6 条主状态（生命 / 饱食 / 水分 / 精神 / 人性 / 野性）；体温 / 潮湿 / 负重 / 精力收成一行摘要「体温 36.6° · 潮湿 0% · 负重 6% · 精力 100」，点摘要条或「展开」按钮可展开 / 收起四条细状态条。
+  - 状态标签警报按紧急度置顶、最多 5 条；右下新增「帮助 ?」按钮，按 `?` 打开「操作与生存手册」（`#helpPanel` / `HELP_HTML`），涵盖按键、生存循环、战斗翻滚精力、人性试炼、陨石 / 野人 / 夜兽应对、背包负重、老秦与雨水收集器。
+  - `game-start.js` 14 条 tips 全部重写，补齐 `?` 手册、E 翻滚、陨石 7 秒预警、老秦、雨水收集器、精英掉金等新机制提示。
+- **背包 / 木箱 / 制作 QoL（批评 2、3）**（`src/js/50-ui/bag-panel.js`、`src/js/50-ui/craft-panel.js`、`src/styles/bag.css`、`src/styles/craft.css`、`src/index.html`）：
+  - 背包新增分类筛选（全部 / 食物 / 材料 / 工具 / 药品）、名称搜索、排序（默认 / 重量↓ / 名称）与「丢最重」一键减负（丢最重一组并提示减负 kg）。
+  - 木箱新增「全部存入 / 只存材料食物 / 尽量取出」批量按钮，取出按剩余负重截断。
+  - 制作面板新增分类（工具·药品 / 生存设施 / 建筑·防御 / 种植）、「只看可制作」开关、「可制作优先」排序；配方直接显示 `已有/需要`、缺料红字与「还差 N 项」。
+- **新手引导与前期节奏（批评 4、12）**（新增 `src/js/40-logic/guide.js`、`src/js/20-world/newgame.js`、`src/js/10-data/beasts.js`、`src/js/40-logic/beasts.js`、`src/js/40-logic/update.js`、`build.mjs`）：
+  - 8 步任务链：生火 → 搭庇护所 → 吃熟食 → 巨榕 → 石窟 → 找 2 个补给箱 → 找老秦 → 守第一波野人 / 终局；HUD 目标卡与场景金色方向箭头同步推进；新局出生点保底干草。
+  - 夜间野兽改为每 **20 游戏秒**判定、起始 **8%**；**第 1 夜概率封顶 40% 且整夜最多 1 次**；每次袭击后 **6 游戏小时（360 分钟）冷静期**；入夜 toast 提示第一夜保护。
+- **长岛内容与 NPC（批评 5、8）**（`src/js/20-world/newgame.js`、`src/js/50-ui/help-npc.js`、`src/js/10-data/objdef.js`、`src/js/40-logic/targeting.js`、`src/js/40-logic/state.js`、`src/js/40-logic/update.js`、`src/js/40-logic/actions.js`、`src/js/40-logic/craft.js`、`src/js/10-data/recipes.js`、`src/js/20-world/save.js`、`src/js/30-render/objects/structures.js`、`src/js/30-render/scene.js`）：
+  - 新局在出生点到岛心半路生成「漂流者老秦」营地（`npc_camp`，清周边 8 格植被并重建索引）：首次见面精神 +6 / 野性 -3；每日交谈精神 +10 / 野性 -2；每日交换（2 石→急救包 或 1 生鱼→烤鱼+布）；每 2 天打听最近未开补给箱（揭图 7 格 + 方向距离提示）；分熟食精神 +8 / 野性 -5。
+  - 新增**雨水收集器**配方（竹竿×3 + 藤蔓×1 + 棕榈叶×2）：下雨 0.020 杯/游戏分、暴雨 0.030、晴天 0.0008，上限 6 杯；按 F 消耗空杯收成干净水（不足 1 杯不触发），每杯野性 -0.4。`state.js TICK_TYPES`、`actions.js`、`craft.js`、`targeting.js`、`save.js`、场景绘制与 `OBJ_HOFF` 全部接入。
+- **战斗深度（批评 6）**（`src/js/40-logic/combat.js`、`src/js/40-logic/update.js`、`src/js/40-logic/raiders.js`、`src/js/10-data/raiders.js`、`src/js/40-logic/state.js`、`src/js/20-world/save.js`）：
+  - 新增精力系统（`STAMINA_MAX=100`）：手击耗 10、脚踢耗 8，精力不足挥不出下一击；静止数秒快速恢复，奔跑缓慢消耗。
+  - 按 **E 翻滚**（`tryDodge`）：耗 18 精力、CD 0.85s、持续 0.32s **全程无敌**、速度 7.4；接入 `update.js` 移动 / 碰撞；满重不能翻滚；`calcAnimalAttack` 与 `raiders.js` 攻击判定接入 `isDodging()`，夜兽 / 野人 / 陨石都能躲。
+  - 野人分工：`RAIDER_ROLES` 普通 / 斥候（快脆、打完绕圈）/ 壮汉（慢重、暴击硬直更低）；第 1 波普通，第 2 波起混编；**每波最多 1 个精英**（强制封顶）；精英约 60% 掉金子。`save.js` 补 `role / atkCdBase / windupBase`。
+- **陨石反制与金子补给（批评 7）**（`src/js/10-data/meteor.js`、`src/js/40-logic/meteor.js`、`src/js/50-ui/hud.js`、`src/js/30-render/scene.js`、`src/js/20-world/newgame.js`）：
+  - 预警由 2.6 秒延长到 **7 秒**；HUD 新增 `updateMeteorWarn()` 倒计时条与进度；预警 toast 写明落点方位、距离与应对提示；场景绘制真实冲击波圈 / 受伤圈 / 十字准星。
+  - `findMeteorTarget` 前 220 次避开营地 8 格（庇护所 / 设施 / 老秦营地 / 木筏 / 未开补给箱），兜底两轮扫描。
+  - 庇护所受创按等级：石木屋 25%（正中 65% 不塌）、竹屋 45%、竹棚 62%、窝棚 82%；`METEOR_STRUCTURES` 加入 `raincatcher` / `spikes`。
+  - 玩家在落点瞬间翻滚无敌可完全躲开气浪（`flags.meteorDodges++`）；巨榕 / 石窟 3 格内减伤 70%（浮字「掩体」）。
+  - 金子补给：新局约 1/3 补给箱含金且保底至少 1 只；精英野人 60% 掉金。
+- **人性 / 野性两难（批评 8）**（`src/js/40-logic/wild.js`、`src/js/50-ui/help-npc.js`、`src/js/40-logic/update.js`）：
+  - `wildTrialTick` 在野性 35~89、非第 1 天、无野人袭击时按 `G.trialNext` 触发「人性试炼」弹层并暂停。
+  - 克制：吃 1 份熟食→野性 -10 精神 +5；无熟食硬扛→野性 -4 精神 -8。顺从：野性 +10 饱食 +20 精神 -6，并获得 12 游戏小时「野性涌动」近战 +10%（`G.feralSurgeUntil`，`wildCombatMul` 叠加）。
+- **结局演出（批评 9）**（`src/js/10-data/endings.js`、`src/js/50-ui/end-screen.js`、`src/styles/overlays.css`）：
+  - 15 个结局全部配置 `tone`（win / tragic / wild / neutral）与 `ep` 尾声；`showEnding` 重写：主题 class、横幅（归途已至 / 野性的胜利 / 潮水带走了脚印 / 归于尘土）、`#endRank` S~E 评级、`#endEpitaph` 尾声、`#endHighlights` 高光徽章（存活天数、生火、熟食、庇护所、补给箱、守营、击倒野人 / 精英、试炼、翻滚躲陨石、巨榕、老秦、翻滚次数、野性 / 人性、木筏等）。
+- **存档兼容与回归（批评 10、11、13 既有系统保持并补引导）**（`src/js/20-world/save.js`、`test_v038.mjs`）：
+  - 读档补全 `player.stamina=100 / dodge=null / dodgeCd=0`、`feralSurgeUntil=0`、`trialNext=gm+720`、`_trialOpen=false`、`beast.nightAttacks / calmUntil`、`npc_camp` 字段、`raincatcher.water=0`、`raider.role / atkCdBase / windupBase`。
+  - `test_v038.mjs` 12 组 Node VM 断言全通过：配方 / NPC / 索引、指引、精力与翻滚、野人分工与精英上限、夜兽第一夜保护、陨石 7 秒 / 避营地 / 石木屋 25% 与正中 65% / 翻滚 / 巨榕掩体、试炼顺从 / 克制、老秦交互、雨水收集器 2.4→2 杯、背包与制作 QoL、结局主题与高光、旧档字段补全。
+  - `node build.mjs` 通过：76 个 JS 模块 / 8 个 CSS / 16297 行 JS / `dist/荒岛求生.html` 6,095,826 bytes / `node --check` 通过。
+  - 内置浏览器 650×1026 实机冒烟：开新局 HUD 六条主状态 + 次要摘要行 + 8 步目标卡正常；`?` 手册面板排版正常；B 背包工具栏（分类 / 搜索 / 排序 / 丢最重）正常；C 制作面板分类 / 只看可制作实时过滤（0/32 → 显示 0 项）正常；控制台 0 warn/error。
+- **文档**：`荒岛求生·游戏百科.md` 同步 §三操作与 HUD、§3.1 背包 / 木箱 / 制作 QoL、§五战斗与人性试炼、§6.3 夜兽、§6.4 野人分工与精英掉金、§7.3 陨石反制、§九配方、§十设施与老秦、§十二结局演出、§十四技巧与 v0.38 更新日志，并覆盖同步飞书云盘。
+
 ## v0.37 — 主动离岛（木筏自救）· 尖刺拒马营地防御 · 长日代谢统一与遗留修复
 - **木筏自救与「乘筏离岛」结局**（`10-data/recipes.js`、`10-data/endings.js`、`10-data/objdef.js`、`20-world/meta.js`、`40-logic/craft.js`、`40-logic/actions.js`、`40-logic/targeting.js`、`40-logic/ending.js`、`50-ui/craft-panel.js`、`50-ui/hover.js`、`50-ui/hud.js`、`50-ui/end-screen.js`、`50-ui/game-start.js`、`30-render/scene.js`、`30-render/objects/structures.js`）：
   - 新配方 **木筏**：木材×8（16kg）+ 竹竿×4（6kg）+ 绳索×2（0.9kg）+ 破布×3（0.6kg）+ 棕榈叶×2（0.7kg），整套材料 **24.2kg**，初始 30kg 负重下仍可带着石斧+石镐（合计 29kg）凑齐，但需要提前取舍存箱。

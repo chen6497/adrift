@@ -4,7 +4,7 @@ let camSX = 0, camSY = 0, camSG = null, grainPat = null;
 const OBJ_HOFF = { pond: 36, fish: 36, raider: 82, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cache: 50, meteorite: 56, greatbanyan: 265, campfire: 64, chest: 46, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
   pandanus: 84, seagrape: 26, saltgrass: 24, glasswort: 26, mangrove: 74, oyster: 26, barnacle: 26, turtlenest: 18, turtle: 40, birdcolony: 76,
   betel: 128, fanpalm: 86, banyan: 142, ironwood: 150, teak: 152, fir: 132, oak: 112, birch: 122, willow: 42, bilberry: 36, moss: 20, lichen: 20,
-  snake: 34, boar: 54, lizard: 22, gecko: 30, butterfly: 42, beetle: 20, ant: 18, hermit: 20, starfish: 16, urchin: 16, seaweed: 14, sargassum: 18, raft: 66, spikes: 56 };
+  snake: 34, boar: 54, lizard: 22, gecko: 30, butterfly: 42, beetle: 20, ant: 18, hermit: 20, starfish: 16, urchin: 16, seaweed: 14, sargassum: 18, raft: 66, spikes: 56, npc_camp: 98, raincatcher: 78 };
 function renderGame(G, time, dt) {
   const p = G.player, N = G.size;
   const hw = TW / 2, hh = TH / 2;
@@ -513,12 +513,21 @@ function renderGame(G, time, dt) {
       const prog = 1 - clamp(m.t / Math.max(0.01, m.dur), 0, 1);
       ctx.save();
       if (on) {
-        // 落点脉冲红圈（随坠落越来越急）
-        const pr = 16 + 38 * prog + Math.sin(time * 20) * 3;
-        ctx.strokeStyle = `rgba(255,92,42,${0.55 + 0.3 * Math.sin(time * 18)})`; ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.ellipse(sx0, sy0, pr, pr * 0.5, 0, 0, 6.2832); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,214,130,.7)'; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.ellipse(sx0, sy0, pr * 0.55, pr * 0.27, 0, 0, 6.2832); ctx.stroke();
+        // v0.38：真实危险圈——外圈=植被/岩石冲击波范围，内圈=玩家受伤范围，随坠落越来越急
+        const pulse = 0.72 + 0.28 * Math.sin(time * 18);
+        const rrBlast = ((typeof METEOR_BLAST_R !== 'undefined' ? METEOR_BLAST_R : 4.6)) * TW * 0.68;
+        const rrHurt = ((typeof METEOR_HURT_R !== 'undefined' ? METEOR_HURT_R : 3.2)) * TW * 0.68;
+        ctx.fillStyle = `rgba(255,92,42,${0.07 + 0.08 * prog})`;
+        ctx.beginPath(); ctx.ellipse(sx0, sy0, rrBlast, rrBlast * 0.5, 0, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = `rgba(255,110,56,${0.55 + 0.35 * pulse})`; ctx.lineWidth = 2.6;
+        ctx.setLineDash([10, 7]);
+        ctx.beginPath(); ctx.ellipse(sx0, sy0, rrBlast, rrBlast * 0.5, 0, 0, 6.2832); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = `rgba(255,214,130,${0.65 + 0.3 * pulse})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(sx0, sy0, rrHurt, rrHurt * 0.5, 0, 0, 6.2832); ctx.stroke();
+        // 中心十字准星
+        ctx.strokeStyle = 'rgba(255,240,200,.85)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(sx0 - 8, sy0); ctx.lineTo(sx0 + 8, sy0); ctx.moveTo(sx0, sy0 - 4); ctx.lineTo(sx0, sy0 + 4); ctx.stroke();
         // 火流星：从右上方斜坠向落点，越接近越大越亮
         const px = sx0 + (1 - prog) * 300, py = sy0 - 22 - (1 - prog) * 430;
         ctx.translate(px, py);

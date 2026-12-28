@@ -114,8 +114,9 @@ function calcPlayerDamage(wpn, allowCrit, rolls) {
   const dmg = Math.max(1, Math.round(wpn.dmg * attrDamageMul() * wildMul * vary * (crit ? wpn.critMul : 1)));
   return { dmg, crit, weapon: wpn };
 }
-/* 动物一次攻击：先判敏捷闪避，再判 20% 效果拔群，最后按体魄减伤 */
+/* 动物一次攻击：翻滚无敌帧 → 敏捷闪避 → 20% 效果拔群 → 体魄减伤 */
 function calcAnimalAttack(baseDmg, critMul, rolls, extra) {
+  if (typeof isDodging === 'function' && isDodging()) return { dodged: true, dmg: 0, crit: false, dodgeRoll: true };
   const dodgeCh = Math.min(0.30, attrDodgeChance() + ((extra && extra.dodgeAdd) || 0));
   const dodgeRoll = rolls && typeof rolls.dodge === 'number' ? rolls.dodge : rnd();
   if (dodgeRoll < dodgeCh) return { dodged: true, dmg: 0, crit: false };
@@ -276,10 +277,19 @@ function findStrikeTarget(kind) {
 function tryStrike(kind, rolls) {
   if (!G || G.over || G.paused || G.speed === 0) return false;
   const p = G.player;
-  if (p.action || p.eat > 0) return false;
+  if (p.action || p.eat > 0 || p.dodge) return false;
   // 同一套动作未挥到后段不允许连按，避免鬼畜；挥到 66% 后可以接下一击
   if (p.strike && p.strike.t < p.strike.dur * 0.66) return false;
   ensureAttrs();
+  // v0.38：出手消耗精力，精力不足无法连击（停下几秒恢复）
+  ensureStamina();
+  const staCost = kind === 'kick' ? 8 : 10;
+  if (p.stamina < staCost) {
+    addFloat(p.x, p.y, '精力不足', { h: 112, color: '#ffcf7a', size: 21 });
+    if (typeof sfx === 'function') sfx('deny');
+    return false;
+  }
+  p.stamina = Math.max(0, p.stamina - staCost);
   const dur = kind === 'kick' ? 0.46 : 0.30;
   const o = findStrikeTarget(kind);
   p.strike = { type: kind === 'kick' ? 'kick' : 'hand', t: 0, dur, hit: !!o };
@@ -293,6 +303,49 @@ function tryStrike(kind, rolls) {
     sfx('swing');        // 空击：只出拳风
   }
   G.dirtyHud = true;
+  return true;
+}
+
+/* ---------- v0.38 精力与翻滚闪避 ---------- */
+const STAMINA_MAX = 100;
+const DODGE_COST = 18, DODGE_CD = 0.85, DODGE_DUR = 0.32, DODGE_SPEED = 7.4;
+function ensureStamina() {
+  if (!G || !G.player) return 100;
+  const p = G.player;
+  if (typeof p.stamina !== 'number' || !isFinite(p.stamina)) p.stamina = STAMINA_MAX;
+  p.stamina = clamp(p.stamina, 0, STAMINA_MAX);
+  return p.stamina;
+}
+function isDodging() {
+  return !!(G && G.player && G.player.dodge);
+}
+/* E 键：朝移动方向（站定时朝面朝方向）翻滚一小段，期间无敌，消耗精力 */
+function tryDodge() {
+  if (!G || G.over || G.paused || G.speed === 0) return false;
+  const p = G.player;
+  if (p.action || p.eat > 0 || p.dodge || p.dodgeCd > 0) return false;
+  if (typeof carrySpeedMul === 'function' && carrySpeedMul() <= 0) { toast('背得太重，滚不动了。', 'warn'); return false; }
+  ensureStamina();
+  if (p.stamina < DODGE_COST) {
+    addFloat(p.x, p.y, '精力不足', { h: 112, color: '#ffcf7a', size: 21 });
+    if (typeof sfx === 'function') sfx('deny');
+    return false;
+  }
+  let mx = 0, my = 0;
+  if (KEYS.w || KEYS.arrowup) { mx -= 1; my -= 1; }
+  if (KEYS.s || KEYS.arrowdown) { mx += 1; my += 1; }
+  if (KEYS.a || KEYS.arrowleft) { mx -= 1; my += 1; }
+  if (KEYS.d || KEYS.arrowright) { mx += 1; my -= 1; }
+  let len = Math.hypot(mx, my);
+  if (len < 0.01) { const f = playerFacingVec(p); mx = f[0]; my = f[1]; len = 1; }
+  p.stamina = Math.max(0, p.stamina - DODGE_COST);
+  p.dodge = { t: 0, dur: DODGE_DUR, vx: mx / len * DODGE_SPEED, vy: my / len * DODGE_SPEED };
+  p.dodgeCd = DODGE_CD;
+  p.strike = null;
+  addFloat(p.x, p.y, '闪避！', { h: 112, color: '#8fe3ff', size: 22 });
+  if (typeof sfx === 'function') sfx('dodge');
+  G.flags = G.flags || {};
+  G.flags.dodges = (G.flags.dodges || 0) + 1;
   return true;
 }
 

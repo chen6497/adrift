@@ -61,6 +61,31 @@
 }
 
 
+/* v0.38：状态栏精简/展开 + 生存指引卡 + 陨石倒计时 */
+.stat.minor.hidden{display:none;}
+#statTools{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:3px;padding-top:5px;border-top:1px solid rgba(255,255,255,.08);}
+#statMinorLine{font-size:10.5px;color:#9fb3cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:158px;cursor:pointer;}
+#statMinorLine.warn{color:#ffab9c;}
+#statMore{font-size:10.5px;padding:1px 6px;border-radius:5px;background:#1a2740;border:1px solid #2e4166;color:#b9c8de;cursor:pointer;flex-shrink:0;}
+#statMore:hover{border-color:var(--gold);color:#ffe6a4;}
+#guideCard{position:absolute;left:16px;top:calc(14px + 250px * var(--hud-s,1));width:236px;background:rgba(10,15,26,.72);
+  border:1px solid rgba(233,196,106,.3);border-left:3px solid var(--gold);border-radius:8px;padding:8px 10px;
+  transform-origin:top left;transform:scale(var(--hud-s,1));font-size:11.5px;color:#d7e2f1;line-height:1.5;}
+#guideCard .gStep{font-size:10px;letter-spacing:1px;color:#e9c46a;margin-bottom:2px;}
+#guideCard .gTitle{font-size:12.5px;color:#fff3d6;font-weight:700;margin-bottom:2px;}
+#guideCard .gDesc{color:#a9b9cf;}
+#guideCard .gArrow{margin-top:5px;display:flex;align-items:center;gap:6px;color:#a9e2b4;font-size:11px;}
+#guideCard .gArrow i{display:inline-block;font-style:normal;font-size:16px;line-height:1;color:#ffe6a4;}
+#guideCard.done{border-left-color:#7fb069;opacity:.85;}
+#meteorWarn{position:absolute;left:50%;top:70px;transform:translateX(-50%);padding:7px 16px;border-radius:10px;
+  background:rgba(60,16,12,.9);border:1px solid #e76f51;color:#ffd9c9;font-size:13px;letter-spacing:.5px;
+  box-shadow:0 6px 22px rgba(0,0,0,.45);text-align:center;z-index:6;}
+#meteorWarn b{color:#ffb38f;font-size:15px;}
+#meteorWarn .mBar{height:4px;background:#3a1a16;border-radius:3px;margin-top:4px;overflow:hidden;}
+#meteorWarn .mBar i{display:block;height:100%;background:#ff8d5c;transition:width .1s linear;}
+#hud.bars-off #guideCard,#hud.bars-off #meteorWarn{display:none;}
+@media (max-width:720px){ #guideCard{display:none;} #meteorWarn{top:8px;max-width:88vw;font-size:12px;} }
+
 /* ---------- 角色 · 属性面板（v0.21） ---------- */
 #attrPanel{position:absolute;right:16px;top:calc(14px + 136px * var(--hud-s,1));width:360px;max-height:68vh;display:flex;flex-direction:column;
   background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;}

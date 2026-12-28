@@ -28,44 +28,66 @@ function updateGame(dt) {
     if (!G.seen[ti]) { G.seen[ti] = 1; G.seenCount++; if (!G.fogT) G.fogT = {}; G.fogT[ti] = mtime; }
   }
 
-  /* 移动 */
+  /* 移动（v0.38：翻滚闪避优先于普通输入；跑步消耗精力，停下快速恢复） */
+  if (p.dodgeCd > 0) p.dodgeCd = Math.max(0, p.dodgeCd - gdt);
+  if (p.dodge) {
+    p.dodge.t += gdt;
+    if (p.dodge.t >= p.dodge.dur) p.dodge = null;
+  }
   let mx = 0, my = 0;
-  if (!p.action) {
+  if (!p.action && !p.dodge) {
     if (KEYS.w || KEYS.arrowup) { mx -= 1; my -= 1; }
     if (KEYS.s || KEYS.arrowdown) { mx += 1; my += 1; }
     if (KEYS.a || KEYS.arrowleft) { mx -= 1; my += 1; }
     if (KEYS.d || KEYS.arrowright) { mx += 1; my -= 1; }
   }
+  ensureStamina();
   const len = Math.hypot(mx, my);
-  const RUN = !!p.runMode && len > 0;              // v0.24：Shift 切换的跑步模式（松手保持）
+  const RUN = !!p.runMode && len > 0 && !p.dodge && p.stamina > 3;   // v0.24：Shift 切换；v0.38：没精力只能走
   const CARRY_MUL = (typeof carrySpeedMul === 'function') ? carrySpeedMul() : 1; // v0.36：负重减速 / 满重定身
   const IMMOBILE = CARRY_MUL <= 0;
   const SPD = IMMOBILE ? 0 : (RUN ? 4.30 : 2.55) * CARRY_MUL;
   if (p.vx === undefined) { p.vx = 0; p.vy = 0; p.ampS = 0; }
-  // 速度平滑：起步轻快、刹车柔和；碰撞后由实际位移反推速度，切向保留、法向不反弹
-  const tvx = (len > 0 && !IMMOBILE) ? mx / len * SPD : 0, tvy = (len > 0 && !IMMOBILE) ? my / len * SPD : 0;
-  if (IMMOBILE) { p.vx = 0; p.vy = 0; }
-  else {
-    const ka = 1 - Math.exp(-gdt * (len > 0 ? 12 : 9.5));
-    p.vx += (tvx - p.vx) * ka; p.vy += (tvy - p.vy) * ka;
-  }
   let spd = 0;
-  if (!IMMOBILE && Math.hypot(p.vx, p.vy) > 0.02 && gdt > 1e-6) {
-    const mv = movePlayerSmooth(p, p.vx * gdt, p.vy * gdt);
-    p.vx = mv.dx / gdt; p.vy = mv.dy / gdt;
+  if (p.dodge && !IMMOBILE) {
+    // 翻滚：沿锁定方向高速位移一小段，碰撞仍用圆形滑墙，不会滚进海里 / 树里
+    const mv = movePlayerSmooth(p, p.dodge.vx * gdt, p.dodge.vy * gdt);
+    p.vx = mv.dx / Math.max(gdt, 1e-4); p.vy = mv.dy / Math.max(gdt, 1e-4);
     spd = Math.hypot(p.vx, p.vy);
-    if (spd > 0.04) {
-      p.running = RUN && spd > 2.9;
-      p.anim += gdt * (spd / 2.55) * 1.12;           // 步频跟着实际速度走（顶墙原地停步、不空蹬）
-    } else p.running = false;
-  } else { p.vx = 0; p.vy = 0; p.running = false; }
-  if (len > 0 && !IMMOBILE) {
-    // 朝向跟输入走：贴着障碍转身也立刻回头，不用等位移恢复
-    // 屏幕方向：dxs 向右为正，dys 向下为正 → 上=背面 / 下=正面 / 左右=侧面侧影
-    const ux = mx / len, uy = my / len, dxs = ux - uy, dys = ux + uy;
+    p.running = false; p.moving = true;
+    p.anim += gdt * 6.0;
+    const dvx = p.dodge.vx, dvy = p.dodge.vy;
+    const dxs = dvx - dvy, dys = dvx + dvy;
     if (Math.abs(dys) > 0.9 * Math.abs(dxs)) p.dirv = dys < 0 ? -1 : 1;
     else { p.dirv = 0; p.face = dxs > 0 ? 1 : -1; }
+  } else {
+    // 速度平滑：起步轻快、刹车柔和；碰撞后由实际位移反推速度，切向保留、法向不反弹
+    const tvx = (len > 0 && !IMMOBILE) ? mx / len * SPD : 0, tvy = (len > 0 && !IMMOBILE) ? my / len * SPD : 0;
+    if (IMMOBILE) { p.vx = 0; p.vy = 0; }
+    else {
+      const ka = 1 - Math.exp(-gdt * (len > 0 ? 12 : 9.5));
+      p.vx += (tvx - p.vx) * ka; p.vy += (tvy - p.vy) * ka;
+    }
+    if (!IMMOBILE && Math.hypot(p.vx, p.vy) > 0.02 && gdt > 1e-6) {
+      const mv = movePlayerSmooth(p, p.vx * gdt, p.vy * gdt);
+      p.vx = mv.dx / gdt; p.vy = mv.dy / gdt;
+      spd = Math.hypot(p.vx, p.vy);
+      if (spd > 0.04) {
+        p.running = RUN && spd > 2.9;
+        p.anim += gdt * (spd / 2.55) * 1.12;           // 步频跟着实际速度走（顶墙原地停步、不空蹬）
+      } else p.running = false;
+    } else { p.vx = 0; p.vy = 0; p.running = false; }
+    if (len > 0 && !IMMOBILE) {
+      // 朝向跟输入走：贴着障碍转身也立刻回头，不用等位移恢复
+      // 屏幕方向：dxs 向右为正，dys 向下为正 → 上=背面 / 下=正面 / 左右=侧面侧影
+      const ux = mx / len, uy = my / len, dxs = ux - uy, dys = ux + uy;
+      if (Math.abs(dys) > 0.9 * Math.abs(dxs)) p.dirv = dys < 0 ? -1 : 1;
+      else { p.dirv = 0; p.face = dxs > 0 ? 1 : -1; }
+    }
   }
+  // 精力恢复 / 奔跑消耗
+  if (p.running) p.stamina = Math.max(0, p.stamina - 3.4 * gdt);
+  else p.stamina = Math.min(STAMINA_MAX, p.stamina + (p.action ? 9 : 15) * gdt);
   // 步幅平滑：起跑时迈开、停步时双腿自然收拢（不会从半步硬切回站姿）
   const ampT = (spd > 0.04 && !IMMOBILE) ? (p.running ? 1.56 : 1) : 0;
   p.ampS += (ampT - p.ampS) * (1 - Math.exp(-gdt * 9));
@@ -132,6 +154,19 @@ function updateGame(dt) {
       o.nextAt = G.gm + 220 + hash2(o.x, o.y, G.seedInt + 9) * 160;
       if (rnd() < 0.46) { o.catch = 'rabbit'; toast('套索陷阱那边有动静——去看看！', 'good'); }
     }
+    if (o.t === 'raincatcher') {
+      // v0.38 雨水收集器：雨天 / 暴雨自动蓄水，晴天只慢慢凝露水；最多 6 杯
+      const cap = 6;
+      if (!(o.water >= 0)) o.water = 0;
+      if (o.water < cap) {
+        const rate = rain ? (wx === 'storm' ? 0.030 : 0.020) : 0.0008;
+        o.water = Math.min(cap, o.water + dg * rate);
+        if (o.water >= cap && !o._fullNoted) {
+          o._fullNoted = true;
+          toast('雨水收集器满了（6 杯）——按 F 收成干净的竹杯水。', 'good');
+        } else if (o.water < cap) o._fullNoted = false;
+      }
+    }
   }
   /* 可再生资源刷新：按各自内置 CD 全局推进（不依赖玩家位置，见 40-logic/respawn.js）
    v0.30：大岛物件多，改为每 0.2 现实秒全局检查一次（到点即刷新，精度足够且省掉每帧全量扫描） */
@@ -185,6 +220,8 @@ function updateGame(dt) {
   /* v0.33：人性 / 野性——低精神、饥渴、重伤持续推高野性；安稳有火有屋檐的日常缓慢回落（v0.37 随实时代谢结算） */
   wildTick(bdg, p, nearFire, shel);
   if (G.over) return;
+  /* v0.38：人性试炼定时检查（暂停中不触发；弹层期间 G.paused 为 true） */
+  if (typeof wildTrialTick === 'function') { wildTrialTick(dg); if (G.over) return; }
 
   // 体温
   let env = 26 + 6 * Math.cos((hour - 14) / 24 * 6.2832);

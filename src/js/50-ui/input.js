@@ -9,9 +9,11 @@ window.addEventListener('keydown', e => {
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { KEYS[k] = true; return; }
   if (e.repeat) return;
   if (k === 'shift') { toggleRunMode(); return; }
+  if (k === '?') { toggleHelp(); return; }
   if (k === 'f') tryInteract();
   else if (k === 'j') tryStrike('hand');
   else if (k === 'k') tryStrike('kick');
+  else if (k === 'e') tryDodge();
   else if (k === 'h') toggleStatusBars();
   else if (k === 'x') tryDemolish();
   else if (k === 'c') toggleCraft();
@@ -22,7 +24,9 @@ window.addEventListener('keydown', e => {
   else if (k === 'm') G.showMap = !G.showMap;
   else if (k === 'r') doTally();
   else if (k === 'escape') {
-    if (typeof panelOpen === 'function' && panelOpen('chestPanel')) closeChest();
+    if (typeof panelOpen === 'function' && panelOpen('helpPanel')) closeHelp();
+    else if (typeof panelOpen === 'function' && panelOpen('npcPanel')) closeNpc();
+    else if (typeof panelOpen === 'function' && panelOpen('chestPanel')) closeChest();
     else if (typeof panelOpen === 'function' && panelOpen('bagPanel')) toggleBag();
     else if (typeof panelOpen === 'function' && panelOpen('craftPanel')) toggleCraft();
     else if (typeof panelOpen === 'function' && panelOpen('attrPanel')) toggleAttr();

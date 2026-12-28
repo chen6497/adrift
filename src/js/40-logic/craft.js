@@ -71,6 +71,7 @@ function craft(r) {
       else if (r.out === '__snare') o = { t: 'snare', x: tx, y: ty, catch: null, nextAt: G.gm + 180, avail: true, regrow: 0 };
       else if (r.out === '__stove') o = { t: 'stove', x: tx, y: ty, lit: false, fuel: 0, avail: true, regrow: 0 };
       else if (r.out === '__spikes') o = { t: 'spikes', x: tx, y: ty, hp: 60, maxHp: 60, cdUntil: 0, avail: true, regrow: 0 };
+      else if (r.out === '__raincatcher') o = { t: 'raincatcher', x: tx, y: ty, water: 0, avail: true, regrow: 0 };
       else if (r.out === '__raft') o = { t: 'raft', x: tx, y: ty, avail: true, regrow: 0 };
       else o = { t: r.out.slice(2), x: tx, y: ty, avail: false, growAt: G.gm + (r.out === '__crop_potato' ? 720 : 540), regrow: 0, planted: true };
       placed = registerObj(o); break;
@@ -97,6 +98,7 @@ function craft(r) {
     else if (r.out === '__snare') toast('套索陷阱下好了。过一阵子回来看有没有套到野兔。', 'good');
     else if (r.out === '__stove') toast('泥灶砌好了，靠近按 F 生火，一次能烤两份。', 'good');
     else if (r.out === '__spikes') toast('尖刺拒马立好了！野人靠近会被刺伤击退，夜里的野兽也会忌惮它（耐久 60，别让野人反复撞）。', 'good');
+    else if (r.out === '__raincatcher') toast('雨水收集器架好了！下雨时会自动积蓄过滤雨水，最多存 6 杯；天晴后按 F 收干净水。', 'good');
     else if (r.out === '__raft') toast('木筏扎好了，就停在浅水边——面朝它按 F 就能推筏出海、离开这座岛！', 'good');
     else { toast('窝棚搭好了。它能挡雨、过夜，但只算 Lv.1——刮风会掉耐久；按 X 可拆除并回收部分材料。', 'good'); G.flags.firstShelter = true; }
     return;

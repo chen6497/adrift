@@ -68,6 +68,8 @@ const OBJ_DEF = {
   greatbanyan:{ n: '千年巨榕', verb: '在树下歇脚', dur: 0.8, block: true },
   raft:    { n: '木筏',       verb: '推筏出海', dur: 1.4, block: true },
   spikes:  { n: '尖刺拒马',   verb: '查看',     dur: 0.4, block: false },
+  npc_camp:{ n: '漂流者营地', verb: '和老秦说话', dur: 0.4, block: true },
+  raincatcher:{ n: '雨水收集器', verb: '收雨水', dur: 0.6, block: true },
   ironwood: { n: '铁木',       verb: '砍伐',     dur: 1.8, block: true },
   teak:     { n: '柚木',       verb: '砍伐',     dur: 1.8, block: true },
   fir:      { n: '冷杉',       verb: '砍伐',     dur: 1.5, block: true },

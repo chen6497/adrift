@@ -5,6 +5,41 @@
 #bagMeter.full{border-color:#c96f6f;color:#ffb0a8;background:rgba(48,18,20,.82);}
 .keysTip{bottom:112px;}
 
+/* v0.38 背包 / 木箱 QoL */
+.bagTools,.craftTools{display:flex;flex-direction:column;gap:6px;margin-bottom:7px;}
+.chipRow{display:flex;gap:4px;flex-wrap:wrap;}
+.chip{font-size:10.5px;padding:2px 8px;border-radius:999px;background:#16233a;border:1px solid #2c3e5e;color:#b9c8de;cursor:pointer;}
+.chip:hover{border-color:var(--gold);color:#ffe6a4;}
+.chip.on{background:#33466b;border-color:var(--gold);color:#fff3d6;}
+.bagToolsRow{display:flex;gap:5px;align-items:center;}
+.bagToolsRow .bagSearch{flex:1;min-width:0;font-size:11px;padding:3px 7px;height:26px;}
+.bagToolsRow select{font-size:10.5px;padding:2px 4px;height:26px;background:#111a2b;border:1px solid #2e4166;color:#cbd6e6;border-radius:5px;}
+.bagToolsRow button,.chestTools button,.craftTools button{font-size:10.5px;padding:3px 8px;border-radius:5px;background:#20324c;border:1px solid #3a557f;color:#cfe0f5;cursor:pointer;white-space:nowrap;}
+.bagToolsRow button:hover,.chestTools button:hover{border-color:var(--gold);color:#ffe6a4;}
+.chestTools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;}
+.bagEmptyNote{grid-column:1/-1;padding:18px 6px;text-align:center;color:#8ea3bf;font-size:12px;}
+#npcPanel{position:absolute;right:16px;top:150px;width:390px;max-height:72vh;display:flex;flex-direction:column;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;z-index:22;}
+#npcPanel h3,#helpPanel h3{margin:0 0 8px;font-size:15px;color:var(--gold);letter-spacing:2px;display:flex;justify-content:space-between;align-items:center;}
+#npcPanel h3 button,#helpPanel h3 button{font-size:11px;padding:1px 7px;background:#22304a;border:1px solid #38507a;color:#b7c5da;border-radius:4px;cursor:pointer;}
+#npcBody{overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.6;color:#d5deeb;}
+.npcCard{background:#111a2b;border:1px solid #263450;border-radius:8px;padding:8px 10px;}
+.npcCard b{color:#ffe6a4;}
+.npcQuote{font-family:"STKaiti","KaiTi",serif;font-size:13px;color:#e8dcc2;line-height:1.65;border-left:2px solid #6d8a5e;padding-left:8px;}
+.npcBtns{display:flex;flex-direction:column;gap:6px;}
+.npcBtns button{text-align:left;font-size:12px;padding:7px 10px;border-radius:7px;background:#1b2b43;border:1px solid #355077;color:#dbe6f5;cursor:pointer;}
+.npcBtns button:hover:not(:disabled){border-color:var(--gold);background:#263a57;}
+.npcBtns button:disabled{opacity:.45;cursor:default;}
+.npcBtns small{display:block;font-size:10.5px;color:#8ea3bf;margin-top:2px;}
+#helpPanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,94vw);max-height:84vh;z-index:34;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;display:flex;flex-direction:column;box-shadow:0 18px 48px rgba(0,0,0,.55);}
+#helpBody{overflow-y:auto;font-size:12px;line-height:1.7;color:#cfd9e8;}
+#helpBody h4{margin:10px 0 4px;color:#ffe6a4;font-size:12.5px;letter-spacing:1px;}
+#helpBody .helpGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:5px 14px;font-size:11.5px;}
+#helpBody kbd{display:inline-block;min-width:20px;text-align:center;padding:1px 6px;border-radius:4px;background:#23324d;border:1px solid #3f587f;color:#fff3d6;font-family:inherit;font-size:11px;margin-right:4px;}
+#helpBody .helpNote{background:#111a2b;border:1px solid #263450;border-radius:8px;padding:8px 10px;margin-top:6px;color:#b9c8de;}
+@media (max-width: 980px){ #npcPanel{right:8px;left:8px;width:auto;top:96px;max-height:70vh;} }
+
 #bagPanel{position:absolute;right:16px;top:150px;width:412px;max-height:72vh;display:flex;flex-direction:column;
   background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;z-index:20;}
 #bagPanel h3,#chestPanel h3{margin:0 0 8px;font-size:15px;color:var(--gold);letter-spacing:2px;display:flex;align-items:center;gap:8px;}

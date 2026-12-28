@@ -29,19 +29,42 @@ function toggleStatusBars() {
 }
 
 const STAT_DEFS = [
-  ['hp', '生命', '#e05a4f'], ['hunger', '饱食', '#e0a04f'], ['thirst', '水分', '#4fa3e0'],
-  ['san', '精神', '#b07fe0'], ['temp', '体温', '#ffd27f'], ['wet', '潮湿', '#7fbfd9'],
-  ['humanity', '人性', '#d8b45a'], ['wild', '野性', '#c0453a'],
-  ['weight', '负重', '#d9a84f']
+  ['hp', '生命', '#e05a4f', 0], ['hunger', '饱食', '#e0a04f', 0], ['thirst', '水分', '#4fa3e0', 0],
+  ['san', '精神', '#b07fe0', 0], ['humanity', '人性', '#d8b45a', 0], ['wild', '野性', '#c0453a', 0],
+  ['temp', '体温', '#ffd27f', 1], ['wet', '潮湿', '#7fbfd9', 1], ['weight', '负重', '#d9a84f', 1]
 ];
+const HUD_FULL_STATS_KEY = 'adrift_hud_full_stats';
+let hudFullStats = false;
+function applyHudStatsMode() {
+  for (const [k, , , minor] of STAT_DEFS) {
+    if (!minor) continue;
+    const row = $('st_' + k) && $('st_' + k).closest('.stat');
+    if (row) row.classList.toggle('hidden', !hudFullStats);
+  }
+  const b = $('statMore'); if (b) b.textContent = hudFullStats ? '收起' : '展开';
+}
+function toggleHudStatsMode() {
+  hudFullStats = !hudFullStats;
+  try { localStorage.setItem(HUD_FULL_STATS_KEY, hudFullStats ? '1' : '0'); } catch (e) { }
+  applyHudStatsMode();
+  if (G) updateHUD(true);
+}
 function buildStatsDom() {
-  const box = $('stats'); box.innerHTML = '';
-  for (const [k, name, col] of STAT_DEFS) {
-    const row = document.createElement('div'); row.className = 'stat';
+  const box = $('stats'); if (!box) return;
+  try { hudFullStats = localStorage.getItem(HUD_FULL_STATS_KEY) === '1'; } catch (e) { hudFullStats = false; }
+  box.innerHTML = '';
+  for (const [k, name, col, minor] of STAT_DEFS) {
+    const row = document.createElement('div'); row.className = 'stat' + (minor ? ' minor' : '');
     row.innerHTML = `<span class="lb">${name}</span><span class="bar"><i id="st_${k}" style="background:${col}"></i></span><span class="vl" id="sv_${k}"></span>`;
     box.appendChild(row);
   }
   const tags = document.createElement('div'); tags.id = 'statusTags'; box.appendChild(tags);
+  const tools = document.createElement('div'); tools.id = 'statTools';
+  tools.innerHTML = `<span id="statMinorLine" title="点击展开/收起体温、潮湿、负重与精力">体温 — · 潮湿 — · 负重 —</span><button id="statMore" title="展开 / 收起次要状态条">更多</button>`;
+  box.appendChild(tools);
+  $('statMinorLine').onclick = toggleHudStatsMode;
+  $('statMore').onclick = toggleHudStatsMode;
+  applyHudStatsMode();
 }
 
 const ITEM_ORDER = Object.keys(ITEMS);
@@ -125,11 +148,28 @@ function updateHUD(force) {
   setBar('weight', wRatio * 100, `${wNow.toFixed(1)}/${wCap.toFixed(0)}`);
   const wbEl = $('st_weight');
   if (wbEl) wbEl.style.background = wRatio >= 1 - 1e-6 ? '#d04a3f' : wRatio >= 0.75 ? '#e08a4f' : '#d9a84f';
+  // v0.38 精简模式下的次要状态摘要行（体温/潮湿/负重/精力）
+  const ml = $('statMinorLine');
+  if (ml) {
+    const staNow = (typeof ensureStamina === 'function') ? ensureStamina() : (p.stamina === undefined ? 100 : p.stamina);
+    ml.textContent = `体温 ${p.temp < 35 ? '⚠ ' : ''}${p.temp.toFixed(1)}° · 潮湿 ${Math.round(p.wet)}% · 负重 ${Math.round(wRatio * 100)}% · 精力 ${Math.round(staNow)}`;
+    ml.classList.toggle('warn', p.temp < 35 || p.temp > 38.5 || p.wet >= 70 || wRatio >= 0.75 || staNow < 20);
+  }
 
-  // 状态标签
-  const tags = [];
-  if (wRatio >= 1 - 1e-6) tags.push('<span class="tag" style="border-color:#c94a4a;color:#ff9e94">⚖ 负重已满 · 动不了！丢掉或存起物品</span>');
-  else if (wRatio >= 0.75) tags.push(`<span class="tag">⚖ 负重 ${Math.round(wRatio * 100)}%（移速 ${Math.round(carrySpeedMul() * 100)}%）</span>`);
+  // 状态标签（v0.38：警报置顶，最多显示 5 条，避免刷屏遮视野）
+  const topTags = [], tags = [];
+  if (wRatio >= 1 - 1e-6) topTags.push('<span class="tag" style="border-color:#c94a4a;color:#ff9e94">⚖ 负重已满 · 动不了！丢掉或存起物品</span>');
+  if (typeof hasActiveRaid === 'function' && hasActiveRaid()) {
+    const ra = G.raiders.filter(r => !r.dead);
+    const ec = ra.filter(r => r.elite).length;
+    topTags.push(`<span class="tag">⚔ 野人袭击！剩 ${ra.length}${ec ? '（精英 ' + ec + '）' : ''}</span>`);
+  }
+  const nearFire = nearLitFire(p.x, p.y, 3.4), shel = nearShelter(p.x, p.y, 3.2);
+  if (typeof isBeastNightNow === 'function' && isBeastNightNow() && !nearFire) {
+    const bp = Math.round((G.beast && G.beast.prob ? G.beast.prob : BEAST_START_CHANCE) * 100);
+    topTags.push(`<span class="tag">夜·无火 · 野兽 ${bp}%</span>`);
+  }
+  if (wRatio >= 0.75 && wRatio < 1 - 1e-6) tags.push(`<span class="tag">⚖ 负重 ${Math.round(wRatio * 100)}%（移速 ${Math.round(carrySpeedMul() * 100)}%）</span>`);
   else if (wRatio > 0.25) tags.push(`<span class="tag info">负重 ${Math.round(wRatio * 100)}%（移速 ${Math.round(carrySpeedMul() * 100)}%）</span>`);
   const goal = currentExploreGoal();
   if (goal) tags.push(`<span class="tag info">目标：${goal}</span>`);
@@ -138,7 +178,6 @@ function updateHUD(force) {
   if (p.poison) tags.push('<span class="tag">蛇毒</span>');
   if (p.temp < 35) tags.push('<span class="tag">失温</span>');
   if (p.temp > 38.5) tags.push('<span class="tag">中暑</span>');
-  const nearFire = nearLitFire(p.x, p.y, 3.4), shel = nearShelter(p.x, p.y, 3.2);
   const banyanNear = typeof nearGreatBanyan === 'function' && nearGreatBanyan(p.x, p.y, GREAT_BANYAN_RAIN_R);
   const hNow = hourOf(G), isRainNow = G.weather && (G.weather.type === 'rain' || G.weather.type === 'storm');
   if (nearFire) tags.push('<span class="tag ok">火堆取暖</span>');
@@ -147,28 +186,18 @@ function updateHUD(force) {
   else if (banyanNear && hNow >= 8 && hNow < 17) tags.push('<span class="tag ok">巨榕树荫</span>');
   if (G.wind > 0) tags.push(`<span class="tag ${G.wind >= 2 ? '' : 'info'}">${windName(G.wind)}</span>`);
   if (typeof wildNow === 'number') {
-    if (wildNow >= 75) tags.push('<span class="tag">野性失控边缘（伤害+24% · 精神上限60）</span>');
+    if (wildNow >= 75) tags.push('<span class="tag">野性失控（伤害+24% · 精神上限60）</span>');
     else if (wildNow >= 50) tags.push('<span class="tag">野性缠身（伤害+14% · 精神上限80）</span>');
     else if (wildNow >= 25) tags.push('<span class="tag">野性滋长（伤害+6%）</span>');
     else if (wildNow === 0) tags.push('<span class="tag ok">人性完整</span>');
   }
-  if (typeof hasActiveRaid === 'function' && hasActiveRaid()) {
-    const ra = G.raiders.filter(r => !r.dead);
-    const ec = ra.filter(r => r.elite).length;
-    tags.push(`<span class="tag">⚔ 野人袭击！剩 ${ra.length}${ec ? '（精英 ' + ec + '）' : ''}</span>`);
-  }
-  if (typeof isBeastNightNow === 'function' && isBeastNightNow()) {
-    if (nearFire) tags.push('<span class="tag ok">火堆驱兽</span>');
-    else {
-      const bp = Math.round((G.beast && G.beast.prob ? G.beast.prob : BEAST_START_CHANCE) * 100);
-      tags.push(`<span class="tag">夜·无火 · 野兽 ${bp}%</span>`);
-    }
-  }
+  if (nearFire && typeof isBeastNightNow === 'function' && isBeastNightNow()) tags.push('<span class="tag ok">火堆驱兽</span>');
   if ((G._shelterObjs || G.objs).some(o => SHELTERS[o.t] && o.maxDur && o.dur / o.maxDur <= 0.35)) tags.push('<span class="tag">庇护所耐久告急</span>');
   if (G.tideExposed && G.tidal && G.tidal[Math.floor(p.y) * G.size + Math.floor(p.x)]) tags.push('<span class="tag info">滩涂赶海</span>');
   const wx = G.weather.type;
   if (wx === 'rain' || wx === 'storm') tags.push('<span class="tag info">' + wxName[wx] + '</span>');
-  $('statusTags').innerHTML = tags.join('');
+  const allTags = topTags.concat(tags);
+  $('statusTags').innerHTML = allTags.slice(0, 5).join('') + (allTags.length > 5 ? `<span class="tag info" title="还有 ${allTags.length - 5} 条次要状态">+${allTags.length - 5}</span>` : '');
   updateRunModeUI();
 
   // 时钟
@@ -232,8 +261,11 @@ function updateHUD(force) {
   } else if (wRatio >= 1 - 1e-6) {
     hint.innerHTML = `<b>⚖ 负重已满（${wNow.toFixed(1)}/${wCap.toFixed(1)} kg）——一步也走不动！</b> 按 <b>B</b> 打开背包丢弃物品，或把东西存进木箱${G.target ? ' · <b>F</b> 互动' : ''}`;
   } else {
-    hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动 · <b>J</b> 手击 · <b>K</b> 脚踢 · <b>B</b> 背包 · <b>C</b> 制作 · <b>V</b> 属性 · <b>T</b> 锻炼 · <b>Q</b> 换武器${G.cognition === 'exact' ? '' : ' · <b>R</b> 刻日'} · <b>H</b> 状态栏`;
+    hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动 · <b>J/K</b> 手击/脚踢 · <b>E</b> 翻滚闪避 · <b>B</b> 背包 · <b>C</b> 制作 · <b>?</b> 全部键位`;
   }
+  // 生存指引卡 + 陨石倒计时 + 精力/闪避冷却提示
+  if (typeof updateGuideCard === 'function') updateGuideCard();
+  if (typeof updateMeteorWarn === 'function') updateMeteorWarn();
 
   // 快捷栏
   const sig = JSON.stringify(G.inv) + '|' + Object.keys(G.inv).length + '|' + bagWeight().toFixed(2) + '|' + carryCap().toFixed(1);
@@ -244,6 +276,29 @@ function updateHUD(force) {
     craftTimer += 0.1;
     if (craftTimer > 0.35) { craftTimer = 0; renderCraft(); }
   }
+}
+
+/* ---------- 陨石倒计时条（v0.38）---------- */
+let meteorWarnSig = '';
+function updateMeteorWarn() {
+  const el = $('meteorWarn'); if (!el) return;
+  const m = G && G.meteors && G.meteors[0];
+  if (!m) {
+    if (meteorWarnSig !== '') { meteorWarnSig = ''; el.classList.add('hidden'); el.innerHTML = ''; }
+    return;
+  }
+  el.classList.remove('hidden');
+  const left = Math.max(0, m.t), total = Math.max(0.01, m.dur || 7), prog = clamp(1 - left / total, 0, 1);
+  const p = G.player; let tip = '', danger = false;
+  if (p) {
+    const d = Math.hypot(m.x - p.x, m.y - p.y);
+    if (d < 5.2) { tip = ` · 距你 ${d.toFixed(1)} 格！快翻滚离开`; danger = true; }
+    else tip = ` · 距你 ${Math.round(d)} 格`;
+  }
+  const sig = left.toFixed(1) + '|' + tip + '|' + (danger ? 1 : 0);
+  if (sig === meteorWarnSig) return;
+  meteorWarnSig = sig;
+  el.innerHTML = `<b>☄️ 陨石落地 ${left.toFixed(1)}s</b>${tip}<div class="mBar"><i style="width:${(prog * 100).toFixed(0)}%"></i></div>`;
 }
 
 /* ---------- 刻日 ---------- */

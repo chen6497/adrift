@@ -45,6 +45,13 @@ document.addEventListener('pointerdown', e => {
   if (b && !b.disabled && b.id !== 'hbSfx' && b.id !== 'btnSfx') { if (typeof sfx === 'function') sfx('click'); }
 }, true);
 $('hbTrain').onclick = () => doExercise();
+$('hbHelp').onclick = () => toggleHelp();
+$('btnCloseHelp').onclick = () => closeHelp();
+$('btnCloseNpc').onclick = () => closeNpc();
+$('bagDropHeavy').onclick = () => dropHeaviestStack();
+$('chestDepositAll').onclick = () => chestBulkDeposit('all');
+$('chestDepositMat').onclick = () => chestBulkDeposit('mats');
+$('chestWithdrawAll').onclick = () => chestBulkWithdraw();
 $('hbBars').onclick = () => toggleStatusBars();
 $('hbRun').onclick = () => toggleRunMode();
 $('hbMap').onclick = () => { if (G) G.showMap = !G.showMap; };

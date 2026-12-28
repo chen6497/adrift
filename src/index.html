@@ -178,8 +178,11 @@
   <!-- ===== 结算 ===== -->
   <div id="scr-end" class="screen dim hidden">
     <div class="panel">
+      <div id="endBanner"></div>
       <h2 id="endTitle"></h2>
       <div id="endSub"></div>
+      <div id="endEpitaph"></div>
+      <div id="endHighlights"></div>
       <div id="endStats"></div>
       <div id="endPoints"></div>
       <div id="endBreak"></div>
@@ -193,6 +196,8 @@
   <!-- ===== HUD ===== -->
   <div id="hud" class="hidden">
     <div id="stats"></div>
+    <div id="guideCard"></div>
+    <div id="meteorWarn" class="hidden"></div>
     <div id="clock">
       <div class="day" id="cDay">第 1 天</div>
       <div class="tm" id="cTime"></div>
@@ -208,16 +213,21 @@
     <div id="toasts"></div>
     <div id="hint"></div>
     <button id="bagMeter" title="打开背包（B）">🎒 背包 0/20 · B</button>
-    <div class="keysTip" id="keysTip">WASD 移动 · Shift 切走/跑 · F 交互/攻击 · J 手击 · K 脚踢 · Q 换武器 · T 锻炼 · V 属性 · B 背包 · C 制作 · 1~0 物品 · M 地图 · H 状态栏</div>
+    <div class="keysTip" id="keysTip">WASD 移动 · Shift 走/跑 · F 交互 · J 手击 · K 脚踢 · E 翻滚闪避 · Q 换武器 · B 背包 · C 制作 · 1~0 物品 · M 地图 · H 状态栏 · ? 帮助</div>
     <div id="hotbar"></div>
     <div id="hudButtons">
       <div class="row"><button id="hbRun">走路模式 Shift</button><button id="hbCraft">制作 C</button><button id="hbAttr">属性 V</button><button id="hbTrain">锻炼 T</button></div>
       <div class="row"><button id="hbBag">背包 B</button><button id="hbBars">隐藏状态栏 H</button><button id="hbMap">地图 M</button><button id="hbTally">刻日 R</button></div>
-      <div class="row"><button id="hbSave">存档</button><button id="hbMusic">音乐 开</button><button id="hbSfx">音效 开</button></div>
+      <div class="row"><button id="hbSave">存档</button><button id="hbMusic">音乐 开</button><button id="hbSfx">音效 开</button><button id="hbHelp">帮助 ?</button></div>
       <div class="row"><button id="hbQuit">放弃并返回</button></div>
     </div>
     <div id="craftPanel" class="hidden">
       <h3>制 作 <button id="btnCloseCraft">关闭 C</button></h3>
+      <div class="craftTools">
+        <div class="chipRow" id="craftTabs"></div>
+        <label class="craftOnly"><input type="checkbox" id="craftOnlyOk"> 只看可制作</label>
+      </div>
+      <div class="craftCount" id="craftCount"></div>
       <div id="craftList"></div>
     </div>
     <div id="attrPanel" class="hidden">
@@ -226,11 +236,24 @@
     </div>
     <div id="bagPanel" class="hidden">
       <h3>背 包 <span class="panelCap" id="bagCap"></span><button id="btnCloseBag">关闭 B</button></h3>
+      <div class="bagTools">
+        <div class="chipRow" id="bagTabs"></div>
+        <div class="bagToolsRow">
+          <input class="txt bagSearch" id="bagSearch" placeholder="搜索物品…" maxlength="12">
+          <select id="bagSort"><option value="order">默认顺序</option><option value="weight">按重量↓</option><option value="name">按名称</option></select>
+          <button id="bagDropHeavy" title="丢掉当前最重的一组物品，快速减负">丢最重</button>
+        </div>
+      </div>
       <div id="bagGrid" class="bagGrid"></div>
       <div class="bagTip">点物品使用 / 吃 · 每格右下角常驻「丢1 / 丢全」可主动丢弃 · 最多携带 <b>20 格</b>；每件物品都有重量，总重超过负重上限（初始 <b>30 kg</b>，体魄越高上限越高）会越走越慢，<b>满重直接动不了、也拿不了新东西</b>——该丢就丢，或存进木箱。· 木材 ×5 可做木箱存放</div>
     </div>
     <div id="chestPanel" class="hidden">
       <h3>木 箱 <button id="btnCloseChest">关闭 Esc</button></h3>
+      <div class="chestTools">
+        <button id="chestDepositAll" title="把背包里所有能放下的物品存进木箱">背包全部存入</button>
+        <button id="chestDepositMat" title="只把材料与食物存进木箱，工具和药品留在身上">只存材料食物</button>
+        <button id="chestWithdrawAll" title="按背包格数和负重要求，尽量从木箱取出物品">尽量取出</button>
+      </div>
       <div class="chestCols">
         <div class="chestCol">
           <div class="chestColHead">背包 <span id="chestBagCap"></span></div>
@@ -242,6 +265,26 @@
         </div>
       </div>
       <div class="bagTip">点「存1 / 存全」把背包里的物品放进木箱；点「取1 / 取全」拿回背包（背包满了或超重取不走，取全时只拿得走装得下的部分）</div>
+    </div>
+    <div id="npcPanel" class="hidden">
+      <h3>漂流者营地 <button id="btnCloseNpc">关闭 Esc</button></h3>
+      <div id="npcBody"></div>
+    </div>
+    <div id="helpPanel" class="hidden">
+      <h3>操作与生存手册 <button id="btnCloseHelp">关闭 ?</button></h3>
+      <div id="helpBody"></div>
+    </div>
+    <div id="trialOverlay" class="hidden">
+      <div class="trialCard">
+        <div class="trialEyebrow">人性试炼</div>
+        <h3 id="trialTitle"></h3>
+        <p id="trialText"></p>
+        <div class="trialBtns">
+          <button id="trialA" class="btn"></button>
+          <button id="trialB" class="btn primary"></button>
+        </div>
+        <div class="trialHint">选择会立刻生效——没有标准答案，只有你想成为什么样的人。</div>
+      </div>
     </div>
   </div>
 

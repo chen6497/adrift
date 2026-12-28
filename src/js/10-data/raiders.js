@@ -21,5 +21,11 @@ const RAIDER_ELITE = {
   hp: 92, dmg: 12, speed: 2.38, attackCd: 1.30, windup: 0.30, reach: 1.22, radius: 0.33,
 };
 const RAIDER_NAMES = ['野人斥候', '野人猎手', '野人战士', '野人狂徒', '野人头目'];
+/* v0.38：普通野人分工——斥候快而脆、壮汉慢而重、普通均衡（第 2 波起混编） */
+const RAIDER_ROLES = {
+  normal: { n: '野人', hpMul: 1.00, dmgMul: 1.00, speedMul: 1.00, windupMul: 1.00, cdMul: 1.00, radius: 0.30 },
+  scout:  { n: '野人斥候', hpMul: 0.74, dmgMul: 0.82, speedMul: 1.26, windupMul: 0.82, cdMul: 0.86, radius: 0.27 },
+  brute:  { n: '野人壮汉', hpMul: 1.42, dmgMul: 1.32, speedMul: 0.80, windupMul: 1.25, cdMul: 1.22, radius: 0.35 },
+};
 const RAID_LOOT_BASE = { cloth: 1, chance: [{ id: 'biscuit', n: 1, p: 0.45 }] };
-const RAID_LOOT_ELITE = { iron: 1, cloth: 1, chance: [{ id: 'bandage', n: 1, p: 0.55 }, { id: 'biscuit', n: 1, p: 0.7 }] };
+const RAID_LOOT_ELITE = { iron: 1, cloth: 1, chance: [{ id: 'bandage', n: 1, p: 0.55 }, { id: 'biscuit', n: 1, p: 0.7 }, { id: 'gold', n: 1, p: 0.45 }] };

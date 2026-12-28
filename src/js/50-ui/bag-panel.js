@@ -4,8 +4,55 @@
  *   - 木箱 30 格（CHEST_CAP）：木材×5 制作，放在地上按 F 打开，把物品存进去 / 取出来
  *   - 制作 / 属性 / 背包 / 木箱面板互斥，打开任意一个都暂停游戏（与旧版 C / V 行为一致）
  * ========================================================= */
-const SIDE_PANELS = ['craftPanel', 'attrPanel', 'bagPanel', 'chestPanel'];
+const SIDE_PANELS = ['craftPanel', 'attrPanel', 'bagPanel', 'chestPanel', 'npcPanel', 'helpPanel'];
 let CHEST_OPEN = null;
+/* v0.38：背包筛选 / 搜索 / 排序状态 */
+let BAG_FILTER = 'all', BAG_SORT = 'order';
+const BAG_CATS = [['all', '全部'], ['food', '食物'], ['mat', '材料'], ['tool', '工具'], ['med', '药品']];
+function bagCatOf(id) {
+  const k = ITEMS[id] && ITEMS[id].k;
+  return (k === 'food' || k === 'mat' || k === 'tool' || k === 'med') ? k : 'other';
+}
+function buildBagTools() {
+  const tabs = $('bagTabs');
+  if (tabs && !tabs.dataset.ready) {
+    tabs.dataset.ready = '1';
+    tabs.innerHTML = BAG_CATS.map(([k, n]) => `<button class="chip${k === BAG_FILTER ? ' on' : ''}" data-f="${k}">${n}</button>`).join('');
+    tabs.querySelectorAll('.chip').forEach(b => {
+      b.onclick = () => {
+        BAG_FILTER = b.dataset.f;
+        tabs.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x.dataset.f === BAG_FILTER));
+        renderBag();
+      };
+    });
+    const search = $('bagSearch');
+    if (search) search.oninput = () => renderBag();
+    const sort = $('bagSort');
+    if (sort) sort.onchange = () => { BAG_SORT = sort.value; renderBag(); };
+  }
+}
+function visibleBagIds() {
+  let ids = sortedInvIds();
+  if (BAG_FILTER !== 'all') ids = ids.filter(id => bagCatOf(id) === BAG_FILTER);
+  const q = (($('bagSearch') && $('bagSearch').value) || '').trim().toLowerCase();
+  if (q) ids = ids.filter(id => (ITEMS[id].n || '').toLowerCase().includes(q) || id.toLowerCase().includes(q));
+  if (BAG_SORT === 'weight') ids.sort((a, b) => (itemWt(b) * G.inv[b]) - (itemWt(a) * G.inv[a]));
+  else if (BAG_SORT === 'name') ids.sort((a, b) => (ITEMS[a].n || '').localeCompare(ITEMS[b].n || '', 'zh-CN'));
+  return ids;
+}
+function dropHeaviestStack() {
+  if (!G) return;
+  const ids = sortedInvIds();
+  if (!ids.length) { toast('背包是空的。'); return; }
+  let best = null, bw = -1;
+  for (const id of ids) { const w = itemWt(id) * G.inv[id]; if (w > bw) { bw = w; best = id; } }
+  if (!best) return;
+  const n = G.inv[best];
+  take(best, n);
+  if (typeof sfx === 'function') sfx('store');
+  toast(`丢掉最重的一组：${ITEMS[best].n}×${n}（减负 ${bw.toFixed(1)} kg）。`);
+  renderBag(); afterBagChange();
+}
 
 function panelOpen(id) {
   const el = $(id);
@@ -55,7 +102,8 @@ function sortedStoreIds(store) {
 function renderBag() {
   if (!G) return;
   const grid = $('bagGrid'); if (!grid) return;
-  const ids = sortedInvIds(), used = bagUsed(), w = bagWeight(), wCap = carryCap();
+  buildBagTools();
+  const ids = visibleBagIds(), used = bagUsed(), w = bagWeight(), wCap = carryCap();
   const cap = $('bagCap');
   if (cap) {
     const fullCls = used >= BAG_CAP ? 'capFull' : '';
@@ -63,7 +111,12 @@ function renderBag() {
     cap.innerHTML = `已携带 <b class="${fullCls}">${used}</b> / ${BAG_CAP} 格 · 负重 <b class="${wCls}">${w.toFixed(1)}</b> / ${wCap.toFixed(1)} kg`;
   }
   grid.innerHTML = '';
-  for (let i = 0; i < BAG_CAP; i++) {
+  if (!ids.length && used > 0) {
+    grid.innerHTML = `<div class="bagEmptyNote">没有符合「${BAG_CATS.find(c => c[0] === BAG_FILTER)[1]}」筛选的物品。<br>换个分类或清空搜索词看看。</div>`;
+    return;
+  }
+  for (let i = 0; i < Math.max(ids.length, 0); i++) {
+    if (i >= BAG_CAP) break;
     const id = ids[i];
     const d = document.createElement('div');
     d.className = 'bslot' + (id ? '' : ' empty');
@@ -79,9 +132,14 @@ function renderBag() {
       d.onclick = () => { useItem(id); renderBag(); afterBagChange(); };
       const drops = d.querySelectorAll('.bsDrop');
       drops.forEach(b => { b.onclick = (ev) => { ev.stopPropagation(); if (b.dataset.d === 'all') dropAllItem(id); else dropOneItem(id); }; });
-    } else {
-      d.innerHTML = `<span class="bsIdx">${i + 1}</span>`;
     }
+    grid.appendChild(d);
+  }
+  // 补空槽到 20 格，保持面板结构稳定
+  for (let i = ids.length; i < BAG_CAP; i++) {
+    const d = document.createElement('div');
+    d.className = 'bslot empty';
+    d.innerHTML = `<span class="bsIdx">${i + 1}</span>`;
     grid.appendChild(d);
   }
 }
@@ -181,4 +239,46 @@ function renderChest() {
       xg.appendChild(d);
     }
   }
+}
+
+/* ---------- v0.38 木箱批量存取 ---------- */
+function chestBulkDeposit(mode) {
+  if (!G || !CHEST_OPEN) return;
+  const chest = CHEST_OPEN;
+  const bagIds = sortedInvIds();
+  let kinds = 0, total = 0, blocked = 0;
+  for (const id of bagIds) {
+    if (!(G.inv[id] > 0)) continue;
+    if (mode === 'mats' && !(bagCatOf(id) === 'mat' || bagCatOf(id) === 'food')) continue;
+    const n = G.inv[id];
+    if (!chestCanAccept(chest, id)) { blocked++; continue; }
+    if (chestDeposit(chest, id, true)) { kinds++; total += n; }
+  }
+  if (total > 0) toast(`存进木箱：${total} 件（${kinds} 组）。${blocked ? `有 ${blocked} 组因木箱已满没存下。` : ''}`, blocked ? 'warn' : 'good');
+  else toast(blocked ? '木箱已经满了，一组也存不下。' : '背包里没有符合条件的东西。', 'warn');
+  afterChestChange();
+}
+function chestBulkWithdraw() {
+  if (!G || !CHEST_OPEN) return;
+  const chest = CHEST_OPEN;
+  if (!chest.store) chest.store = {};
+  let kinds = 0, total = 0;
+  for (const id of sortedStoreIds(chest.store)) {
+    let moved = 0;
+    for (let guard = 0; guard < 200; guard++) {
+      const have = chest.store[id] || 0;
+      if (have <= 0) break;
+      const canN = bagMaxCanTake(id, have);
+      if (canN <= 0) break;
+      const n = canN;
+      chest.store[id] = have - n; if (chest.store[id] <= 0) delete chest.store[id];
+      give(id, n); moved += n; total += n;
+      if (n >= have) break;
+    }
+    if (moved > 0) kinds++;
+    if (bagUsed() >= BAG_CAP && bagWeight() >= carryCap() - 0.01) break;
+  }
+  if (total > 0) { G._giveNote = ''; toast(`从木箱取出：${total} 件（${kinds} 组）。`, 'good'); if (typeof sfx === 'function') sfx('pickup'); }
+  else toast('背包已经满了或超重了，什么也拿不出来。', 'warn');
+  afterChestChange();
 }

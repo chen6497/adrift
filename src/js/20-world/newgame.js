@@ -150,7 +150,53 @@ function newGame(cfg) {
     const loot = { biscuit: 1 + (h < 0.42 ? 1 : 0), rope: 1, cloth: 1 };
     const bonus = ['bandage', 'iron', 'lighter', 'flint'][Math.floor(h2v * 4) % 4];
     loot[bonus] = 1;
+    if (hash2(pt[0], pt[1], S + 781) < 0.34) loot.gold = 1; // v0.38：约 1/3 补给箱藏着金子，避免被陨石卡进度
     addObj('cache', pt[0], pt[1], { loot, note: CACHE_NOTES[Math.floor(h * CACHE_NOTES.length) % CACHE_NOTES.length] });
+  }
+  // v0.38：至少保证一个补给箱藏着金子（约 1/3 概率，兜底再补一个最远的），不让金子完全看陨石脸色
+  if (!objs.some(o => o.t === 'cache' && o.loot && o.loot.gold)) {
+    const cs = objs.filter(o => o.t === 'cache');
+    if (cs.length) cs[cs.length - 1].loot.gold = 1;
+  }
+
+  /* 0f) v0.38 漂流者营地：在出生点到岛心的半路上安置一位幸存者老秦（交谈 / 交易 / 打听 / 分食） */
+  {
+    const midX = (sx + banyanX) / 2, midY = (sy + banyanY) / 2;
+    let np = null, nbd = 1e18;
+    for (let y = 4; y < N - 4; y++) for (let x = 4; x < N - 4; x++) {
+      const idx = y * N + x;
+      if (grid[idx] >= 0) continue;
+      const tt = map[idx];
+      if (tt !== T.GRASS && tt !== T.JUNGLE && tt !== T.HIGHLAND) continue;
+      if (Math.hypot(x - sx, y - sy) < 12 || Math.hypot(x - banyanX, y - banyanY) < 9) continue;
+      let open = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < N && ny < N && grid[ny * N + nx] < 0 && map[ny * N + nx] >= T.SAND) open++;
+      }
+      if (open < 5) continue;
+      const d = (x - midX) * (x - midX) + (y - midY) * (y - midY);
+      if (d < nbd) { nbd = d; np = [x, y]; }
+    }
+    if (np) {
+      // 营地周围清出一点空地，别让老秦被树丛埋了
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+        const nx = np[0] + dx, ny = np[1] + dy;
+        if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+        const gi = grid[ny * N + nx];
+        if (gi >= 0) {
+          const q = objs[gi];
+          if (q && (q.t === 'grass' || q.t === 'flower' || q.t === 'fern' || q.t === 'bush' || q.t === 'vine')) {
+            grid[ny * N + nx] = -1; objs.splice(objs.indexOf(q), 1);
+          }
+        }
+      }
+      // 清理后对象 id 会变，重建索引即可保证 grid / objs 一致
+      objs.forEach((q, i) => { q.id = i; });
+      grid.fill(-1);
+      for (let i = 0; i < objs.length; i++) grid[objs[i].y * N + objs[i].x] = i;
+      addObj('npc_camp', np[0], np[1], { npc: 'qin', talkDay: 0, tradeDay: 0, askDay: 0, feedDay: 0, talkCount: 0 });
+    }
   }
 
   /* 1) 按地形撒散生小物件（已占格 / 出生点跳过；竹林与大型树只保留少量林缘散生个体）
@@ -258,6 +304,8 @@ function newGame(cfg) {
   tryPlaceNearSpawn('palm', [[1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, -2]], tt => tt === T.SAND);
   tryPlaceNearSpawn('drift', [[-1, 1], [0, 1], [1, -1], [0, -1], [-1, -1], [2, 1]], tt => tt === T.SAND);
   tryPlaceNearSpawn('flint', [[1, 2], [-1, 2], [2, 1], [-2, 1], [1, -2], [-1, -2]], tt => tt === T.SAND);
+  // v0.38 新手保底：出生点两步内保证有一丛干草（沙滩也能割到海滨干草），避免第一晚连火都生不起来
+  tryPlaceNearSpawn('grass', [[2, 1], [-2, 1], [1, 2], [-1, 2], [2, -1], [-2, -1], [1, -2], [-1, -2], [3, 0], [-3, 0], [0, 3], [0, -3]], tt => tt === T.SAND || tt >= T.GRASS);
   // 最近的一块草地/丛林：补几样内陆基础资源（干草 / 浆果 / 藤蔓 / 清热草 / 野花 / 香蕉）
   // 搜索半径随岛宽放大：880 的沙滩带本身就有十几格厚，中心到内陆可能二十多格。
   let ix = -1, iy = -1, ibest = 1e9;
@@ -320,7 +368,8 @@ function newGame(cfg) {
     player: {
       x: sx + 0.5, y: sy + 0.5, gender: cfg.gender === 'f' ? 'f' : 'm', hp: 100, hunger: 85, thirst: 80, san: 100,
       temp: 36.6, wet: 0, sick: false, sickUntil: 0, face: 1, dirv: 0, eat: 0, moving: false, anim: 0,
-      action: null, hurtBy: '', strike: null, runMode: false   // v0.24：Shift 切换走路/跑步，默认走路
+      action: null, hurtBy: '', strike: null, runMode: false,   // v0.24：Shift 切换走路/跑步，默认走路
+      stamina: 100, dodge: null, dodgeCd: 0, dodgeVx: 0, dodgeVy: 0, dodgeT: 0   // v0.38：精力 / 翻滚闪避状态
     },
     gm: 420,           // 第 1 天 07:00
     speed: 1, paused: false, over: false, showMap: N >= 300,
@@ -332,6 +381,8 @@ function newGame(cfg) {
     lightning: 0,
     flags: {},
     wild: 0,            // v0.33：野性值 0~100（人性值 = 100 - 野性值），满 100 沦为野人
+    feralSurgeUntil: 0, // v0.38：顺从野性后的近战增益截止时刻（游戏分钟）
+    trialNext: 420 + 660, // v0.38：下一次人性试炼检查时刻（游戏分钟）
     raid: defaultRaidState(), // v0.33：野人袭击排期 / 战绩状态
     raiders: [],        // v0.33：场上存活的野人敌怪（实时追击，随存档保存）
     meteor: { nextAt: 420 + METEOR_FIRST_MIN + rnd() * (METEOR_FIRST_MAX - METEOR_FIRST_MIN), count: 0, lastAt: 0, lastX: -1, lastY: -1 }, // v0.35：陨石事件排期与统计

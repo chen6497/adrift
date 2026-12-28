@@ -30,10 +30,12 @@ function wildTier() {
   const w = ensureWild();
   return w >= 75 ? 3 : w >= 50 ? 2 : w >= 25 ? 1 : 0;
 }
-/* 野性带来的近战增伤倍率（双刃剑的“收益”面） */
+/* 野性带来的近战增伤倍率（双刃剑的“收益”面）；v0.38 顺从试炼后 12 小时再 +10% */
 function wildCombatMul() {
   const t = wildTier();
-  return t >= 3 ? 1.24 : t === 2 ? 1.14 : t === 1 ? 1.06 : 1;
+  let mul = t >= 3 ? 1.24 : t === 2 ? 1.14 : t === 1 ? 1.06 : 1;
+  if (G && G.feralSurgeUntil > G.gm) mul += 0.10;
+  return mul;
 }
 /* 野性吞掉的精神上限（双刃剑的“代价”面） */
 function wildSanCap() {
@@ -111,6 +113,23 @@ function wildTick(dg, p, nearFire, shel) {
     p.lowHpWild = true;
     addWild(4, '重伤', { float: true, silent: true });
   } else if (p.hp >= 50) p.lowHpWild = false;
+}
+/* v0.38 人性试炼：野性 35~89 时定期触发二选一（用熟食/硬扛压回去，或顺从换取短期战力）
+ * 触发时暂停游戏并弹层；选择后由 help-npc.js 的 resolveWildTrial 结算 */
+function wildTrialTick(dg) {
+  if (!G || G.over || !(dg > 0) || G._trialOpen) return;
+  if (G.wild < 35 || G.wild >= 90) return;
+  if (typeof hasActiveRaid === 'function' && hasActiveRaid()) return;
+  if (dayOf(G) < 2) return;
+  if (typeof G.trialNext !== 'number' || !isFinite(G.trialNext)) G.trialNext = G.gm + 720;
+  if (G.gm < G.trialNext) return;
+  G.trialNext = G.gm + 720 + rnd() * 480;
+  if (typeof showTrialModal === 'function') {
+    G._trialOpen = true;
+    G.paused = true;
+    showTrialModal();
+    if (typeof sfx === 'function') sfx('warn');
+  }
 }
 /* 是否是烤熟 / 风干的热食（吃熟食可安抚野性） */
 function isCookedMeal(id, it) {

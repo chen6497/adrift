@@ -88,6 +88,7 @@ const SCRIPTS = [
   'js/30-render/cg-scene.js',
 
   'js/40-logic/state.js',
+  'js/40-logic/guide.js',
   'js/40-logic/chest.js',
   'js/40-logic/respawn.js',
   'js/40-logic/meteor.js',
@@ -122,6 +123,7 @@ const SCRIPTS = [
   'js/50-ui/craft-panel.js',
   'js/50-ui/attr-panel.js',
   'js/50-ui/bag-panel.js',
+  'js/50-ui/help-npc.js',
   'js/50-ui/cg.js',
   'js/50-ui/game-start.js',
   'js/50-ui/input.js',

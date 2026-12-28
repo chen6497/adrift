@@ -13,7 +13,7 @@ const ACTION_SFX = {
   lizard: 'pickup', beetle: 'pickup', ant: 'pickup', hermit: 'pickup', starfish: 'pickup', urchin: 'pickup',
   trap: 'pickup', snare: 'pickup', rack: 'pickup', saltpan: 'pickup',
   fish: 'splash', pond: 'drink', spout: 'drink', wreck: 'rustle', cache: 'chestOpen', exercise: 'swing',
-  raft: 'splash',
+  raft: 'splash', raincatcher: 'drink',
 };
 
 /* ---------- 动作可能产出的物品（用于背包 20 格容量闸门） ---------- */
@@ -52,6 +52,11 @@ function actionBagGate(o) {
   if ('avail' in o && !o.avail && t !== 'rack') return true;
   if (t === 'saltpan' && !o.ready) return true;
   if (t === 'cave' && (!hasPick() || o.dug)) return true;
+  if (t === 'raincatcher') {
+    const wv = Math.floor(o.water || 0);
+    if (wv < 1) return true;
+    return fitGain({ cup_w: wv });
+  }
   if (t === 'meteorite' && (!hasPick() || !o.avail || !(o.hits > 0))) return true;
   if (t === 'trap' && !o.catch) return true;
   if (t === 'snare' && !o.catch) return true;
@@ -264,6 +269,15 @@ function finishAction(a) {
     case 'spikes': {
       const hp = Math.max(0, Math.ceil(o.hp || 0)), mx = o.maxHp || 60;
       toast(`尖刺拒马（耐久 ${hp}/${mx}）：削尖的竹木桩朝外，野人靠近会被刺伤击退；夜里的野兽闻到血腥也会绕道。`, 'good');
+      break;
+    }
+    case 'raincatcher': {
+      const n = Math.floor(o.water || 0);
+      if (n < 1) { toast('收集器里还没蓄到一杯水。下雨天会很快接满，晴天只能慢慢凝一点露水。', 'good'); break; }
+      give('cup_w', n);
+      o.water = Math.max(0, (o.water || 0) - n);
+      addWild(-0.4 * n, '干净雨水', { float: true, silent: true });
+      toast(`从竹槽里接了 ${n} 杯过滤过的雨水——干净、带着一点竹子的清味，不用再喝生水了。（野性 -${(0.4 * n).toFixed(1)}）`, 'good');
       break;
     }
     case 'campfire': {

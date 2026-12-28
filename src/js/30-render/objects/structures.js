@@ -604,3 +604,112 @@ OBJ_PAINTERS['spikes'] = function (o, sx, sy, time, seed) {
   if (dmgK < 0.67) { line(-14, -18, -6, -24, 'rgba(64,44,24,.55)', 1.6); line(16, -30, 24, -23, 'rgba(64,44,24,.5)', 1.6); }
   ctx.restore();
 };
+
+/* 雨水收集器（v0.38）：竹架撑着大叶漏斗，下面一排竹杯接过滤雨水；水位越高杯里的水越多 */
+OBJ_PAINTERS['raincatcher'] = function (o, sx, sy, time, seed) {
+  blobShadow(sx, sy + 4, 29, 10, 1);
+  const wv = clamp(o.water || 0, 0, 6);
+  ctx.save(); ctx.translate(sx, sy);
+  // 两根 A 字竹支架
+  for (const dx of [-22, 20]) {
+    line(dx - 4, 2, dx + 2, -44, OUT, 6.6); line(dx - 4, 2, dx + 2, -44, '#a9cf63', 3.8);
+    line(dx - 2, -20, dx + 7, -24, '#7fa447', 2.2);
+  }
+  // 架顶横竹
+  line(-24, -42, 24, -44, OUT, 6.2); line(-24, -42, 24, -44, '#93bb52', 3.6);
+  line(-19, -44.4, 18, -46, 'rgba(232,246,178,.65)', 1.3);
+  // 大叶漏斗：四片香蕉叶向中心收拢，叶尖滴着水
+  const sway = Math.sin(time * 1.4 + seed) * 1.4;
+  poly([[-36, -52], [-4, -42], [-2, -39], [-30 + sway * 0.4, -38]], '#6fa049', OUT, 2.1);
+  poly([[36, -50], [4, -42], [2, -39], [30 - sway * 0.4, -37]], '#8fbf55', OUT, 2.1);
+  poly([[-26, -57 + sway * 0.3], [0, -47], [28, -55 - sway * 0.3], [2, -40]], '#a8d46a', OUT, 2.2);
+  line(-14, -51, 0, -44, 'rgba(236,246,178,.55)', 1.4); line(8, -49, 2, -43, 'rgba(54,86,30,.45)', 1.3);
+  // 叶漏斗下接水竹筒
+  line(0, -41, 0, -22, OUT, 8.6); line(0, -41, 0, -22, '#b5d76a', 5.2);
+  line(-1.6, -39, -1.6, -24, 'rgba(246,255,210,.55)', 1.4);
+  // 下方一排 6 个接水竹杯（根据水位显示水）
+  for (let i = 0; i < 6; i++) {
+    const cx = -27 + i * 10.8, cy = 0 + (i % 2 ? 2.2 : 0.4);
+    ell(cx, cy + 1, 5.4, 2.4, '#5a3f24', OUT, 1.2);
+    ell(cx, cy - 2.4, 5.2, 3.4, '#d7b982', OUT, 1.5);
+    ell(cx, cy - 3.2, 3.8, 2.0, '#3d2a16');
+    const fill = clamp(wv - i, 0, 1);
+    if (fill > 0.04) {
+      ell(cx, cy - 2.7 - fill * 0.7, 3.1 * (0.55 + fill * 0.4), 1.2 + fill * 0.7, 'rgba(118,202,228,.92)');
+      ell(cx - 0.8, cy - 3.2 - fill * 0.7, 1.4 * fill, 0.5, 'rgba(238,252,255,.75)');
+    }
+  }
+  // 挂着的水珠 & 蓄满时杯口的微光
+  const rp = (time * 0.85 + seed * 0.13) % 1;
+  if (wv > 0.15 || rp < 0.5) {
+    ell(0, -20 + rp * 16, 1.7, 2.6, `rgba(150,220,244,${0.75 * (1 - rp * 0.6)})`, '#2e5c70', 0.9);
+  }
+  if (wv >= 5.9) {
+    const gl = 0.35 + 0.25 * Math.sin(time * 3 + seed);
+    ell(0, -8, 28, 7, `rgba(160,230,250,${gl * 0.35})`);
+  }
+  ctx.restore();
+};
+
+/* 漂流者营地（v0.38）：老秦的斜棚、贝壳小灶和蹲着添柴的幸存者；头顶偶尔飘起一缕炊烟 */
+OBJ_PAINTERS['npc_camp'] = function (o, sx, sy, time, seed) {
+  blobShadow(sx, sy + 5, 44, 14, 1);
+  ctx.save(); ctx.translate(sx, sy);
+  const bob = Math.sin(time * 1.3 + seed) * 0.5;
+  // 斜搭的破帆布棚：四根浮木桩 + 两大块旧帆布
+  for (const [px, py, h] of [[-38, 4, -46], [-14, 2, -58], [28, 3, -45], [6, 4, -34]]) {
+    line(px, py, px + 2, h, OUT, 6.0); line(px, py, px + 2, h, '#8a6a48', 3.4);
+    line(px - 2, py - 1, px + 2, h + 3, 'rgba(242,206,148,.35)', 1.2);
+  }
+  poly([[-43, -44], [-15, -62], [31, -47], [8, -25]], '#b8a27c', OUT, 2.4);
+  poly([[-37, -44], [-15, -58], [24, -46], [7, -30]], '#cdb994');
+  poly([[7, -30], [24, -46], [31, -47], [8, -25]], '#97835f');
+  line(-2, -54, 5, -29, 'rgba(92,64,36,.4)', 1.6); line(-20, -42, 11, -37, 'rgba(92,64,36,.32)', 1.4);
+  poly([[-41, -43], [-35, -42], [-37, -35]], '#9a865f', OUT, 1.5); // 帆布破角
+  // 帆布下挂着旧鱼干和贝壳风铃
+  for (const dx of [-18, -8, 2]) {
+    const sw = Math.sin(time * 1.8 + dx) * 1.8;
+    line(dx, -46, dx + sw, -34, 'rgba(70,48,26,.7)', 1.2);
+    if (dx === -18) { line(dx + sw - 3, -36, dx + sw + 3, -33, '#d9c08a', 2.4); line(dx + sw - 2, -35, dx + sw + 2, -33, '#b99864', 1.2); }
+    else circ(dx + sw, -33, 2.4, '#eee0c4', OUT, 1.1);
+  }
+  // 贝壳垒的小灶与炭火
+  ell(20, 4, 15, 6.4, '#6d5a45', OUT, 1.8);
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.2832; circ(20 + Math.cos(a) * 10.5, 3 + Math.sin(a) * 4.2, 2.5, '#e6d9c0', OUT, 1.1); }
+  const em = 0.55 + 0.35 * Math.sin(time * 4.2 + seed);
+  ell(20, 3.4, 7.2, 2.8, `rgba(255,132,52,${em})`);
+  ell(20, 2.8, 4.2, 1.7, '#ffe6a0');
+  // 一缕烟
+  for (let i = 0; i < 4; i++) {
+    const k = ((time * 0.22 + i * 0.25 + seed * 0.07) % 1);
+    const sy2 = -4 - k * 38, sxp = 20 + Math.sin(time * 1.2 + k * 5 + i) * (5 + k * 9);
+    ell(sxp, sy2, 3.2 + k * 5.6, 2.6 + k * 3.4, `rgba(220,214,202,${0.26 * (1 - k)})`);
+  }
+  // 蹲着拨火的老秦：斗笠 + 花白头发 + 旧布衣 + 木棍
+  const figX = 8, figY = 2 + bob;
+  ell(figX, figY + 1, 12, 4.4, 'rgba(30,20,12,.28)');
+  // 身子（蹲坐）
+  poly([[figX - 8, figY], [figX - 5, figY - 16], [figX + 4, figY - 17], [figX + 9, figY - 3], [figX + 5, figY + 2]], '#7b6448', OUT, 2.2);
+  poly([[figX - 4, figY - 15], [figX + 3, figY - 15], [figX + 1, figY - 4], [figX - 5, figY - 5]], '#8d7656');
+  // 腿 / 脚
+  line(figX + 2, figY - 3, figX + 11, figY + 1, OUT, 5.2); line(figX + 2, figY - 3, figX + 11, figY + 1, '#5f4a34', 2.8);
+  // 手臂和拨火棍
+  const arm = Math.sin(time * 2.1 + seed) * 1.5;
+  line(figX + 5, figY - 12, figX + 13, figY - 8 + arm, OUT, 4.6); line(figX + 5, figY - 12, figX + 13, figY - 8 + arm, '#8b6f50', 2.4);
+  line(figX + 12, figY - 9 + arm, 21, figY + 2, '#6b4c2c', 2.0);
+  // 头（略侧）
+  circ(figX + 1, figY - 23, 7.4, '#d2a074', OUT, 2.0);
+  circ(figX + 1.4, figY - 29.5, 7.4, '#d9d4c8', OUT, 1.6); // 花白头发
+  // 斗笠
+  ell(figX + 0.5, figY - 32, 15, 4.6, '#c9a25e', OUT, 2.1);
+  poly([[figX - 14, figY - 32], [figX + 1, figY - 42], [figX + 15, figY - 32], [figX + 1, figY - 34]], '#d9b671', OUT, 2.0);
+  line(figX - 8, figY - 35.5, figX + 1, figY - 40, 'rgba(255,238,190,.55)', 1.4);
+  // 角落一堆捡来的椰子壳 / 木柴
+  ell(-28, 3, 7.4, 3.2, '#76573a', OUT, 1.6); ell(-21, 5, 6.4, 2.8, '#8b6843', OUT, 1.5);
+  line(-36, 6, -24, 3, OUT, 3.8); line(-36, 6, -24, 3, '#9a7850', 2.0);
+  // 小木牌，写着「秦」的意思（看不清字的木刻划痕）
+  line(34, 5, 33, -22, OUT, 4.2); line(34, 5, 33, -22, '#8e6b46', 2.2);
+  poly([[26, -22], [41, -24], [41, -13], [26, -11]], '#c9aa78', OUT, 1.8);
+  line(29, -19, 38, -20, 'rgba(64,42,22,.65)', 1.4); line(29, -16, 36, -17, 'rgba(64,42,22,.55)', 1.2);
+  ctx.restore();
+};

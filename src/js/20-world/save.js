@@ -138,6 +138,9 @@ function loadGame() {
       if (SHELTERS[o.t]) ensureShelterFields(o);
       // v0.29：木箱储物 & 开盖动画字段兼容
       if (o.t === 'chest') { if (!o.store || typeof o.store !== 'object') o.store = {}; }
+      // v0.38：老秦营地 / 雨水收集器字段兼容
+      if (o.t === 'npc_camp') { if (!o.npc) o.npc = 'qin'; for (const k of ['talkDay', 'tradeDay', 'askDay', 'feedDay', 'talkCount']) if (typeof o[k] !== 'number') o[k] = 0; }
+      if (o.t === 'raincatcher' && !(o.water >= 0)) o.water = 0;
       if (WILD_ANIMALS[o.t]) ensureAnimalState(o);
       delete o._open;
     }
@@ -148,7 +151,13 @@ function loadGame() {
     s.wind = Math.max(0, Math.min(3, s.wind | 0));
     delete s.fogT;
     s.showMap = (s.showMap === undefined) ? (s.size >= 300) : !!s.showMap; s.paused = false; s.speed = 1;
-    if (s.player) { s.player.action = null; s.player.strike = null; s.player.hasTorch = false; s.player.runMode = !!s.player.runMode; if (s.player.gender !== 'f') s.player.gender = (s.cfg && s.cfg.gender === 'f') ? 'f' : 'm'; }
+    if (s.player) {
+      s.player.action = null; s.player.strike = null; s.player.hasTorch = false; s.player.runMode = !!s.player.runMode;
+      if (s.player.gender !== 'f') s.player.gender = (s.cfg && s.cfg.gender === 'f') ? 'f' : 'm';
+      if (typeof s.player.stamina !== 'number' || !isFinite(s.player.stamina)) s.player.stamina = 100;
+      s.player.stamina = clamp(s.player.stamina, 0, 100);
+      s.player.dodge = null; s.player.dodgeCd = 0; s.player.dodgeT = 0;
+    }
     if (!Array.isArray(s.respawns)) s.respawns = [];
     s.respawns = s.respawns.filter(r => r && r.t !== 'rock' && r.t !== 'quarry');
     /* v0.35：陨石事件状态兼容旧存档 */
@@ -156,13 +165,15 @@ function loadGame() {
     if (!s.meteor || typeof s.meteor !== 'object') s.meteor = md;
     else { for (const k in md) if (typeof s.meteor[k] !== 'number' || !isFinite(s.meteor[k])) s.meteor[k] = md[k]; }
     s.meteors = []; s.meteorFx = [];
-    if (!s.beast || typeof s.beast !== 'object') s.beast = { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null };
+    if (!s.beast || typeof s.beast !== 'object') s.beast = { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null, nightAttacks: 0, calmUntil: 0 };
     if (!(s.beast.prob > 0 && s.beast.prob <= 1)) s.beast.prob = BEAST_START_CHANCE;
     if (!(s.beast.timer >= 0)) s.beast.timer = 0;
     if (s.beast.nightId === undefined) s.beast.nightId = 0;
     if (s.beast.attacks === undefined) s.beast.attacks = 0;
     if (s.beast.misses === undefined) s.beast.misses = 0;
     if (s.beast.last === undefined) s.beast.last = null;
+    if (s.beast.nightAttacks === undefined) s.beast.nightAttacks = 0;
+    if (!(s.beast.calmUntil >= 0)) s.beast.calmUntil = 0;
     s.beastFx = null;
     s.floats = [];       // v0.29：浮动伤害数字不存档
     /* v0.33：人性 / 野性值与野人袭击状态兼容旧存档 */
@@ -189,7 +200,14 @@ function loadGame() {
       if (typeof r.anim !== 'number') r.anim = 0;
       if (r.dirv === undefined) r.dirv = 0;
       if (!r.face) r.face = 1;
+      if (!r.role) r.role = r.elite ? 'elite' : 'normal';
+      if (!(r.atkCdBase > 0)) r.atkCdBase = r.elite ? RAIDER_ELITE.attackCd : RAIDER_BASE.attackCd;
+      if (!(r.windupBase > 0)) r.windupBase = r.elite ? RAIDER_ELITE.windup : RAIDER_BASE.windup;
     }
+    /* v0.38：人性试炼 / 野性狂暴计时兼容 */
+    if (typeof s.feralSurgeUntil !== 'number' || !isFinite(s.feralSurgeUntil)) s.feralSurgeUntil = 0;
+    if (typeof s.trialNext !== 'number' || !isFinite(s.trialNext)) s.trialNext = (s.gm || 0) + 720;
+    s._trialOpen = false;
     /* v0.29 背包上限 20 格：旧存档如果已经带了超过 20 种物品，不强行删物品，只是补新种类前必须先腾格子 */
     /* v0.21 属性与武器兼容旧存档：旧档没有这些字段就从初始值补起 */
     s.attrs = normalizeAttrs(s.attrs);

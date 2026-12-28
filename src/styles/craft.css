@@ -6,6 +6,15 @@
 #craftList{overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding-right:4px;}
 .recipe{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#111a2b;border:1px solid #263450;border-radius:8px;padding:7px 9px;font-size:12.5px;}
 .recipe .info b{font-size:13.5px;}
+.craftOnly{font-size:11px;color:#b9c8de;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;}
+.craftCount{font-size:10.5px;color:#8ea3bf;margin-bottom:6px;}
+.recipe{position:relative;}
+.recipe .rTag{display:inline-block;font-size:9.5px;padding:1px 6px;border-radius:999px;margin-left:6px;vertical-align:1px;}
+.recipe .rTag.ok{background:#1d3524;border:1px solid #3e6a48;color:#a9e2b4;}
+.recipe .rTag.no{background:#2b2638;border:1px solid #514767;color:#b9b0cf;}
+.recipe.cant{opacity:.8;}
+.recipe.cant .info b{color:#b9c4d5;}
+.recipe .cost .lack{color:#e08a7a;}
 .recipe .info small{display:block;color:var(--sub);margin-top:2px;line-height:1.45;}
 .recipe .cost{color:#c5b27a;}
 .recipe .cost .no{color:#c96f6f;}

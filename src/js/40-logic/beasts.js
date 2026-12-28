@@ -6,7 +6,7 @@
  *     庇护所被打塌的瞬间把玩家惊醒，再结算同一只野兽对玩家的扑咬
  * ========================================================= */
 function defaultBeastState() {
-  return { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null, warnedNight: false };
+  return { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null, warnedNight: false, nightAttacks: 0, calmUntil: 0 };
 }
 function ensureBeastState() {
   if (!G.beast || typeof G.beast !== 'object') G.beast = defaultBeastState();
@@ -18,6 +18,8 @@ function ensureBeastState() {
   if (b.misses === undefined) b.misses = 0;
   if (b.last === undefined) b.last = null;
   if (b.warnedNight === undefined) b.warnedNight = false;
+  if (b.nightAttacks === undefined) b.nightAttacks = 0;
+  if (b.calmUntil === undefined || !isFinite(b.calmUntil)) b.calmUntil = 0;
   return b;
 }
 
@@ -40,15 +42,20 @@ function pickBeast(roll) {
   for (const k of BEAST_ORDER) { acc += BEASTS[k].weight; if (r < acc) return k; }
   return BEAST_ORDER[BEAST_ORDER.length - 1];
 }
-/* 单次概率判定：命中返回野兽 id 并把概率重置为 10%；未命中则概率翻倍（封顶 100%） */
+/* 单次概率判定：命中返回野兽 id 并把概率重置为初始值；未命中则概率翻倍（封顶 100%，第 1 夜封顶 40%）
+ * v0.38：第 1 夜整夜最多袭击 1 次（给新手留出点火/躲进庇护所的反应窗口） */
 function beastCheckRoll(b, roll, pickRoll) {
+  const firstNight = !!(b && b.nightId === 2);
+  if (firstNight && (b.nightAttacks || 0) >= BEAST_FIRST_NIGHT_MAX) { b.prob = BEAST_START_CHANCE; return null; }
   const r = (roll === undefined ? rnd() : roll);
   if (r < b.prob) {
     const key = pickBeast(pickRoll);
-    b.prob = BEAST_START_CHANCE; b.attacks++; b.last = key;
+    b.prob = BEAST_START_CHANCE; b.attacks++; b.nightAttacks = (b.nightAttacks || 0) + 1; b.last = key;
+    if (G) b.calmUntil = (G.gm || 0) + BEAST_RESPITE_GM;
     return key;
   }
-  b.prob = Math.min(1, b.prob * 2); b.misses++;
+  const cap = firstNight ? BEAST_FIRST_NIGHT_CAP : 1;
+  b.prob = Math.min(cap, b.prob * 2); b.misses++;
   return null;
 }
 
@@ -157,13 +164,18 @@ function beastTick(gdt) {
   const nid = beastNightIdOf(G.gm);
   const fresh = b.nightId !== nid;
   if (fresh) {
-    b.nightId = nid; b.timer = 0; b.prob = BEAST_START_CHANCE; b.warnedNight = false;
+    b.nightId = nid; b.timer = 0; b.prob = BEAST_START_CHANCE; b.warnedNight = false; b.nightAttacks = 0;
+    if (nid === 2) {
+      toast('第一夜：别慌。四周可能只是些小动静——捡两根树枝，按 C 搓个营火，或者搭个窝棚躲进去。第一夜最多只会引来 1 只野兽。', 'info');
+    }
   }
   // 附近有燃着的火堆 → 野兽不敢靠近：不累计判定并重置概率
   if (playerProtectedByFire()) {
     b.timer = 0; b.prob = BEAST_START_CHANCE; b.warnedNight = false;
     return false;
   }
+  // v0.38：袭击后有一段安静期，避免一夜之间被连续咬死
+  if (b.calmUntil > G.gm) { b.timer = 0; return false; }
   const hour = hourOf(G);
   if (fresh && hour >= BEAST_NIGHT_START && hour < BEAST_NIGHT_START + 0.5) {
     toast('天黑了，四周传来野兽的低吼——生一堆火，或者回庇护所关好门。', 'warn');
@@ -209,7 +221,7 @@ function simulateSleepNight(o, startGm, endGm, forcedRoll) {
   }
   if (!intervals.length) return res;
   const nid = beastNightIdOf(intervals[0][0]);
-  if (b.nightId !== nid) { b.nightId = nid; b.prob = BEAST_START_CHANCE; b.timer = 0; }
+  if (b.nightId !== nid) { b.nightId = nid; b.prob = BEAST_START_CHANCE; b.timer = 0; b.nightAttacks = 0; b.calmUntil = 0; }
   // 屋里有火：整夜安全
   if (shelterHasFire(o)) { b.prob = BEAST_START_CHANCE; b.timer = 0; return res; }
   outer:

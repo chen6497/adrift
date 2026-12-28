@@ -1,21 +1,28 @@
 /* =========================================================
- * 陨石事件 / 陨石岩 / 金子（v0.35）
+ * 陨石事件 / 陨石岩 / 金子（v0.35，v0.38 反制改版）
  *   - 不定期、无规律随机触发（间隔在 MIN_GAP ~ MAX_GAP 之间重新随机）
- *   - 落点在全岛可行走陆地中随机抽取（不挑玩家附近，也不避开营地）
- *   - 落地瞬间：半径内的植被与岩石直接摧毁、玩家自建的设施/庇护所重创或摧毁
- *   - 落点生成一块可开采 3 层的「陨石岩」，每层产出石料 + 燧石 + 新素材「金子」
+ *   - 落点优先选远离营地（8 格内没有庇护所 / 设施 / 老秦营地）的可行走陆地，
+ *     实在抽不到才退回全岛随机——不再动不动精准砸家
+ *   - 7 秒实时预警：HUD 倒计时 + 落点危险圈 + 屏幕边缘箭头（屏幕外也能看见）；
+ *     圈内玩家可以用 E 翻滚 / 跑出 5 格外；巨榕、石窟旁能挡住大部分气浪
+ *   - 落地瞬间：半径内植被与岩石直接摧毁；普通设施/窝棚 82% 重创；竹棚 62%、
+ *     竹屋 45%、石木屋 25%（正中命中石木屋只掉 65%）；落点生成可开采 3 层的陨石岩
  * ========================================================= */
 const METEOR_MIN_GAP = 480;            // 两次陨石最少间隔（游戏分钟，8h）
 const METEOR_MAX_GAP = 1320;           // 最多间隔（22h）；每次在区间内重新随机
 const METEOR_FIRST_MIN = 300;          // 开局第一颗最早 5h
 const METEOR_FIRST_MAX = 960;          // 最晚 16h
-const METEOR_WARN_SEC = 2.6;           // 落地前的呼啸预警（受倍速影响的实时秒）
+const METEOR_WARN_SEC = 7.0;           // v0.38：落地前的呼啸预警（7 秒实时秒，够跑出危险圈）
 const METEOR_BLAST_R = 4.6;            // 冲击波摧毁植被 / 岩石的半径（格）
 const METEOR_STRUCT_R = 2.4;           // 非庇护所建筑直接摧毁半径
 const METEOR_SHELTER_R = 3.8;          // 庇护所受创半径
-const METEOR_SHELTER_DMG = 0.82;       // 命中庇护所一次打掉最大耐久的 82%（>=82% 即大概率坍塌）
+const METEOR_SHELTER_DMG = 0.82;       // 窝棚被命中一次打掉最大耐久的 82%
+const METEOR_CAMP_R = 8;               // v0.38：落点尽量避开营地（庇护所/设施）的半径
+const METEOR_HIDE_R = 3.0;             // v0.38：巨榕 / 石窟旁躲气浪的有效半径
 const METEOR_ROCK_HITS = 3;            // 陨石岩可开采次数
 const METEOR_HURT_R = 3.2;             // 冲击波里玩家最多掉血 36（随距离衰减）
+const METEOR_SHELTER_FRAC = { shelter: 0.82, bamboohut: 0.62, bamhouse: 0.45, stonehouse: 0.25 };
+const METEOR_SHELTER_DIRECT = { stonehouse: 0.65 }; // 正中落点只有石木屋能扛住一次
 
 const METEOR_PLANTS = {
   palm: 1, tree: 1, bush: 1, grass: 1, vine: 1, mush: 1, fern: 1, flower: 1, bamboo: 1,
@@ -24,4 +31,4 @@ const METEOR_PLANTS = {
   glasswort: 1, mangrove: 1, betel: 1, fanpalm: 1, banyan: 1, ironwood: 1, teak: 1,
   fir: 1, oak: 1, birch: 1, willow: 1, bilberry: 1, moss: 1, lichen: 1,
 };
-const METEOR_STRUCTURES = { campfire: 1, stove: 1, chest: 1, spout: 1, saltpan: 1, rack: 1, trap: 1, snare: 1, cache: 1 };
+const METEOR_STRUCTURES = { campfire: 1, stove: 1, chest: 1, spout: 1, saltpan: 1, rack: 1, trap: 1, snare: 1, cache: 1, raincatcher: 1, spikes: 1 };
