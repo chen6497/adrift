@@ -114,16 +114,20 @@ function periodOf(hour) {
   return '深夜';
 }
 
+// v0.41：HUD 目标与左侧 8 步生存指引共用同一顺序，避免“指引让你吃熟食、HUD 让你去巨榕”的打架
 function currentExploreGoal() {
   if (!G) return '';
   G.flags = G.flags || {};
   const f = G.flags;
   if (!f.firstFire) return '生起第一堆火';
-  if (!f.firstShelter) return '搭庇护所过夜';
+  if (!f.firstShelter) return '搭庇护所';
+  if (!f.firstCook) return '吃第一口热食';
   if (!f.foundBanyan) return '去岛心看巨榕';
   if (!f.foundMountain) return '去岩山探石窟';
   const total = G.cacheTotal || 0, got = f.cachesFound || 0;
-  if (total && got < total) return `找补给箱 ${got}/${total}`;
+  if (total && got < Math.min(total, 2)) return `找补给箱 ${got}/${total}`;
+  if (!f.npcMet) return '找到漂流者老秦';
+  if (!(f.raidWins > 0 || dayOf(G) > 6 || f.rafted || G.over)) return '守住第一波野人';
   return G.rescueDay > 0 ? '撑到救援日 / 造木筏离岛' : '活下去 / 造木筏离岛';
 }
 

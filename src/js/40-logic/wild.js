@@ -59,13 +59,14 @@ function addWild(amount, reason, opts) {
     const cap = wildSanCap();
     if (p.san > cap) p.san = cap;
   }
-  if (opts.float && p && typeof addFloat === 'function') {
+  const quiet = !!opts.silent;
+  if (opts.float && !quiet && p && typeof addFloat === 'function') {
     const d = after - before;
     const txt = (d > 0 ? '野性 +' : '野性 ') + (Math.abs(d) >= 1 ? Math.round(d) : d.toFixed(1));
     addFloat(p.x, p.y, txt, { h: 134, color: d > 0 ? '#ff6b57' : '#9fe0a8', size: d > 0 ? 21 : 18 });
   }
   G.dirtyHud = true;
-  if (after > before && !opts.noWarn) {
+  if (after > before && !opts.noWarn && !quiet) {
     G.flags = G.flags || {};
     for (const m of WILD_WARN_MARKS) {
       if (before < m && after >= m && !G.flags['wildWarn' + m]) {

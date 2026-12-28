@@ -1,8 +1,9 @@
 /* =========================================================
  * 陨石事件逻辑（v0.35）
- *   - 间隔随机：G.meteor.nextAt 到点后开始 2.6 秒预警，落点在全岛陆地随机抽取
- *   - 落地结算：摧毁范围内植被 / 普通岩石；命中建筑直接摧毁；庇护所掉 82% 最大耐久，
+ *   - 间隔随机：G.meteor.nextAt 到点后开始 7 秒实时预警（不受倍速缩放），落点在全岛陆地随机抽取
+ *   - 落地结算：摧毁范围内植被 / 普通岩石 / 设施 / 木筏；砸中老秦营地会记受损；庇护所掉 82% 最大耐久，
  *     耐久归零则倒塌成废墟；巨榕 / 水塘 / 石窟 / 沉船作为地标不受影响
+ *   - 陨石预警状态随存档保存：读档 / 切后台 / 手动保存不能把正在落下的陨石消掉
  *   - 落点生成「陨石岩」（meteorite），可开采 METEOR_ROCK_HITS 次，每次产出石料 / 燧石 / 金子
  *   - 玩家在冲击波 3.2 格内会按距离受到最多 36 点伤害并受惊（野性 +4）
  * ========================================================= */
@@ -22,29 +23,34 @@ function ensureMeteorState() {
   if (!Array.isArray(G.meteorFx)) G.meteorFx = [];
   const pending = G.meteors.length > 0;
   if (!(st.nextAt > 0) && !pending) {
-    // 开局 / 旧档补排期：首颗略快，之后进入 8~22 小时的随机区间
+    // 开局 / 旧档补排期：首颗略快，之后进入 1.5~4 个游戏日的随机区间
     st.nextAt = G.gm + (st.count ? meteorRandGap() : (METEOR_FIRST_MIN + rnd() * (METEOR_FIRST_MAX - METEOR_FIRST_MIN)));
   }
   return st;
 }
 
-/* 落点是否贴着营地（庇护所 / 设施 / 老秦营地 / 拒马 / 收集器） */
+/* 落点是否贴着营地（庇护所 / 设施 / 农田 / 老秦营地 / 拒马 / 收集器） */
+function meteorIsCampObj(o) {
+  if (!o) return false;
+  const t = String(o.t || '');
+  return !!(SHELTERS[o.t] || METEOR_STRUCTURES[o.t] || t === 'npc_camp' || t === 'raft' || t.indexOf('crop_') === 0);
+}
 function meteorNearCamp(tx, ty, rad) {
   if (!G || !Array.isArray(G.objs)) return false;
   const cx = tx + 0.5, cy = ty + 0.5;
   for (const o of G.objs) {
     if (!o || o.id < 0) continue;
-    if (!(SHELTERS[o.t] || METEOR_STRUCTURES[o.t] || o.t === 'npc_camp' || o.t === 'raft')) continue;
+    if (!meteorIsCampObj(o)) continue;
     if (o.t === 'cache' && o.looted) continue;
     if (Math.hypot(o.x + 0.5 - cx, o.y + 0.5 - cy) <= rad) return true;
   }
   return false;
 }
 
-/* 营地目标列表：庇护所 / 设施 / 老秦营地（未翻空的补给箱也算） */
+/* 营地目标列表：庇护所 / 设施 / 农田 / 老秦营地 / 木筏（未翻空的补给箱也算） */
 function meteorCampTargets() {
   if (!G || !Array.isArray(G.objs)) return [];
-  return G.objs.filter(o => o && o.id >= 0 && (SHELTERS[o.t] || METEOR_STRUCTURES[o.t] || o.t === 'npc_camp' || o.t === 'raft')
+  return G.objs.filter(o => o && o.id >= 0 && meteorIsCampObj(o)
     && !(o.t === 'cache' && o.looted));
 }
 
@@ -69,7 +75,7 @@ function findCampMeteorTarget() {
         const ot = G.objs[id] && G.objs[id].t;
         if (skip[ot]) continue;
         // 偏移格不再叠到另一座营地上（目标本身的那格 r===0 除外）
-        if (r > 0 && (SHELTERS[ot] || METEOR_STRUCTURES[ot] || ot === 'npc_camp' || ot === 'raft')) continue;
+        if (r > 0 && meteorIsCampObj(G.objs[id])) continue;
       }
       cells.push({ x, y });
     }
@@ -116,22 +122,25 @@ function findMeteorTarget() {
   return { x: Math.max(1, Math.min(N - 2, px)), y: Math.max(1, Math.min(N - 2, py)) };
 }
 
-function meteorTick(gdt) {
+function meteorTick(gdt, rdt) {
   if (!G || G.over || !(gdt > 0)) return;
+  // v0.41：fx 与 7 秒预警按现实秒 rdt 走；不传 rdt（老测试/单测）时退回 gdt
+  const step = (typeof rdt === 'number' && isFinite(rdt) && rdt >= 0) ? rdt : gdt;
+  const fxStep = step;
   const st = ensureMeteorState();
   /* 冲击波 / 火光的淡出 */
   if (G.meteorFx.length) {
     for (let i = G.meteorFx.length - 1; i >= 0; i--) {
       const fx = G.meteorFx[i];
-      fx.t += gdt;
+      fx.t += fxStep;
       if (fx.t >= fx.dur) G.meteorFx.splice(i, 1);
     }
   }
-  /* 已预警的陨石倒计时落地 */
+  /* 已预警的陨石倒计时落地（按现实秒扣，2×/4× 不会吞预警） */
   if (G.meteors.length) {
     for (let i = G.meteors.length - 1; i >= 0; i--) {
       const m = G.meteors[i];
-      m.t -= gdt;
+      m.t -= step;
       if (m.t <= 0) {
         G.meteors.splice(i, 1);
         meteorImpact(m);
@@ -169,6 +178,7 @@ function meteorImpact(m) {
   const near = p && Math.hypot(p.x - cx, p.y - cy) < 14;
   const touched = getNearbyObjs(G, cx, cy, METEOR_BLAST_R + 0.8, []).slice();
   let plants = 0, structures = 0, rocks = 0, sheltersHurt = 0, sheltersLost = 0, cacheLost = 0;
+  let npcsHit = 0, raftsLost = 0, cropsLost = 0;
   const hurtNames = [];
 
   for (const o of touched) {
@@ -176,6 +186,22 @@ function meteorImpact(m) {
     const d = Math.hypot(o.x + 0.5 - cx, o.y + 0.5 - cy);
     // 千年巨榕是岛心地标，冲击波只震落几片叶子
     if (o.t === 'greatbanyan') continue;
+    // v0.41：直冲目标里的老秦营地 / 木筏不再空砸——营地记灶棚受损，木筏直接被砸散
+    if (o.t === 'npc_camp') {
+      if (d <= METEOR_STRUCT_R) {
+        o.meteorHits = (o.meteorHits || 0) + 1;
+        o.meteorHurtAt = G.gm;
+        npcsHit++;
+      }
+      continue;
+    }
+    if (o.t === 'raft') {
+      if (d <= METEOR_STRUCT_R) {
+        removeObj(o);
+        raftsLost++;
+      }
+      continue;
+    }
     if (SHELTERS[o.t]) {
       if (d > METEOR_SHELTER_R) continue;
       ensureShelterFields(o);
@@ -212,6 +238,11 @@ function meteorImpact(m) {
         if (o.dur <= 0.0001) { destroyShelter(o, 'meteor'); sheltersLost++; }
         else hurtNames.push(`${SHELTERS[o.t].n}（剩 ${Math.ceil(o.dur)}/${o.maxDur} 耐久）`);
       }
+      continue;
+    }
+    // v0.41：农田也会被陨石直击 / 冲击波摧毁，不再出现“瞄准了庄稼却毫发无损”
+    if (String(o.t).startsWith('crop_')) {
+      if (d <= METEOR_BLAST_R) { removeObj(o); cropsLost++; }
       continue;
     }
     if (METEOR_STRUCTURES[o.t]) {
@@ -326,6 +357,9 @@ function meteorImpact(m) {
   if (structures) parts.push(`摧毁了 ${structures} 座设施`);
   if (cacheLost) parts.push('砸毁了一个遇难者补给箱');
   if (sheltersLost) parts.push(`砸塌了 ${sheltersLost} 座庇护所`);
+  if (npcsHit) parts.push('老秦的营地被砸中了（灶棚受损，他骂骂咧咧地抄起木棍去修）');
+  if (cropsLost) parts.push(`砸毁了 ${cropsLost} 丛作物`);
+  if (raftsLost) parts.push('你扎好的木筏被砸散了，得重新备料再造一艘');
   if (near) {
     let msg = '陨石轰然落地！' + (parts.length ? parts.join('，') + '。' : '地面被砸出一个焦黑的坑。');
     if (hurtNames.length) msg += '冲击波重创了：' + hurtNames.join('、') + '。';
@@ -339,11 +373,14 @@ function meteorImpact(m) {
     if (!hurtPlayer && !hidBy && !guardedBlast && !parriedBlast && p && Math.hypot(p.x - cx, p.y - cy) < METEOR_HURT_R) msg += '你及时滚出了气浪！';
     msg += '陨石岩里嵌着金子，带镐去挖。';
     toast(msg, hurtPlayer ? 'warn' : 'good');
-  } else if (sheltersLost || sheltersHurt || structures) {
+  } else if (sheltersLost || sheltersHurt || structures || npcsHit || raftsLost || cropsLost) {
     let msg = '远处一声闷雷般的巨响——有陨石落在岛上了。';
     if (sheltersLost) msg += `你的 ${sheltersLost} 座庇护所被砸塌了！`;
     if (hurtNames.length) msg += '冲击波重创了：' + hurtNames.join('、') + '。';
     if (structures) msg += `另有 ${structures} 座设施被毁。`;
+    if (npcsHit) msg += '老秦的营地也被砸中了，灶棚受损。';
+    if (raftsLost) msg += '你停在岸边的木筏被气浪砸散了！';
+    if (cropsLost) msg += `冲击波还掀毁了 ${cropsLost} 丛作物。`;
     toast(msg, 'warn');
   } else {
     let dir = '';

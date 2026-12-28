@@ -451,9 +451,13 @@ function playerAttackRaider(r, rolls, wpnOverride) {
   });
   if (typeof sfx === 'function') sfx(hit.crit ? 'crit' : 'hit');
   if (r.hp <= 0) { raiderDefeated(r, wpn); return { dmg: hit.dmg, crit: hit.crit, killed: true }; }
-  if (hit.crit || (axeStag && r.stagger > 0)) {
-    const stag = (hit.crit ? (r.elite ? 0.85 : (r.role === 'brute' ? 0.55 : 1.15)) : 0.4) * (axeStag ? 1.35 : 1);
-    r.stagger = Math.max(r.stagger || 0, stag); r.windup = 0;
+  if (hit.crit || axeStag) {
+    const baseStag = hit.crit ? (r.elite ? 0.85 : (r.role === 'brute' ? 0.55 : 1.15)) : 0.4;
+    const stag = baseStag * (axeStag ? 1.35 : 1);
+    // v0.41：斧类被动真正生效——非暴击也造成踉跄；目标本来就踉跄时再额外延长 0.25 秒
+    const wasStaggered = (r.stagger || 0) > 0.05;
+    r.stagger = Math.max(r.stagger || 0, stag) + (axeStag && wasStaggered ? 0.25 : 0);
+    r.windup = 0;
     addFloat(r.x, r.y, hit.crit ? (r.role === 'brute' ? '壮汉闷哼！' : '踉跄！') : '破防！', { h: r.elite ? 114 : 100, color: '#ffe066', size: 22 });
     if (hit.crit) { G.flags = G.flags || {}; G.flags.critStaggers = (G.flags.critStaggers || 0) + 1; }
   }
@@ -475,9 +479,8 @@ function raiderDefeated(r, wpn) {
   if (r.elite) {
     addLoot('iron', 1); addLoot('cloth', 1);
     for (const ch of RAID_LOOT_ELITE.chance) {
-      // v0.39：精英野人只有 35% 概率带着金子，不再让金器批发化
-      if (ch.id === 'gold') { if (rnd() < 0.35) addLoot('gold', 1); }
-      else if (rnd() < ch.p) addLoot(ch.id, ch.n);
+      // v0.41：统一读取数据表概率（RAID_LOOT_ELITE.gold.p = 0.35），不再运行时硬编码与数据表漂移
+      if (rnd() < ch.p) addLoot(ch.id, ch.n);
     }
   } else {
     addLoot('cloth', 1);

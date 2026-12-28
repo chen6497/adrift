@@ -28,4 +28,4 @@ const RAIDER_ROLES = {
   brute:  { n: '野人壮汉', hpMul: 1.42, dmgMul: 1.32, speedMul: 0.80, windupMul: 1.25, cdMul: 1.22, radius: 0.35 },
 };
 const RAID_LOOT_BASE = { cloth: 1, chance: [{ id: 'biscuit', n: 1, p: 0.45 }] };
-const RAID_LOOT_ELITE = { iron: 1, cloth: 1, chance: [{ id: 'bandage', n: 1, p: 0.55 }, { id: 'biscuit', n: 1, p: 0.7 }, { id: 'gold', n: 1, p: 0.45 }] };
+const RAID_LOOT_ELITE = { iron: 1, cloth: 1, chance: [{ id: 'bandage', n: 1, p: 0.55 }, { id: 'biscuit', n: 1, p: 0.7 }, { id: 'gold', n: 1, p: 0.35 }] };

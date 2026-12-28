@@ -237,7 +237,9 @@ s = ev(`(() => {
     gold += g0; total += n0; if (!g0) hasFallback = false;
   }
   const raiderSrc = ${JSON.stringify(readFileSync(join(ROOT, 'src/js/40-logic/raiders.js'), 'utf8'))};
-  return { near8, near4, gold, total, hasFallback, elite35: raiderSrc.includes('rnd() < 0.35') };
+  const raiderData = ${JSON.stringify(readFileSync(join(ROOT, 'src/js/10-data/raiders.js'), 'utf8'))};
+  // v0.41：运行时已改为读取数据表 ch.p，断言同步检查数据表 0.35 与读取逻辑（不再要求硬编码字面量）
+  return { near8, near4, gold, total, hasFallback, elite35: raiderData.includes("id: 'gold', n: 1, p: 0.35") && raiderSrc.includes('rnd() < ch.p') };
 })()`);
 log('meteor/gold', s);
 assert(s.near4 > 10 && s.near8 >= s.near4, 'v0.40 陨石 25% 直冲营地：400 次采样中 ' + s.near4 + ' 次落在营地 4 格内（8 格内 ' + s.near8 + ' 次），不再是零命中假宣传');

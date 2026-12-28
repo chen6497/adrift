@@ -1,5 +1,20 @@
 # 更新记录
 
+## v0.41 — 第二人格接单返工：修完第一人格显微镜下 15 组 P0/P1/P2（石木屋可达 · 睡眠白嫖终结 · 陨石存档与直击 · 鱼饵/无线电员/金矛/斧/引导/作物/点火 · UI 暂停态 · HUD 目标 · 数据漂移 · 41 条行为回归）
+- **P0 石木屋终于造得出来（背包 + 4 格内木箱取材）**（`src/js/40-logic/craft.js`、`src/js/50-ui/craft-panel.js`）：整套配方 61.7kg 高于满体魄 42kg 负重上限，旧版数学上永远做不出。新增 `CRAFT_CHEST_RANGE=4` / `craftNearbyChests()` / `craftHave()` / `craftConsume()`——`canCraft()` 按背包 + 4 格内木箱合计判定，制作先扣背包再从附近木箱补料并在 toast 附「（从附近木箱取用了 N 份材料）」；产物负重 / 格数预检只按背包实际扣除的材料算。制作面板标「（含箱 N）」与「材料可用背包＋4 格内木箱」。作物 / 套索选址规则改为必须 `GRASS` 或 `JUNGLE`，岩石与山地明确提示长不出来。
+- **P0 睡眠不再白嫖火堆**（`src/js/40-logic/fire.js`、`beasts.js`、`sleep.js`）：统一防雨口径 `fireRainSheltered()`（泥灶自带顶；营火 / 泥灶在任意庇护所 3.2 格内或巨榕树冠下算有遮挡）、`fireBurnLoss()`（营火 0.16 / 泥灶 0.10 / 暴雨露天 3.0 每分钟）、`burnLitFire()`；`tryLightFire` 与 `updateGame` 睡眠结算共用。`sleepInShelter` 推进 `G.gm` 后遍历 `_tickObjs` 真实扣燃料，火尽即灭并提示「火堆半夜熄了之后，野兽才敢靠过来」。重写 `simulateSleepNight()`：燃料只保护到烧尽时刻；`beastCheckRoll()` 接受模拟时刻，3 小时 `calmUntil` 在睡眠中按推进时间生效（不再 18 秒连撞）；营地 4.5 格内尖刺拒马 55% 挡撞（每次耗 8 耐久）并累计 `spikeSaves`；破门惊醒时 `beastBitePlayer(..., { wake:true, noTorch:true })` 不认火把。
+- **P0 陨石存档与直击结算**（`src/js/40-logic/meteor.js`、`src/js/20-world/save.js`、`src/js/10-data/meteor.js`）：`saveGame` 不再跳过 `meteors`（仅存有效条目），读档恢复预警倒计时与落点，`ensureMeteorState` 见 pending 不再重排期；`meteorTick(gdt, rdt)` 新增现实秒参数，7 秒倒计时与冲击波 FX 按 `rdt` 扣（2×/4× 倍速不偷时间）。新增 `meteorIsCampObj()` 统一营地目标（庇护所 / 设施 / 农田 / 老秦营地 / 木筏）；`meteorImpact` 补上 `npc_camp` 受损（`meteorHits` / `meteorHurtAt` / `npcsHit`）、`raft` 砸散（`removeObj` / `raftsLost`）、`crop_*` 掀毁（`cropsLost`）与明确反馈；注释改为前 8 次避开 4 格、1.5~4 个游戏日。
+- **P1 鱼饵 / 无线电员 / 金矛 / 斧头 / 引导 / 作物 / 点火实锤**（`actions.js`、`diffs.js`、`weather.js`、`combat.js`、`items.js`、`raiders.js`、`guide.js`、`10-data/raiders.js`）：
+  - 鱼饵：先算徒手 / 渔民 / 矛基础产量，最后有鱼饵必中并 `n += 1`（金矛 3 + 鱼饵 = 4 条）；`fishCatchMax()` 按最大产量过背包闸门。
+  - 无线电员：预警条件改为 `G.perk.battery && rescueDay>0 && day===rescueDay-1`，用完电池已知日期仍会在前一天收到电台预警；描述同步。
+  - 金矛手长：`findStrikeTarget` 修复 `wid` 取值，竹矛 1.75 / 铁矛 1.9 / 金矛 2.1 格（脚踢 1.85、其他 1.55），铁矛文案不再自称最强。
+  - 斧类踉跄：非暴击斧击也触发（基础 0.4s×1.35），目标已踉跄时再额外延长 0.25s。
+  - 精英掉金：删除运行时 `rnd() < 0.35` 硬编码，统一读数据表 `ch.p`（gold p=0.35），不再与数据漂移；`tests/test_v040.mjs` 断言改为同时校数据表与运行时 `rnd() < ch.p`。
+  - 引导第 3 步：只认 `ITEMS[id].cook` 的食物（野木瓜 / 越橘不再卡死引导）；无食材目标只列会掉可烤食材的 `bush/palm/banana/fish/potato/crab/shrimp/shell`（去掉 pond/coconut/grass）；区分“火灭”“没火”“有生鱼和燃火”的文案；`guideNearestObj` 不再把已凿塌的 cave 当目标。
+  - 作物 / 接水 / 石窟 / 陨石岩 / 岩石 / 砍树闸门全部按最大可能产出与真实消耗预检；无竹杯用净水片真的消耗片并提示没带杯子；作物收获用 `cropFertId()` / `cropItemId()` 与最大产量，toast 用实际 `give` 数量；沉船已有打火机只补 45 燃料不复制打火机；巨榕文案改野性 -2。
+- **P2 UI 暂停态 / HUD 目标 / 数据与注释**（`bag-panel.js`、`input.js`、`hud.js`、`help-npc.js`、`wild.js`、`update.js`、`lifecycle 注释`）：`syncPanelPause` 改为 `G.paused = open || !!G._trialOpen`；试炼弹层打开时 `keydown` 拦截 B/C/V/F/Space 等；空格暂停记忆 `G._pauseSpeed` 并恢复暂停前倍速；`currentExploreGoal()` 对齐 8 步指引（生火 → 庇护所 → 热食 → 巨榕 → 岩窟/岩山 → 补给箱 → 老秦 → 第一波野人 → 撑到救援/木筏）；`addWild` 的 `silent` 真正屏蔽浮字与阈值提示；`counterT` / `guardT` / 陨石预警改用现实秒，倍速不压缩招架 / 反击窗口；`updateGame` 救援判定同时接受泥灶；手册补木箱取材、睡眠扣燃料、斧踉跄、长矛手长、陨石直击 / 现实秒 / 存档保留；清掉 15 秒、2.6 秒、8~22、前 60 次、8 格等陈旧注释。
+- **测试与构建**：新增 `tests/test_v041.mjs` **41 条行为断言全 PASS**（石木屋箱边取材、超 4 格失效、火半宿烧尽 / 整夜扣燃料、睡眠 3 小时冷静期只撞 2 次、拒马挡撞、惊醒不认火把、雨天露天 / 泥灶 / 庇护所 / 晴天燃烧口径、陨石存档 / 现实秒倒计时 / 老秦营地 / 木筏 / 农田直击、鱼饵 +1、无杯净水片、作物施肥最大产量、岩石不可种、无线电员预警、沉船余油、长矛手长、斧非暴击踉跄、精英掉金数据表、引导第 3 步、试炼暂停互斥、空格恢复倍速、HUD 目标顺序、silent 静默）；`tests/test_v040.mjs` 全套回归 PASS。`node build.mjs` 通过：76 个 JS 模块 / 8 个 CSS / **17083 行 JS** / `dist/荒岛求生.html` **6,150,264 bytes** / `node --check` 通过。
+
 ## v0.40 — 第二人格返工：修掉第一人格显微镜下 6 条实锤（站桩格挡 · 假陨石砸家 · 假招架 · 陨石空投节奏 · 561~613px 切栏 · 回归测试入仓）
 - **修 Z 格挡原地站桩（真 bug）**（`src/js/40-logic/update.js`）：移动输入不再被 `p.guard` 拦截（改成只在 `p.action || p.dodge` 时锁输入），按住 Z 现在真的能缓慢横移：移速 2.55×0.5=**1.275 格/秒**、禁跑、不能出手；松开或精力耗尽即卸防。修复“手册写缓慢横移、实测站着不动”的自打脸。
 - **陨石气浪真正接入 Z 格挡 / 完美招架**（`src/js/40-logic/meteor.js`）：`meteorImpact` 在翻滚判定之后新增 `isGuarding()` + `applyGuard(raw)` 结算——0.16 秒窗口内完美招架 **0 伤害**、回 10 精力、开 0.8 秒反击窗口并计入 `flags.parries`（浮字「完美招架气浪！」+ `sfx('parry')`）；普通格挡只吃 **35%** 气浪伤害并耗 8 精力（浮字「格挡 -N」）；精力归零破防吃满（「破防 -N」）。预警 toast 与落点提示同步写明“按 Z 迎击招架”；死亡仍走「陨石直击」结局。手册、百科、CHANGELOG 三处口径统一。

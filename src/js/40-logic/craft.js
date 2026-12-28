@@ -1,19 +1,63 @@
 /* ---------- 制作 ---------- */
+/* v0.41：制作材料可以来自背包 + 4 格内的木箱。
+ * 石木屋整包材料 61.7kg、高于体魄满级 42kg 的负重上限，之前数学上永远造不出来；
+ * 现在把材料分批搬进附近木箱，站在箱边打开制作面板即可取材。 */
+const CRAFT_CHEST_RANGE = 4;
+function craftNearbyChests() {
+  if (!G || !G.player || typeof getNearbyObjs !== 'function') return [];
+  const p = G.player, out = [];
+  for (const o of getNearbyObjs(G, p.x, p.y, CRAFT_CHEST_RANGE + 0.8)) {
+    if (o && o.t === 'chest' && o.id >= 0 && o.store &&
+        Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y) <= CRAFT_CHEST_RANGE) out.push(o);
+  }
+  return out;
+}
+function craftHave(k) {
+  let n = (G && G.inv && G.inv[k]) || 0;
+  for (const c of craftNearbyChests()) n += (c.store && c.store[k]) || 0;
+  return n;
+}
 function recipeNeed(r) {
   const need = Object.assign({}, r.need);
   if (G.perk.build && (r.out === '__campfire' || r.out === '__shelter')) need.wood = Math.max(1, (need.wood || 0) + G.perk.build);
   return need;
 }
-function canCraft(r) { const need = recipeNeed(r); for (const k in need) if (!has(k, need[k])) return false; return true; }
+function canCraft(r) { const need = recipeNeed(r); for (const k in need) if (craftHave(k) < need[k]) return false; return true; }
+function craftFromInvPlan(need) {
+  const fromInv = {};
+  for (const k in need) fromInv[k] = Math.min((G.inv && G.inv[k]) || 0, need[k]);
+  return fromInv;
+}
+function craftConsume(need, fromInv) {
+  let fromChests = 0;
+  const chests = craftNearbyChests();
+  for (const k in need) {
+    const a = fromInv[k] || 0;
+    if (a > 0) take(k, a);
+    let rem = need[k] - a;
+    if (rem <= 0) continue;
+    for (const c of chests) {
+      const use = Math.min(rem, (c.store && c.store[k]) || 0);
+      if (use <= 0) continue;
+      c.store[k] = (c.store[k] || 0) - use;
+      if (c.store[k] <= 0) delete c.store[k];
+      rem -= use; fromChests += use;
+      if (rem <= 0) break;
+    }
+  }
+  if (fromChests > 0) G._giveNote = `（从附近木箱取用了 ${fromChests} 份材料）`;
+  return fromChests;
+}
 function craft(r) {
   if (!G || G.over) return;
-  if (!canCraft(r)) { toast('材料不够。', 'warn'); return; }
+  if (!canCraft(r)) { toast('材料不够（需要背包或 4 格内木箱里备齐）。', 'warn'); return; }
   const need = recipeNeed(r);
+  const fromInv = craftFromInvPlan(need);
   const p = G.player;
   const isPlace = String(r.out).startsWith('__');
-  // 产物是物品时先检查背包格数和负重（材料正好用完腾出的格子和重量都算在内）；可放置设施不占背包
+  // 产物是物品时先按“只扣背包里实际拿得出的材料”检查格数和负重；箱里的材料不占背包，成品空间按现状算
   if (!isPlace) {
-    const fit = bagFitAfter(need, { [r.out]: 1 });
+    const fit = bagFitAfter(fromInv, { [r.out]: 1 });
     if (!fit.slotOk) { bagFullNotify('slot'); return; }
     if (!fit.weightOk) { bagFullNotify('weight'); toast('负重不够：做好这件东西也背不动，先丢掉或存起一些东西。', 'warn'); return; }
   }
@@ -46,10 +90,11 @@ function craft(r) {
         break;
       }
       if (tt < T.SAND || !TERRAIN[tt].walk) continue;
-      if (isCrop && tt < T.GRASS) continue;
+      const farmTile = (tt === T.GRASS || tt === T.JUNGLE);
+      if (isCrop && !farmTile) { why = 'crop'; continue; }
       if (r.out === '__saltpan' && (tt !== T.SAND || !nearSea(tx, ty))) { why = 'sea'; continue; }
       if (r.out === '__raft' && (tt !== T.SAND || !nearSea(tx, ty))) { why = 'raft'; continue; }
-      if (r.out === '__snare' && tt < T.GRASS) { why = 'grass'; continue; }
+      if (r.out === '__snare' && !farmTile) { why = 'grass'; continue; }
       if (r.out === '__spout' && !nearPond(tx, ty)) { why = 'pond'; continue; }
       if (G.grid[ti] >= 0) {
         if (!isCrop) continue;
@@ -77,10 +122,10 @@ function craft(r) {
       placed = registerObj(o); break;
     }
     if (!placed) {
-      const wm = { sea: '晒盐池要建在沙滩上、并且离海不超过 3 格。', raft: '木筏要扎在沙滩上、并且紧靠浅海（3 格内有浅水）。', grass: '套索陷阱要下在草地或丛林里。', pond: '引水竹槽要建在水塘 3 格以内。' }[why];
-      toast(wm || (isCrop ? '附近没有能种东西的草地，往草地上站站。' : '周围没有空地可以放置，换个位置试试。'), 'warn'); return;
+      const wm = { sea: '晒盐池要建在沙滩上、并且离海不超过 3 格。', raft: '木筏要扎在沙滩上、并且紧靠浅海（3 格内有浅水）。', grass: '套索陷阱要下在草地或丛林里。', pond: '引水竹槽要建在水塘 3 格以内。', crop: '作物只能种在草地或丛林里，岩石和山地长不出来。' }[why];
+      toast(wm || (isCrop ? '附近没有能种东西的草地或丛林，往绿地站站。' : '周围没有空地可以放置，换个位置试试。'), 'warn'); return;
     }
-    for (const k in need) take(k, need[k]);
+    craftConsume(need, fromInv);
     trainMany({ dex: 0.025, str: 0.008 });
     if (typeof sfx === 'function') sfx('build');
     if (r.out === '__campfire') toast('营火搭好了，靠近按 F 把它点着。', 'good');
@@ -103,7 +148,7 @@ function craft(r) {
     else { toast('窝棚搭好了。它能挡雨、过夜，但只算 Lv.1——刮风会掉耐久；按 X 可拆除并回收部分材料。', 'good'); G.flags.firstShelter = true; }
     return;
   }
-  for (const k in need) take(k, need[k]);
+  craftConsume(need, fromInv);
   give(r.out, 1);
   trainMany({ dex: 0.03, str: 0.01 });
   if (typeof sfx === 'function') sfx('craft');

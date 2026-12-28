@@ -88,7 +88,8 @@ function saveGame() {
   try {
     const s = {};
     for (const k in G) {
-      if (k[0] === '_' || k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx' || k === 'groves' || k === 'floats' || k === 'greatBanyan' || k === 'meteors' || k === 'meteorFx') continue;
+      if (k[0] === '_' || k === 'diff' || k === 'perk' || k === 'objs' || k === 'grid' || k === 'map' || k === 'seen' || k === 'shore' || k === 'tidal' || k === 'fogT' || k === 'beastFx' || k === 'groves' || k === 'floats' || k === 'greatBanyan' || k === 'target' || k === 'meteorFx') continue;
+      // v0.41：meteors 不再跳过——预警中的陨石必须随存档保留
       s[k] = G[k];
     }
     if (!G._mapEnc) G._mapEnc = encodeMapBytes(G.map);
@@ -165,7 +166,10 @@ function loadGame() {
     const md = defaultMeteorState();
     if (!s.meteor || typeof s.meteor !== 'object') s.meteor = md;
     else { for (const k in md) if (typeof s.meteor[k] !== 'number' || !isFinite(s.meteor[k])) s.meteor[k] = md[k]; }
-    s.meteors = []; s.meteorFx = [];
+    /* v0.41：预警中的陨石随存档保留——读档 / 刷新 / 切后台不再把落下来的陨石消掉 */
+    s.meteors = Array.isArray(s.meteors) ? s.meteors.filter(m => m && isFinite(m.x) && isFinite(m.y) && isFinite(m.tx) && isFinite(m.ty) && isFinite(m.t) && isFinite(m.dur))
+      .map(m => ({ x: +m.x, y: +m.y, tx: +m.tx, ty: +m.ty, t: +m.t, dur: +m.dur > 0 ? +m.dur : METEOR_WARN_SEC, camp: !!m.camp })) : [];
+    s.meteorFx = [];
     if (!s.beast || typeof s.beast !== 'object') s.beast = { prob: BEAST_START_CHANCE, timer: 0, nightId: 0, attacks: 0, misses: 0, last: null, nightAttacks: 0, calmUntil: 0 };
     if (!(s.beast.prob > 0 && s.beast.prob <= 1)) s.beast.prob = BEAST_START_CHANCE;
     if (!(s.beast.timer >= 0)) s.beast.timer = 0;

@@ -5,6 +5,8 @@ window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (curScreen === 'cg') { if (k === 'escape' || k === ' ' || k === 'enter') startGame(cg.pending); return; }
   if (curScreen !== 'game' || !G) return;
+  // v0.41：人性试炼弹层打开时只能点选项；禁止 B/C/V/F/Space 等在这里改暂停态或放游戏偷跑
+  if (G._trialOpen) { if (k === '?') toggleHelp(); return; }
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { KEYS[k] = true; return; }
   if (e.repeat) return;
@@ -33,7 +35,12 @@ window.addEventListener('keydown', e => {
     else if (typeof panelOpen === 'function' && panelOpen('attrPanel')) toggleAttr();
     else G.showMap = false;
   }
-  else if (k === ' ') { G.speed = G.speed === 0 ? 1 : 0; syncSpeedBtns(); }
+  else if (k === ' ') {
+    // v0.41：暂停时记住暂停前的倍速，继续时恢复（不再一律掉回 1×）
+    if (G.speed === 0) G.speed = (G._pauseSpeed > 0 ? G._pauseSpeed : 1);
+    else { G._pauseSpeed = G.speed; G.speed = 0; }
+    syncSpeedBtns();
+  }
   else if (/^[0-9]$/.test(k)) {
     const n = k === '0' ? 9 : (+k - 1);
     const ids = Object.keys(G.inv).sort((a, b) => ITEM_ORDER.indexOf(a) - ITEM_ORDER.indexOf(b));

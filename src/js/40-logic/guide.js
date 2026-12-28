@@ -9,7 +9,7 @@ function guideNearestObj(tList, maxR) {
   const arr = (maxR && typeof getNearbyObjs === 'function') ? getNearbyObjs(G, p.x, p.y, maxR) : G.objs;
   for (const o of arr) {
     if (tList.indexOf(o.t) < 0) continue;
-    if (o.avail === false && o.t !== 'cave') continue;
+    if (o.avail === false) continue;
     const d = Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y);
     if (d > lim) continue;
     if (d < bd) { bd = d; best = o; }
@@ -67,22 +67,23 @@ function findGuideStep() {
   // 3. 吃第一顿熟食
   if (!f.firstCook) {
     let fire = guideNearestObj(['campfire', 'stove'], 36);
-    if (!fire) {
-      const lit = G.objs.find(o => (o.t === 'campfire' || o.t === 'stove') && o.lit) || null;
-      fire = lit;
-    }
-    const rawIds = ['fish_raw', 'crab', 'shrimp', 'shell', 'mushroom', 'coconut', 'potato', 'banana', 'papaya', 'bilberry', 'rabbit'];
+    const litFire = (fire && fire.lit) ? fire : (G.objs.find(o => (o.t === 'campfire' || o.t === 'stove') && o.lit) || null);
+    const rawIds = ['fish_raw', 'crab', 'shrimp', 'shell', 'mushroom', 'coconut', 'potato', 'banana', 'rabbit', 'berry', 'pandan', 'glasswort', 'seaweed', 'acorn', 'turtle_egg', 'barnacle']
+      .concat(Object.keys(ITEMS)).filter((id, i, arr) => arr.indexOf(id) === i && ITEMS[id] && ITEMS[id].k === 'food' && ITEMS[id].cook);
     let rawOwned = rawIds.find(id => invCount(id) > 0);
-    let target = fire;
+    let target = litFire || fire;
     let desc = '带着一份能烤的食物到燃着的营火/泥灶旁按 F 烤熟（生食涨野性还容易生病）。';
     if (!rawOwned) {
-      target = guideNearestObj(['bush', 'palm', 'banana', 'coconut', 'pond', 'grass', 'potato'], 36);
-      if (target && target.t === 'pond') { /* 水塘不能直接给食物 */ }
-      desc = '先找点能烤的东西：浆果丛、椰子树、香蕉丛或鱼群都行。';
-    } else if (fire) {
+      // 只挑真的会掉可烤食材的物件；去掉不存在/不能烤的 coconut、pond、grass，补上 fish
+      target = guideNearestObj(['bush', 'palm', 'banana', 'fish', 'potato', 'crab', 'shrimp', 'shell'], 36);
+      desc = '先找点能烤的东西：浆果丛、椰子树、香蕉丛、鱼群、野土豆或退潮的滩涂都行。';
+    } else if (litFire) {
+      target = litFire;
       desc = `你身上有${ITEMS[rawOwned].n}：走到营火旁按 F 烤熟它，熟食更顶饿、还能压野性。`;
+    } else if (fire) {
+      desc = `营火现在没点着：先走到营火旁按 F 生火/添柴，点着后再按 F 烤熟身上的${ITEMS[rawOwned].n}。`;
     } else {
-      desc = '营火灭了：先去营火旁按 F 添柴/生火，再烤东西。';
+      desc = `身上有${ITEMS[rawOwned].n}，但附近没有营火：按 C 做一堆营火，点着后再烤。`;
     }
     return { n: 3, total: 8, key: 'firstCook', title: '吃一口热食', desc, target, done: false };
   }

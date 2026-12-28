@@ -97,7 +97,8 @@ function syncPanelPause() {
   if (!G) return;
   let open = false;
   for (const id of SIDE_PANELS) if (panelOpen(id)) { open = true; break; }
-  G.paused = open;
+  // v0.41：人性试炼弹层也算暂停态，关掉侧面板不能把试炼背后的游戏放跑
+  G.paused = open || !!G._trialOpen;
 }
 
 /* ---------- 背包面板 ---------- */

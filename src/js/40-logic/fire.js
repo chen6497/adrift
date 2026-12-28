@@ -27,10 +27,37 @@ function lightFire(o) {
   if (!G.flags.firstFire) G.flags.firstFire = true;
   if (typeof sfx === 'function') sfx('ignite');
 }
+/* v0.41：防雨口径统一——泥灶自带顶；营火/泥灶在任意庇护所 3.2 格内、或千年巨榕树冠下都算有遮挡。
+ * 点火判定和燃料消耗共用这一套，不再出现“泥灶/巨榕下点不着、点着后却淋不灭”的矛盾。 */
+function fireRainSheltered(o) {
+  if (!o) return false;
+  if (o.t === 'stove') return true;
+  const x = o.x + 0.5, y = o.y + 0.5;
+  return nearShelter(x, y, 3.2) || nearGreatBanyan(x, y, GREAT_BANYAN_RAIN_R);
+}
+function fireBurnLoss(o, wx) {
+  let loss = o.t === 'stove' ? 0.10 : 0.16;
+  const rain = wx === 'rain' || wx === 'storm';
+  if (rain && !fireRainSheltered(o)) loss = wx === 'storm' ? 3.0 : 2.0;
+  return loss;
+}
+function fireWetOut(o, wx) {
+  return (wx === 'rain' || wx === 'storm') && !fireRainSheltered(o);
+}
+function burnLitFire(o, dg, wx, quiet) {
+  if (!o || !o.lit || !(dg > 0)) return false;
+  const wet = fireWetOut(o, wx);
+  o.fuel -= fireBurnLoss(o, wx) * dg;
+  if (o.fuel > 0) return false;
+  const nm = o.t === 'stove' ? '泥灶' : '营火';
+  o.lit = false; o.fuel = 0;
+  if (!quiet) toast(wet ? `雨水把${nm}浇灭了。` : `${nm}烧完了。`, 'warn');
+  return true;
+}
 function tryLightFire(o) {
   const wx = G.weather.type;
-  const raining = (wx === 'rain' || wx === 'storm') && !nearShelter(o.x + 0.5, o.y + 0.5, 3.2);
-  if (raining) { toast('雨水会把火浇灭，先在营火旁搭个窝棚挡雨。', 'warn'); return; }
+  const raining = (wx === 'rain' || wx === 'storm') && !fireRainSheltered(o);
+  if (raining) { toast('雨水会浇灭露天的火：把营火搭在窝棚/竹棚/房屋旁或巨榕树冠下，或者改用有顶的泥灶。', 'warn'); return; }
   if (G.lighterFuel > 0) {
     G.lighterFuel = Math.max(0, G.lighterFuel - 4);
     lightFire(o); toast('咔哒——营火点着了。', 'good'); return;

@@ -35,7 +35,8 @@ function updateGame(dt) {
     if (p.dodge.t >= p.dodge.dur) p.dodge = null;
   }
   if (typeof p.counterT !== 'number') p.counterT = 0;
-  if (p.counterT > 0) p.counterT = Math.max(0, p.counterT - gdt);
+  // v0.41：弹反反击窗口按现实秒走，4 倍速下也还有完整的 0.8 秒出手时间
+  if (p.counterT > 0) p.counterT = Math.max(0, p.counterT - dt);
   if (typeof p.staminaDelay !== 'number') p.staminaDelay = 0;
   if (p.staminaDelay > 0) p.staminaDelay = Math.max(0, p.staminaDelay - gdt);
   let mx = 0, my = 0;
@@ -52,7 +53,8 @@ function updateGame(dt) {
   const wantGuard = !!KEYS.z && !p.action && !p.dodge && !(p.eat > 0) && !IMMOBILE && p.stamina > 1;
   if (wantGuard) {
     if (!p.guard) { p.guardT = 0; if (typeof sfx === 'function') sfx('guard'); }
-    p.guard = true; p.guardT = (p.guardT || 0) + gdt;
+    // v0.41：完美招架窗口按现实秒计，倍速不再压缩玩家反应时间
+    p.guard = true; p.guardT = (p.guardT || 0) + dt;
     p.stamina = Math.max(0, p.stamina - GUARD_DRAIN * gdt);
     p.staminaDelay = Math.max(p.staminaDelay, 0.6);
     if (p.stamina <= 0) { p.guard = false; p.guardT = 0; p.staminaDelay = 0.8; }
@@ -151,14 +153,8 @@ function updateGame(dt) {
   if (G.lightning > 0) G.lightning = Math.max(0, G.lightning - gdt * 2.4);
   for (const o of (G._tickObjs || G.objs)) {
     if ((o.t === 'campfire' || o.t === 'stove') && o.lit) {
-      const sheltered = nearShelter(o.x + 0.5, o.y + 0.5, 3.2) || o.t === 'stove' || nearGreatBanyan(o.x + 0.5, o.y + 0.5, GREAT_BANYAN_RAIN_R);
-      let loss = o.t === 'stove' ? 0.10 : 0.16;
-      if (rain && !sheltered) loss = wx === 'storm' ? 3.0 : 2.0;
-      o.fuel -= loss * dg;
-      if (o.fuel <= 0) {
-        const nm = o.t === 'stove' ? '泥灶' : '营火';
-        o.lit = false; o.fuel = 0; toast(rain && !sheltered ? `雨水把${nm}浇灭了。` : `${nm}烧完了。`, 'warn');
-      }
+      // v0.41：统一走 fire.js 的 burnLitFire，点火 / 燃料消耗 / 睡眠结算共用同一套防雨口径
+      burnLitFire(o, dg, wx, false);
     }
     if (o.t === 'saltpan' && !o.ready) {
       const hr = hourOf(G);
@@ -195,14 +191,15 @@ function updateGame(dt) {
   if (G._lmAcc >= 0.45) { G._lmAcc = 0; landmarkTick(); }
   /* 风损：按游戏分钟全局结算，风越大、庇护所等级越低掉耐久越快，归零即坍塌留废墟 */
   tickShelterWeather(dg);
-  /* 夜间野兽：醒着在屋外 / 附近无火时，每 15 游戏秒判定一次（暂停不走、倍速同步加快） */
+  /* 夜间野兽：醒着在屋外 / 附近无火时，每 18 秒判定一次（暂停不走、倍速同步加快） */
   beastTick(gdt);
   if (G.over) return;
   /* v0.33：野人每 6 天黄昏来袭（实时追击 / 战斗 / 追丢退场） */
   raidTick(gdt, dg);
   if (G.over) return;
-  /* v0.35：无规律陨石事件——预警后落地，砸毁植被 / 建筑并留下含金子的陨石岩 */
-  meteorTick(gdt);
+  /* v0.35：无规律陨石事件——预警后落地，砸毁植被 / 建筑并留下含金子的陨石岩
+   * v0.41：游戏时间 gdt 照常受倍速影响，7 秒预警倒计时改用现实秒 dt（2×/4× 不再偷走预警时间） */
+  meteorTick(gdt, dt);
   if (G.over) return;
 
   /* 状态结算 */
@@ -315,14 +312,14 @@ function updateGame(dt) {
   /* 救援日提醒 */
   if (G.rescueDay > 0 && G.rescueDay === day && !G.flags.rescueWarned && G.gm >= (day - 1) * 1440 + 300) {
     G.flags.rescueWarned = true;
-    if (G.cognition !== 'blind') toast('今天就是救援日！上午 9 点，记得让身边有燃着的营火当信号。', 'good');
+    if (G.cognition !== 'blind') toast('今天就是救援日！上午 9 点，记得让身边有燃着的营火或泥灶当信号。', 'good');
   }
   /* 救援判定 */
   if (G.rescueDay > 0 && !G.flags.rescueDone) {
     const rescueAt = (G.rescueDay - 1) * 1440 + 540;
     if (G.gm >= rescueAt) {
       G.flags.rescueDone = true;
-      const fireNear = G.objs.some(o => o.t === 'campfire' && o.lit && Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y) < 14);
+      const fireNear = G.objs.some(o => (o.t === 'campfire' || o.t === 'stove') && o.lit && Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y) < 14);
       ending(fireNear ? 'rescued' : 'missed');
       return;
     }

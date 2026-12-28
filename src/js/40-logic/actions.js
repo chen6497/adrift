@@ -34,6 +34,22 @@ const ACTION_LOOT = {
   wreck: ['rope', 'cloth', 'iron', 'biscuit', 'lighter'],
 };
 
+/* 钓鱼 / 作物收获的“最大可得”辅助：闸门必须按最大可能产出算，避免消耗了鱼饵 / 肥料后 give 被静默截断 */
+function fishCatchMax() {
+  let n = 1;
+  if (G && G.perk && G.perk.fish) n = Math.max(n, 2);
+  if (typeof hasSpear === 'function' && hasSpear()) n = Math.max(n, has('gold_spear') ? 3 : 2);
+  if (has('bait')) n = Math.max(1, n) + 1;
+  return n;
+}
+function cropFertId() {
+  if (has('guano')) return 'guano';
+  if (has('seaweed')) return 'seaweed';
+  return null;
+}
+function cropBaseYieldMax(t) { return t === 'crop_potato' ? 3 : 2; }
+function cropItemId(t) { return t === 'crop_potato' ? 'potato' : t === 'crop_chili' ? 'chili' : 'garlic'; }
+
 /* 背包 / 负重闸门（v0.36）：这次动作要给的物品放不下 20 格或会压过负重上限时返回 false（先不动物件，免得白采）
  * 会先消耗随身材料再产出的动作（接水 / 钓鱼 / 收菜 / 烤东西）把“消耗完会腾出的格子和重量”算进去 */
 function actionBagGate(o) {
@@ -48,8 +64,8 @@ function actionBagGate(o) {
     if (!f.weightOk) return deny('weight');
     return true;
   };
-  // 这些状态下动作不会产出任何新物品，直接放行
-  if ('avail' in o && !o.avail && t !== 'rack') return true;
+  // 这些状态下动作不会产出任何新物品，直接放行；作物成熟后虽然 avail=false，但按 growAt 走下面的收获闸门
+  if ('avail' in o && !o.avail && t !== 'rack' && !String(t).startsWith('crop_')) return true;
   if (t === 'saltpan' && !o.ready) return true;
   if (t === 'cave' && (!hasPick() || o.dug)) return true;
   if (t === 'raincatcher') {
@@ -63,13 +79,18 @@ function actionBagGate(o) {
   if (t === 'rack' && (!o.slot || G.gm < o.readyAt)) return true;
   if (t === 'wreck' && o.looted) return true;
   if (t === 'cache' && o.looted) return true;
-  if (String(t).startsWith('crop_') && G.gm < (o.growAt || 0)) return true;
+  if (String(t).startsWith('crop_')) {
+    if (G.gm < (o.growAt || 0)) return true;
+    const fert = cropFertId();
+    return fitGain({ [cropItemId(t)]: cropBaseYieldMax(t) + (fert ? 1 : 0) }, fert ? { [fert]: 1 } : null);
+  }
   if (t === 'pond' || t === 'spout') {
     if (!has('cup')) return true;                       // 没竹杯：只喝水不给东西
-    return fitGain({ cup_w: 1 }, { cup: 1 });
+    const need = { cup: 1 }; if (t === 'pond' && has('purify')) need.purify = 1;
+    return fitGain({ cup_w: 1 }, need);
   }
   if (t === 'fish') {
-    return fitGain({ fish_raw: 1 }, has('bait') ? { bait: 1 } : null);
+    return fitGain({ fish_raw: fishCatchMax() }, has('bait') ? { bait: 1 } : null);
   }
   if (t === 'campfire' || t === 'stove') {
     if (!o.lit || typeof findCookable !== 'function') return true;
@@ -90,16 +111,14 @@ function actionBagGate(o) {
     if (!has('lighter')) gain.lighter = 1;
     return fitGain(gain);
   }
-  if (t === 'cave') return fitGain({ stone: 2, flint: 1, rope: 1 });
-  if (t === 'meteorite') return fitGain(has('gold_pick') ? { stone: 3, gold: 2 } : { stone: 2, gold: 1 });
-  if (t === 'rock') return fitGain({ stone: has('gold_pick') ? 3 : hasPick() ? 2 : 1 });
-  if (t === 'tree') return fitGain({ wood: has('gold_axe') ? 3 : 2 });
+  if (t === 'cave') return fitGain({ stone: 2, flint: 1, rope: 1, iron: 1 });
+  if (t === 'meteorite') return fitGain(has('gold_pick') ? { stone: 3, gold: 2, flint: 1 } : { stone: 2, gold: 1, flint: 1 });
+  if (t === 'rock') return fitGain(hasPick() ? { stone: has('gold_pick') ? 3 : 2, flint: 1 } : { stone: 1 });
+  if (t === 'tree') return fitGain({ wood: has('gold_axe') ? 4 : 3, twig: 1 });
   let ids = null, freed = 0;
   if (t === 'rack') { ids = ['fish_dry']; }
   else if (t === 'trap') { ids = [o.catch]; }
-  else if (t === 'crop_potato') { ids = ['potato']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
-  else if (t === 'crop_chili') { ids = ['chili']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
-  else if (t === 'crop_garlic') { ids = ['garlic']; if (has('guano') && (G.inv.guano || 0) <= 1) freed = 1; else if (has('seaweed') && (G.inv.seaweed || 0) <= 1) freed = 1; }
+  else if (t === 'crop_potato' || t === 'crop_chili' || t === 'crop_garlic') { ids = [cropItemId(t)]; }
   else if (t === 'birdcolony') { ids = ['guano', 'feather']; }
   else ids = ACTION_LOOT[t] || null;
   if (!ids || !ids.length) return true;
@@ -185,7 +204,7 @@ function finishAction(a) {
       p.thirst = clamp(p.thirst - 5, 0, 100);
       G.flags.banyanRestAt = G.gm;
       addWild(-2, '巨榕静心', { float: true });
-      toast('你靠在千年巨榕的气根旁歇了一会儿，听着树叶沙沙响，心慢慢静下来……（精神 +14，水分 -5，野性 -3）', 'good');
+      toast('你靠在千年巨榕的气根旁歇了一会儿，听着树叶沙沙响，心慢慢静下来……（精神 +14，水分 -5，野性 -2）', 'good');
       break;
     }
     case 'rock': {
@@ -231,7 +250,10 @@ function finishAction(a) {
       const filled = has('cup');
       p.thirst = clamp(p.thirst + 28, 0, 100);
       if (filled) { take('cup', 1); give('cup_w', 1); }
-      if (has('purify')) { take('purify', 1); addWild(-0.5, '净水', { float: true }); toast('喝了个饱，还接满了一杯清水。（用了一片净水片，野性 -0.5）', 'good'); }
+      if (has('purify')) {
+        take('purify', 1); addWild(-0.5, '净水', { float: true });
+        toast(filled ? '喝了个饱，还接满了一杯清水。（用了一片净水片，野性 -0.5）' : '就着一片净水片把塘水化开喝了个饱；没带竹杯，没能接水带走。（野性 -0.5）', 'good');
+      }
       else {
         const gain = filled ? 4 : 5;
         addWild(gain, '喝生水', { float: true });
@@ -241,13 +263,15 @@ function finishAction(a) {
       break;
     }
     case 'fish': {
-      let ok = rnd() < 0.55, n = 1, baitUsed = false;
-      if (has('bait')) { take('bait', 1); baitUsed = true; ok = true; n += 1; }
-      if (G.perk.fish) { ok = true; n = 2; }
-      if (hasSpear()) { ok = true; n = Math.max(n, has('gold_spear') ? 3 : 2); }
+      // v0.41：先按渔民 / 矛算基础产量，最后再让鱼饵 +1，鱼饵在任何配置下都真能多抓 1 条
+      let ok = rnd() < 0.55, n = ok ? 1 : 0, baitUsed = false;
+      if (G.perk.fish) { ok = true; if (n < 2) n = 2; }
+      if (hasSpear()) { ok = true; const base = has('gold_spear') ? 3 : 2; if (n < base) n = base; }
+      if (has('bait')) { take('bait', 1); baitUsed = true; ok = true; if (n < 1) n = 1; n += 1; }
       if (ok) {
-        give('fish_raw', n);
-        toast(baitUsed ? `撒下鱼饵，鱼儿抢着上钩，抓到 ${n} 条鱼！` : hasSpear() ? `长矛一扎一个准，抓到 ${n} 条鱼！` : `抓到 ${n} 条鱼！`, 'good'); o.regrow = G.gm + respawnCd(o.t);
+        const got = give('fish_raw', n);
+        const real = (typeof got === 'number' && got > 0) ? got : n;
+        toast(baitUsed ? `撒下鱼饵，鱼儿抢着上钩，抓到 ${real} 条鱼！` : hasSpear() ? `长矛一扎一个准，抓到 ${real} 条鱼！` : `抓到 ${real} 条鱼！`, 'good'); o.regrow = G.gm + respawnCd(o.t);
       } else { toast('鱼溜走了……', 'warn'); o.regrow = G.gm + 120; }
       break;
     }
@@ -255,9 +279,10 @@ function finishAction(a) {
       if (!o.looted) {
         o.looted = true;
         give('rope', 1); give('cloth', 1); give('iron', 1); give('biscuit', 1);
-        if (!has('lighter')) { give('lighter', 1); G.lighterFuel = Math.max(G.lighterFuel, 0) + 45; }
+        const hadLighter = has('lighter');
+        if (!hadLighter) { give('lighter', 1); G.lighterFuel = Math.max(G.lighterFuel, 0) + 45; }
         else G.lighterFuel += 45;
-        toast('翻出了：绳索、破布、铁片、压缩饼干，还有一只打火机！', 'good');
+        toast(hadLighter ? '翻出了：绳索、破布、铁片、压缩饼干；打火机你身上已经有了，就把残骸里的余油刮出来补了 45 点燃料。' : '翻出了：绳索、破布、铁片、压缩饼干，还有一只打火机！', 'good');
       } else toast('剩下的都被浪卷走了。');
       break;
     }
@@ -459,21 +484,23 @@ function finishAction(a) {
         toast(`还没成熟，大约还要 ${Math.max(1, Math.ceil(left / 60))} 小时。`);
         break;
       }
-      // 肥料：有鸟粪先撒鸟粪，其次埋海藻，当次多收 1 份
+      // 肥料：有鸟粪先撒鸟粪，其次埋海藻，当次多收 1 份（最大收获量已由 actionBagGate 校验，不会截断）
+      const fert = cropFertId();
       let fadd = 0, fmsg = '';
-      if (has('guano')) { take('guano', 1); fadd = 1; fmsg = '（撒了一份鸟粪当肥，多收 1 份）'; }
-      else if (has('seaweed')) { take('seaweed', 1); fadd = 1; fmsg = '（埋了一把海藻当绿肥，多收 1 份）'; }
+      if (fert === 'guano') { take('guano', 1); fadd = 1; fmsg = '（撒了一份鸟粪当肥，多收 1 份）'; }
+      else if (fert === 'seaweed') { take('seaweed', 1); fadd = 1; fmsg = '（埋了一把海藻当绿肥，多收 1 份）'; }
+      const yieldN = cropBaseYieldMax(o.t) + fadd;
       if (o.t === 'crop_potato') {
-        const n = ri(2, 3) + fadd; give('potato', n);
-        toast(`刨开土垄，收了 ${n} 个土豆！留一个继续种，主食不断。${fmsg}`, 'good');
+        const got = give('potato', yieldN);
+        toast(`刨开土垄，收了 ${got} 个土豆！留一个继续种，主食不断。${fmsg}`, 'good');
         o.growAt = G.gm + 1080;
       } else if (o.t === 'crop_chili') {
-        const n = ri(1, 2) + fadd; give('chili', n);
-        toast(`又摘了 ${n} 个辣椒，这丛辣椒还能接着结果。${fmsg}`, 'good');
+        const got = give('chili', yieldN);
+        toast(`又摘了 ${got} 个辣椒，这丛辣椒还能接着结果。${fmsg}`, 'good');
         o.growAt = G.gm + 720;
       } else {
-        const n = ri(1, 2) + fadd; give('garlic', n);
-        toast(`又收了 ${n} 头野蒜。${fmsg}`, 'good');
+        const got = give('garlic', yieldN);
+        toast(`又收了 ${got} 头野蒜。${fmsg}`, 'good');
         o.growAt = G.gm + 900;
       }
       o.avail = false;

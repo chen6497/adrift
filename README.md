@@ -16,7 +16,8 @@
 ├── tools/
 │   └── publish.sh             # 一键构建 + 发布到豆包网页（lark-cli）
 ├── tests/
-│   └── test_v040.mjs          # 零依赖回归测试（node 直接跑，覆盖数值 / 行为 / 文案口径）
+│   ├── test_v040.mjs          # 零依赖回归测试（node 直接跑，覆盖数值 / 行为 / 文案口径）
+│   └── test_v041.mjs          # v0.41 行为回归（41 条断言：木箱取材 / 睡眠火堆 / 陨石存档直击 / 战斗引导 / UI 暂停）
 ├── dist/
 │   └── 荒岛求生.html           # 构建产物（自包含单文件，勿手改；入库方便任意版本直接打开）
 └── src/
@@ -44,7 +45,7 @@
         │   ├── objdef.js              # 场景物件定义 OBJ_DEF（名称、动词、耗时、阻挡）
         │   ├── respawn.js             # 可再生资源刷新冷却表 RESPAWN_CD（游戏分钟）
         │   ├── shelters.js            # 庇护所等级表 SHELTERS（Lv.1–5 耐久/抗风/材料）+ 风力配置 WIND_NAMES / WIND_DMG_PER_HR
-        │   ├── beasts.js              # 夜间野兽表 BEASTS（狼/野猪/豹/熊/虎 权重·伤害）+ 15s/10%/19–05 点/3.4 格驱兽常量
+        │   ├── beasts.js              # 夜间野兽表 BEASTS（狼/野猪/豹/熊/虎 权重·伤害）+ 18s/10%/19–05 点/3.4 格驱兽常量
         │   └── combat.js              # 战斗与属性：武器 WEAPONS（6 种伤害/出手耗时）、可战斗动物 WILD_ANIMALS（野猪/花斑蛇血量）、五维属性 ATTR_DEFS（初始 10 / 上限 20）、行动成长表
         ├── 20-world/                  # 世界与存档
         │   ├── meta.js                # 元存档（生存点、解锁、图鉴）
@@ -114,7 +115,8 @@
 ```bash
 node build.mjs            # 构建 → dist/荒岛求生.html（自动 node --check 语法校验）
 node build.mjs --watch    # 可选：监听 src/ 改动自动重建
-node tests/test_v040.mjs  # 回归测试（72 条断言，日志写到系统临时目录 adrift_test_v040.log）
+node tests/test_v040.mjs  # 全量回归（72 条断言，日志写到系统临时目录 adrift_test_v040.log）
+node tests/test_v041.mjs  # v0.41 行为回归（41 条断言，日志写到系统临时目录 adrift_test_v041.log）
 ```
 
 - 所有 JS 模块共享同一个全局作用域，由 `build.mjs` 里的 `SCRIPTS` 清单**按顺序拼接**进同一个 `<script>`，模块间直接调用函数/常量，不需要 import。

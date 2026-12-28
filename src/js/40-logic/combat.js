@@ -273,7 +273,9 @@ function playerFacingVec(p) {
 }
 function findStrikeTarget(kind) {
   const p = G.player;
-  const reach = kind === 'kick' ? 1.85 : (currentWeaponId() === 'iron_spear' ? 1.9 : 1.55);
+  // v0.41：长矛手长按等级递进（竹 1.75 / 铁 1.9 / 金 2.1），金矛不再比铁矛短
+  const wid = kind === 'kick' ? 'kick' : (typeof currentWeaponId === 'function' ? currentWeaponId() : 'fist');
+  const reach = kind === 'kick' ? 1.85 : (wid === 'gold_spear' ? 2.1 : wid === 'iron_spear' ? 1.9 : wid === 'spear' ? 1.75 : 1.55);
   const f = playerFacingVec(p);
   let best = null, bestScore = 1e9;
   for (const o of getNearbyObjs(G, p.x, p.y, reach + 1.2)) {

@@ -34,8 +34,8 @@ function onNewDay() {
       }
     }
   }
-  // 无线电员 perk：提前一天收到电台预警
-  if (G.perk.battery && G.rescueDay > 0 && day === G.rescueDay - 1 && G.cognition !== 'exact') {
+  // 无线电员 perk：提前一天收到电台预警（v0.41：不再要求“还不知道救援日”，用了电池照样收到）
+  if (G.perk.battery && G.rescueDay > 0 && day === G.rescueDay - 1) {
     toast('口袋里的小收音机沙沙作响：“……明天上午……九点……抵达……”', 'good');
   }
 }

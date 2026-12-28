@@ -99,7 +99,7 @@ function renderCraft() {
   const cnt = $('craftCount');
   if (cnt) {
     const favN = CRAFT_FAVS.length;
-    cnt.textContent = `显示 ${visible.length} 项 · 当前可制作 ${okTotal}/${RECIPES.length} 项 · 已收藏 ${favN} 项${CRAFT_ONLY_OK ? ' · 已过滤不可制作' : ''}${CRAFT_SEARCH ? ' · 搜索「' + CRAFT_SEARCH.trim() + '」' : ''}`;
+    cnt.textContent = `显示 ${visible.length} 项 · 当前可制作 ${okTotal}/${RECIPES.length} 项 · 已收藏 ${favN} 项 · 材料可用背包＋4 格内木箱${CRAFT_ONLY_OK ? ' · 已过滤不可制作' : ''}${CRAFT_SEARCH ? ' · 搜索「' + CRAFT_SEARCH.trim() + '」' : ''}`;
   }
   box.innerHTML = '';
   if (!visible.length) {
@@ -125,10 +125,12 @@ function renderCraft() {
       const cost = [];
       const missing = [];
       for (const k in need) {
-        const own = invCount(k);
+        const own = craftHave(k);
+        const bagOwn = invCount(k);
         const lack = own < need[k];
         if (lack) missing.push(`${ITEMS[k].n}×${need[k] - own}`);
-        cost.push(`<span class="${lack ? 'no lack' : ''}">${ITEMS[k].n} ${own}/${need[k]}</span>`);
+        const chestNote = own > bagOwn ? `（含箱 ${own - bagOwn}）` : '';
+        cost.push(`<span class="${lack ? 'no lack' : ''}">${ITEMS[k].n} ${own}${chestNote}/${need[k]}</span>`);
       }
       const d = document.createElement('div'); d.className = 'recipe' + (ok ? '' : ' cant') + (isRecipeFav(r) ? ' fav' : '');
       const badge = ok ? '<span class="rTag ok">可制作</span>' : `<span class="rTag no">还差 ${missing.length} 项</span>`;

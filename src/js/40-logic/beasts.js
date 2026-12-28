@@ -1,8 +1,9 @@
 /* =========================================================
  * 夜间野兽袭击逻辑（v0.20）
  *   - 概率状态存在 G.beast：{ prob, timer, nightId, attacks, misses, last }
- *   - 醒着在屋外：update.js 每帧调用 beastTick(gdt)，累计到 15 秒就判定一次
+ *   - 醒着在屋外：update.js 每帧调用 beastTick(gdt)，累计到 18 秒就判定一次
  *   - 在庇护所里关门睡觉：sleep.js 调 simulateSleepNight()，按整夜时间轴逐次判定；
+ *     夜里火堆照常耗燃料，烧完就失去保护；袭击后 3 小时冷静期在睡眠模拟里同样生效
  *     庇护所被打塌的瞬间把玩家惊醒，再结算同一只野兽对玩家的扑咬
  * ========================================================= */
 function defaultBeastState() {
@@ -44,14 +45,16 @@ function pickBeast(roll) {
 }
 /* 单次概率判定：命中返回野兽 id 并把概率重置为初始值；未命中则概率翻倍（封顶 100%，第 1 夜封顶 50%）
  * v0.38：第 1 夜整夜最多袭击 1 次（给新手留出点火/躲进庇护所的反应窗口） */
-function beastCheckRoll(b, roll, pickRoll) {
+function beastCheckRoll(b, roll, pickRoll, gmOverride) {
   const firstNight = !!(b && b.nightId === 2);
   if (firstNight && (b.nightAttacks || 0) >= BEAST_FIRST_NIGHT_MAX) { b.prob = BEAST_START_CHANCE; return null; }
   const r = (roll === undefined ? rnd() : roll);
   if (r < b.prob) {
     const key = pickBeast(pickRoll);
     b.prob = BEAST_START_CHANCE; b.attacks++; b.nightAttacks = (b.nightAttacks || 0) + 1; b.last = key;
-    if (G) b.calmUntil = (G.gm || 0) + BEAST_RESPITE_GM;
+    // v0.41：睡眠模拟传入逐次推进的游戏时间，冷静期不能再拿入睡前的旧 G.gm 计算
+    const atGm = (typeof gmOverride === 'number' && isFinite(gmOverride)) ? gmOverride : ((G && G.gm) || 0);
+    b.calmUntil = atGm + BEAST_RESPITE_GM;
     return key;
   }
   const cap = firstNight ? BEAST_FIRST_NIGHT_CAP : 1;
@@ -220,15 +223,34 @@ function beastTick(gdt) {
 }
 
 /* =========================================================
- * 夜晚在庇护所内关门睡觉：按整夜时间轴模拟 15 秒一次的判定。
- *   - 屋里（庇护所 3.4 格内）有燃着的营火/泥灶 → 整夜安全，不判定；
+ * 夜晚在庇护所内关门睡觉：按整夜时间轴模拟 18 秒判定一次。
+ *   v0.41 重做：
+ *   - 屋里（3.4 格内）的燃火不再“整夜免费安全”：按当前燃料 / 防雨口径计算能烧到几点，
+ *     烧到一半会灭，之后照常判定；燃料本身由 sleep.js 按睡着时长真实扣除；
+ *   - 每次袭击后 3 小时冷静期按模拟时刻计算，睡眠中同样生效，不能再 18 秒连撞；
+ *   - 营地边的尖刺拒马 55% 替庇护所挡下撞击（耗 8 耐久），和醒着时口径一致；
  *   - 每命中一次：按野兽的 shelterDmg 扣庇护所耐久；耐久归零 → 记录破门时刻并停止模拟；
- *   - 返回 { attacks:[野兽id...], broke, wakeGm, breakBeast }
+ *   - 返回 { attacks, broke, wakeGm, breakBeast, fireEndGm, hadFire, spikeSaves }
  *   forcedRoll 仅用于测试；正式调用不传。
  * ========================================================= */
+/* 睡前判定：附近燃着的营火 / 泥灶最多能保护到哪个游戏时刻（没有则返回 startGm） */
+function sleepProtectFireEnd(o, startGm) {
+  if (!G || !o) return startGm;
+  const cx = o.x + 0.5, cy = o.y + 0.5;
+  const wx = (G.weather && G.weather.type) || 'clear';
+  let end = startGm;
+  const arr = (typeof getNearbyObjs === 'function') ? getNearbyObjs(G, cx, cy, BEAST_FIRE_RADIUS + 0.8) : [];
+  for (const f of arr) {
+    if (!f || (f.t !== 'campfire' && f.t !== 'stove') || !f.lit || !(f.fuel > 0)) continue;
+    if (Math.hypot(f.x + 0.5 - cx, f.y + 0.5 - cy) > BEAST_FIRE_RADIUS) continue;
+    const rate = (typeof fireBurnLoss === 'function') ? fireBurnLoss(f, wx) : (f.t === 'stove' ? 0.10 : 0.16);
+    if (rate > 0) end = Math.max(end, startGm + f.fuel / rate);
+  }
+  return end;
+}
 function simulateSleepNight(o, startGm, endGm, forcedRoll) {
   const b = ensureBeastState();
-  const res = { attacks: [], broke: false, wakeGm: 0, breakBeast: null };
+  const res = { attacks: [], broke: false, wakeGm: 0, breakBeast: null, fireEndGm: startGm, hadFire: false, spikeSaves: 0 };
   if (!o || !SHELTERS[o.t]) return res;
   const secPerGameMin = daySecOf(G) / 1440; // 1 游戏分钟 = 多少现实秒（按 1× 一天时长）
   const intervals = [];
@@ -238,21 +260,47 @@ function simulateSleepNight(o, startGm, endGm, forcedRoll) {
     const e = Math.min(endGm, d + 1440 + BEAST_NIGHT_END * 60);
     if (e > a) intervals.push([a, e]);
   }
+  const protectUntil = sleepProtectFireEnd(o, startGm);
+  res.fireEndGm = protectUntil;
+  res.hadFire = protectUntil > startGm + 1e-9;
   if (!intervals.length) return res;
   const nid = beastNightIdOf(intervals[0][0]);
   if (b.nightId !== nid) { b.nightId = nid; b.prob = BEAST_START_CHANCE; b.timer = 0; b.nightAttacks = 0; b.calmUntil = 0; }
-  // 屋里有火：整夜安全
-  if (shelterHasFire(o)) { b.prob = BEAST_START_CHANCE; b.timer = 0; return res; }
+  // 火能烧到天亮：整夜安全；烧到一半：下面只保护到 fireEndGm，之后照常判定
+  if (protectUntil >= endGm - 1e-9) { b.prob = BEAST_START_CHANCE; b.timer = 0; b.warnedNight = false; return res; }
   outer:
   for (const [a, e] of intervals) {
-    const simSec = (e - a) * secPerGameMin;
-    let elapsed = 0;
-    while (elapsed < simSec - 1e-9) {
+    let cur = a;
+    while (cur < e - 1e-9) {
+      if (G && G.over) break outer;
+      // 1) 燃火保护中：不累计判定，并保持低概率
+      if (cur < protectUntil - 1e-9) {
+        b.timer = 0; b.prob = BEAST_START_CHANCE; b.warnedNight = false;
+        cur = Math.min(e, protectUntil);
+        continue;
+      }
+      // 2) 袭击后的 3 小时冷静期：跳过，不累计 timer
+      if (b.calmUntil > cur + 1e-9) {
+        b.timer = 0;
+        cur = Math.min(e, b.calmUntil);
+        continue;
+      }
+      // 3) 既无火保护也不在冷静期：按现实秒累计到下一次 18 秒判定
+      const availReal = (e - cur) * secPerGameMin;
       const need = Math.max(0, BEAST_CHECK_SEC - b.timer);
-      if (simSec - elapsed < need - 1e-9) { b.timer += simSec - elapsed; elapsed = simSec; break; }
-      elapsed += need; b.timer = 0;
-      const key = beastCheckRoll(b, forcedRoll);
+      if (availReal < need - 1e-9) { b.timer += availReal; cur = e; break; }
+      const checkGm = cur + need / secPerGameMin;
+      b.timer = 0; cur = checkGm;
+      const key = beastCheckRoll(b, forcedRoll, undefined, checkGm);
       if (!key) continue;
+      // 营地边的尖刺拒马替庇护所挡一下（55%）
+      const spk = (typeof nearSpikes === 'function') ? nearSpikes(o.x + 0.5, o.y + 0.5, 4.5) : null;
+      if (spk && rnd() < 0.55) {
+        spk.hp = Math.max(0, spk.hp - 8);
+        if (spk.hp <= 0) removeObj(spk);
+        res.spikeSaves++;
+        continue;
+      }
       res.attacks.push(key);
       const beast = BEASTS[key];
       if (isFinite(o.maxDur)) {
@@ -263,7 +311,7 @@ function simulateSleepNight(o, startGm, endGm, forcedRoll) {
         if (o.dur <= 0.0001) {
           res.broke = true;
           res.breakBeast = key;
-          res.wakeGm = a + elapsed / secPerGameMin; // elapsed 秒 → 游戏分钟
+          res.wakeGm = checkGm;
           break outer;
         }
       }
