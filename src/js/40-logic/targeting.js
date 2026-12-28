@@ -44,7 +44,7 @@ function findTarget() {
     if (o.t === 'fish') d -= 0.55;
     if (o.t === 'pond') d -= 0.25;
     if (o.t === 'wreck') d -= 0.25;
-    if (o.t === 'campfire' || o.t === 'chest' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'cache' || o.t === 'stove' || o.t === 'ruin' || o.t === 'greatbanyan') d -= 0.3;
+    if (o.t === 'campfire' || o.t === 'chest' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'cache' || o.t === 'stove' || o.t === 'ruin' || o.t === 'greatbanyan' || o.t === 'raft' || o.t === 'spikes') d -= 0.3;
     if (d < bestScore) { bestScore = d; bestDist = Math.hypot(dx, dy); best = o; }
   }
   // v0.33：附近的野人优先成为 F 交互目标（伪物件坐标对齐 obj 的格心约定）
@@ -67,6 +67,8 @@ function actionInfo(o) {
   }
   const def = OBJ_DEF[o.t]; let dur = def.dur, label = def.verb;
   if (o.t === 'chest') return { label: '打开木箱', dur: 0.3 };
+  if (o.t === 'raft') return { label: '推筏出海（离开小岛）', dur: 1.4 };
+  if (o.t === 'spikes') return { label: `查看尖刺拒马（${Math.max(0, Math.ceil(o.hp || 0))}/${o.maxHp || 60}）`, dur: 0.4 };
   if (o.t === 'campfire') {
     if (!o.lit) { label = '生火'; dur = 0.8; }
     else if (findCookable()) { label = '烤制食物'; dur = 0.9; }

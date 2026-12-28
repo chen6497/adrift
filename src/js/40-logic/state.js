@@ -11,6 +11,9 @@ const DEFAULT_DAY_SEC = 240;
 function daySecOf(g) { const v = +(g && g.daySec); return (v > 0) ? v : DEFAULT_DAY_SEC; }
 /* 1 现实秒推进的游戏分钟数：240 秒/天 = 6 分/秒，720 秒/天 = 2 分/秒 */
 function gameMinPerSec(g) { return 1440 / daySecOf(g); }
+/* v0.37：身体代谢按现实时间基准结算（固定按 240 秒/天 = 6 游戏分/秒），
+ * 动作/移动本来就是现实秒，这样 240 秒/天 与 720 秒/天 的生存压力一致，不会因为把一天拉长三倍就白赚三倍口粮 */
+const BODY_MIN_PER_SEC = 6;
 const wxName = { clear: '晴朗', cloud: '多云', rain: '下雨', storm: '暴风雨' };
 
 function has(id, n) { return (G.inv[id] || 0) >= (n || 1); }
@@ -102,7 +105,7 @@ function bagFullNotify(reason) {
   if (typeof sfx === 'function') sfx('deny');
   const w = bagWeight(), cap = carryCap();
   const byWeight = reason === 'weight' || ((!reason || reason === 'auto') && w >= cap - 0.01);
-  if (byWeight) toast(`背不动了——负重 ${w.toFixed(1)}/${cap.toFixed(1)} kg 已到上限，丢掉一些或先存进木箱（满了会一步也走不动）。`, 'warn');
+  if (byWeight) toast(`背不动了——再拿就要超过负重上限（当前 ${w.toFixed(1)}/${cap.toFixed(1)} kg），丢掉一些或先存进木箱（满重会一步也走不动）。`, 'warn');
   else toast(`背包满了（${bagUsed()}/${BAG_CAP} 格）——用 5 份木材做个木箱存东西，或者吃掉 / 用掉一些。`, 'warn');
 }
 /* 给物品：超重或格满时只收下装得下的数量，返回实际放入数量（0 = 没放进去）。

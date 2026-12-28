@@ -31,6 +31,7 @@ function ending(key) {
   if (G.flags.firstSalt) unlock('firstSalt');
   if (G.flags.firstTrap) unlock('firstTrap');
   if (key === 'rescued') unlock('firstRescue');
+  if (key === 'rafted') unlock('firstRaft');
   let firstPts = 0; newly.forEach(f => firstPts += f.pts);
   pts += firstPts;
   META.pts += pts;

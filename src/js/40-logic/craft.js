@@ -48,6 +48,7 @@ function craft(r) {
       if (tt < T.SAND || !TERRAIN[tt].walk) continue;
       if (isCrop && tt < T.GRASS) continue;
       if (r.out === '__saltpan' && (tt !== T.SAND || !nearSea(tx, ty))) { why = 'sea'; continue; }
+      if (r.out === '__raft' && (tt !== T.SAND || !nearSea(tx, ty))) { why = 'raft'; continue; }
       if (r.out === '__snare' && tt < T.GRASS) { why = 'grass'; continue; }
       if (r.out === '__spout' && !nearPond(tx, ty)) { why = 'pond'; continue; }
       if (G.grid[ti] >= 0) {
@@ -69,11 +70,13 @@ function craft(r) {
       else if (r.out === '__rack') o = { t: 'rack', x: tx, y: ty, slot: null, readyAt: 0, avail: true, regrow: 0 };
       else if (r.out === '__snare') o = { t: 'snare', x: tx, y: ty, catch: null, nextAt: G.gm + 180, avail: true, regrow: 0 };
       else if (r.out === '__stove') o = { t: 'stove', x: tx, y: ty, lit: false, fuel: 0, avail: true, regrow: 0 };
+      else if (r.out === '__spikes') o = { t: 'spikes', x: tx, y: ty, hp: 60, maxHp: 60, cdUntil: 0, avail: true, regrow: 0 };
+      else if (r.out === '__raft') o = { t: 'raft', x: tx, y: ty, avail: true, regrow: 0 };
       else o = { t: r.out.slice(2), x: tx, y: ty, avail: false, growAt: G.gm + (r.out === '__crop_potato' ? 720 : 540), regrow: 0, planted: true };
       placed = registerObj(o); break;
     }
     if (!placed) {
-      const wm = { sea: '晒盐池要建在沙滩上、并且离海不超过 3 格。', grass: '套索陷阱要下在草地或丛林里。', pond: '引水竹槽要建在水塘 3 格以内。' }[why];
+      const wm = { sea: '晒盐池要建在沙滩上、并且离海不超过 3 格。', raft: '木筏要扎在沙滩上、并且紧靠浅海（3 格内有浅水）。', grass: '套索陷阱要下在草地或丛林里。', pond: '引水竹槽要建在水塘 3 格以内。' }[why];
       toast(wm || (isCrop ? '附近没有能种东西的草地，往草地上站站。' : '周围没有空地可以放置，换个位置试试。'), 'warn'); return;
     }
     for (const k in need) take(k, need[k]);
@@ -93,6 +96,8 @@ function craft(r) {
     else if (r.out === '__trap') toast('竹鱼笼下进海里了。每次退潮后来看看有没有收获。', 'good');
     else if (r.out === '__snare') toast('套索陷阱下好了。过一阵子回来看有没有套到野兔。', 'good');
     else if (r.out === '__stove') toast('泥灶砌好了，靠近按 F 生火，一次能烤两份。', 'good');
+    else if (r.out === '__spikes') toast('尖刺拒马立好了！野人靠近会被刺伤击退，夜里的野兽也会忌惮它（耐久 60，别让野人反复撞）。', 'good');
+    else if (r.out === '__raft') toast('木筏扎好了，就停在浅水边——面朝它按 F 就能推筏出海、离开这座岛！', 'good');
     else { toast('窝棚搭好了。它能挡雨、过夜，但只算 Lv.1——刮风会掉耐久；按 X 可拆除并回收部分材料。', 'good'); G.flags.firstShelter = true; }
     return;
   }

@@ -27,4 +27,5 @@ const FIRSTS = {
   firstSalt: { n: '第一次晒出海盐', pts: 5 },
   firstTrap: { n: '竹鱼笼第一次有收获', pts: 4 },
   firstRescue: { n: '第一次获救回家', pts: 10 },
+  firstRaft: { n: '第一次造木筏离岛', pts: 10 },
 };

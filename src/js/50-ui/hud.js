@@ -100,7 +100,7 @@ function currentExploreGoal() {
   if (!f.foundMountain) return '去岩山探石窟';
   const total = G.cacheTotal || 0, got = f.cachesFound || 0;
   if (total && got < total) return `找补给箱 ${got}/${total}`;
-  return G.rescueDay > 0 ? '撑到救援日' : '活下去';
+  return G.rescueDay > 0 ? '撑到救援日 / 造木筏离岛' : '活下去 / 造木筏离岛';
 }
 
 function updateHUD(force) {

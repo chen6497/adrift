@@ -7,7 +7,7 @@ function showEnding(info) {
   $('endTitle').textContent = e.n;
   $('endSub').textContent = e.sub;
   const multStr = '×' + info.mult;
-  const extra = info.key === 'rescued' ? '在第 ' + info.day + ' 天等到了救援。' : '';
+  const extra = info.key === 'rescued' ? '在第 ' + info.day + ' 天等到了救援。' : info.key === 'rafted' ? '在第 ' + info.day + ' 天自己撑筏离开了小岛。' : '';
   $('endStats').innerHTML = `
     <div class="statLine"><span>存活到</span><b>第 ${info.day} 天</b></div>
     <div class="statLine"><span>难度</span><b>${G.diffName} · 生存点倍率 ${multStr}</b></div>

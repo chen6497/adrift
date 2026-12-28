@@ -66,6 +66,8 @@ const OBJ_DEF = {
   fanpalm:  { n: '蒲葵',       verb: '割蒲葵叶', dur: 0.8, block: true },
   banyan:   { n: '榕树',       verb: '砍伐',     dur: 1.6, block: true },
   greatbanyan:{ n: '千年巨榕', verb: '在树下歇脚', dur: 0.8, block: true },
+  raft:    { n: '木筏',       verb: '推筏出海', dur: 1.4, block: true },
+  spikes:  { n: '尖刺拒马',   verb: '查看',     dur: 0.4, block: false },
   ironwood: { n: '铁木',       verb: '砍伐',     dur: 1.8, block: true },
   teak:     { n: '柚木',       verb: '砍伐',     dur: 1.8, block: true },
   fir:      { n: '冷杉',       verb: '砍伐',     dur: 1.5, block: true },

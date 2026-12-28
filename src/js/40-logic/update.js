@@ -7,7 +7,8 @@ function updateGame(dt) {
   if (G.paused) return;
   const sp = G.speed; if (!sp) return;
   const gdt = dt * sp;            // 受倍速影响的“实时秒”
-  const dg = gdt * gameMinPerSec(G); // 游戏分钟：240 秒/天 → 6 分/秒；720 秒/天 → 2 分/秒
+  const dg = gdt * gameMinPerSec(G); // 游戏分钟：240 秒/天 → 6 分/秒；720 秒/天 → 2 分/秒（天气/昼夜/火堆等按游戏时间走）
+  const bdg = gdt * BODY_MIN_PER_SEC; // v0.37：饥饿/口渴/精神/伤病等身体代谢固定按现实秒结算（240 秒/天 = 6 分/秒）
   const p = G.player;
   // 先记下本帧开始时的日期：睡觉会直接跳 G.gm 到次日清晨，若在动作结算后再取会漏掉 0 点的换日（天气/风就永远不刷新）
   const prevDay = dayOf(G);
@@ -160,8 +161,8 @@ function updateGame(dt) {
 
   /* 耐力属性：每点减少 1% 饱食 / 水分消耗（最高 -10%） */
   const staMul = attrStaminaMul();
-  p.hunger = clamp(p.hunger - (p.running ? 0.086 : p.moving ? 0.050 : 0.032) * dg * sickF * staMul, 0, 100);
-  p.thirst = clamp(p.thirst - (p.running ? 0.098 : p.moving ? 0.062 : 0.042) * dg * sickF * staMul * (hour >= 11 && hour < 16 ? 1.2 : 1), 0, 100);
+  p.hunger = clamp(p.hunger - (p.running ? 0.086 : p.moving ? 0.050 : 0.032) * bdg * sickF * staMul, 0, 100);
+  p.thirst = clamp(p.thirst - (p.running ? 0.098 : p.moving ? 0.062 : 0.042) * bdg * sickF * staMul * (hour >= 11 && hour < 16 ? 1.2 : 1), 0, 100);
 
   // 潮湿
   let wetRate = 0;
@@ -180,9 +181,9 @@ function updateGame(dt) {
   if (shel) dS += 0.015;
   if (banyanShel) dS += (hour >= 8 && hour < 17 ? 0.045 : 0.018);   // v0.31：巨榕树荫安神
   if (p.hunger <= 0 || p.thirst <= 0) dS -= 0.035;
-  p.san = clamp(p.san + dS * dg, 0, 100);
-  /* v0.33：人性 / 野性——低精神、饥渴、重伤持续推高野性；安稳有火有屋檐的日常缓慢回落 */
-  wildTick(dg, p, nearFire, shel);
+  p.san = clamp(p.san + dS * bdg, 0, 100);
+  /* v0.33：人性 / 野性——低精神、饥渴、重伤持续推高野性；安稳有火有屋檐的日常缓慢回落（v0.37 随实时代谢结算） */
+  wildTick(bdg, p, nearFire, shel);
   if (G.over) return;
 
   // 体温
@@ -204,7 +205,7 @@ function updateGame(dt) {
     const ctNow = tileAt(G, p.x, p.y);
     const brush = ctNow === T.JUNGLE || ctNow === T.GRASS;
     if (brush && !nearFire && (hour >= 17.5 || hour < 6)) {
-      p.san = clamp(p.san - 0.022 * dg, 0, 100);
+      p.san = clamp(p.san - 0.022 * bdg, 0, 100);
       if (rnd() < gdt * 0.0035) maybeSick(0.35);
       if (!G.flags.mosquitoWarn || G.gm - G.flags.mosquitoWarn > 240) {
         G.flags.mosquitoWarn = G.gm;
@@ -215,7 +216,7 @@ function updateGame(dt) {
 
   // 蛇毒：被花斑蛇咬伤后持续掉血，嚼清热草可解
   if (p.poison) {
-    p.hp -= (G.char === 'doctor' ? 0.055 : 0.085) * dg;
+    p.hp -= (G.char === 'doctor' ? 0.055 : 0.085) * bdg;
     p.hurtBy = 'poison';
     if (!p.warnPoison || G.gm - p.warnPoison > 120) {
       p.warnPoison = G.gm;
@@ -232,13 +233,13 @@ function updateGame(dt) {
   else if (p.sick) cause = 'sick';
   if (cause) {
     const rate = { cold: 0.22, heat: 0.22, thirst: 0.26, starve: 0.20, sick: 0.06 }[cause];
-    p.hp -= rate * dg; p.hurtBy = cause;
+    p.hp -= rate * bdg; p.hurtBy = cause;
     if (!p.warn_ || G.gm - p.warn_ > 90) {
       p.warn_ = G.gm;
       toast({ cold: '你冻得发抖，身体正在失去温度！', heat: '你头晕目眩，快中暑了！', thirst: '喉咙干得冒火，快脱水了！', starve: '饿得眼前发黑！', sick: '病让你越来越虚弱…' }[cause], 'warn');
     }
   } else if (p.hunger > 60 && p.thirst > 60 && !p.sick && !p.poison && p.hp < 100) {
-    p.hp = Math.min(100, p.hp + 0.02 * dg);
+    p.hp = Math.min(100, p.hp + 0.02 * bdg);
   }
   if (p.hp <= 0) { p.hp = 0; ending(p.poison && p.hurtBy === 'poison' ? 'poison' : (p.hurtBy || 'starve')); return; }
   if (p.san <= 0) { ending('insane'); return; }

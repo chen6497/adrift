@@ -28,6 +28,8 @@ const RECIPES = [
   { id: 'trap',    out: '__trap',  need: { bamboo: 3, vine: 1 },           d: '竹鱼笼：放进浅海里，每次退潮有概率笼到鱼虾蟹' },
   { id: 'snare',   out: '__snare', need: { vine: 2, twig: 2 },             d: '套索陷阱：下在草地/丛林里，不定时能套到野兔' },
   { id: 'stove',   out: '__stove', need: { mud: 3, stone: 2 },             d: '泥灶：省柴、挡风；点着后一次能烤 2 份食物' },
+  { id: 'spikes',  out: '__spikes', need: { wood: 3, bamboo: 3, rope: 1 }, d: '尖刺拒马：放在营地周围，野人靠近会被刺伤击退，夜里也能吓退野兽（耐久 60）' },
   { id: 'bamhouse', out: '__bamhouse', need: { bamboo: 8, mud: 4, grass: 4, vine: 2 }, d: 'Lv.3 竹屋：竹骨泥墙草顶；小风无损，中风慢磨，睡觉恢复更多' },
   { id: 'stonehouse', out: '__stonehouse', need: { hardwood: 6, stone: 8, mud: 6, rope: 2 }, d: 'Lv.4 石木屋：硬木为梁、石块砌墙（高级材料，独立新建，不在旧棚上叠材料）；只有大风才磨得动它' },
+  { id: 'raft',    out: '__raft', need: { wood: 8, bamboo: 4, rope: 2, cloth: 3, leaf: 2 }, d: '自救木筏：在沙滩浅水边扎好（总重约 24kg，造好按 F 推筏出海主动离岛）' },
 ];

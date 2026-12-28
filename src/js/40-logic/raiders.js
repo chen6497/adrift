@@ -176,6 +176,32 @@ function raidTick(gdt, dg) {
     r.stagger = Math.max(0, r.stagger - gdt);
     r.attackCd = Math.max(0, r.attackCd - gdt);
     r.attackAnim = Math.max(0, r.attackAnim - gdt);
+    /* v0.37：尖刺拒马——野人闯进桩阵会被刺伤、踉跄，并磨掉拒马耐久 */
+    if (typeof getNearbyObjs === 'function') {
+      const nearSpk = getNearbyObjs(G, r.x, r.y, 1.9);
+      for (const o of nearSpk) {
+        if (!o || o.t !== 'spikes' || o.id < 0 || !(o.hp > 0)) continue;
+        if ((o.cdUntil || 0) > G.gm) continue;
+        const sd = Math.hypot(o.x + 0.5 - r.x, o.y + 0.5 - r.y);
+        if (sd > 0.98 + (r.radius || 0.3)) continue;
+        o.cdUntil = G.gm + 1.15 * gameMinPerSec(G);
+        o.hp = Math.max(0, o.hp - (r.elite ? 5 : 3));
+        const spDmg = r.elite ? 8 : 12;
+        r.hp = Math.max(0, r.hp - spDmg);
+        r.hurtFlash = 1; r.windup = 0;
+        r.stagger = Math.max(r.stagger || 0, 0.5);
+        addFloat(r.x, r.y, '-' + spDmg, { h: r.elite ? 94 : 80, color: '#ffb86b', size: 23 });
+        addFloat(r.x, r.y, '拒马！', { h: r.elite ? 116 : 102, color: '#ffe066', size: 20 });
+        if (typeof sfx === 'function') sfx('hit');
+        if (r.hp <= 0) raiderDefeated(r, { n: '尖刺拒马' });
+        if (o.hp <= 0) {
+          removeObj(o);
+          toast('尖刺拒马被野人撞散了——营地的防线少了一道。', 'warn');
+        }
+        break;
+      }
+      if (r.dead) continue;
+    }
     const dx = p.x - r.x, dy = p.y - r.y;
     const dist = Math.hypot(dx, dy) || 0.0001;
     const ux = dx / dist, uy = dy / dist;

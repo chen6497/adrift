@@ -13,7 +13,8 @@ const ENDINGS = {
   meteor:  { n: '陨石直击',   sub: '你听见了天边的呼啸，却没来得及跑开。来自星空的怒火，把一切抹成了焦土。', bonus: 0, hint: '陨石落地时站在冲击波 3.2 格内且生命归零' },
   feral:   { n: '沦为野人',   sub: '你活了下来，却忘了自己是谁。野性吞没了最后一点人性——从此岛上多了一个只会嘶吼的野人。', bonus: 0, hint: '野性值达到 100（生食、生水、受伤、低精神都会推高野性）' },
   rescued: { n: '获救 · 回家', sub: '直升机的轰鸣穿过海风——你点燃的那堆火，他们看见了。', bonus: 15, hint: '救援日当天在火堆旁' },
+  rafted:  { n: '乘筏离岛',   sub: '木筏推开浅浪，你也没等谁来救——海平线那头，是你自己扎出来的生路。', bonus: 20, hint: '在沙滩浅水边造好木筏，按 F 推筏出海' },
   missed:  { n: '错过救援',   sub: '飞机在岛上盘旋了一圈，然后飞走了。他们没看见你。', bonus: 3,  hint: '救援日当天附近没有燃烧的营火' },
   islander:{ n: '岛之主人',   sub: '一年又一年，你已经不需要救援，也不再计算日子。', bonus: 25, hint: '无限模式存活 60 天' },
 };
-const ENDING_ORDER = ['rescued', 'missed', 'islander', 'starve', 'thirst', 'cold', 'heat', 'sick', 'insane', 'poison', 'beast', 'raider', 'meteor', 'feral'];
+const ENDING_ORDER = ['rescued', 'rafted', 'missed', 'islander', 'starve', 'thirst', 'cold', 'heat', 'sick', 'insane', 'poison', 'beast', 'raider', 'meteor', 'feral'];

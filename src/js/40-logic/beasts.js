@@ -55,6 +55,15 @@ function beastCheckRoll(b, roll, pickRoll) {
 function beastHasFireNear(x, y) { return nearLitFire(x, y, BEAST_FIRE_RADIUS); }
 function playerProtectedByFire() { return beastHasFireNear(G.player.x, G.player.y); }
 function shelterHasFire(o) { return !!o && beastHasFireNear(o.x + 0.5, o.y + 0.5); }
+/* v0.37：附近的尖刺拒马（按耐久存活）能替营地挡一下夜里的野兽 */
+function nearSpikes(x, y, r) {
+  if (!G || typeof getNearbyObjs !== 'function') return null;
+  const rr = r || 4.5;
+  for (const o of getNearbyObjs(G, x, y, rr + 0.6)) {
+    if (o && o.t === 'spikes' && o.id >= 0 && o.hp > 0 && Math.hypot(o.x + 0.5 - x, o.y + 0.5 - y) <= rr) return o;
+  }
+  return null;
+}
 
 function showBeastFx(key) { G.beastFx = { key, t: 1.25 }; }
 function beastsSummary(list) {
@@ -73,6 +82,22 @@ function beastBitePlayer(key, opts) {
   const lead = opts && opts.wake
     ? `你被撞门声惊醒——${beast.emoji} ${beast.n}${beast.verb}过来！`
     : `${beast.emoji} ${beast.n}从黑暗里扑出来，${beast.verb}你！`;
+  // v0.37：营地外的尖刺拒马会替人挡下夜兽（55% 概率，消耗 8 点耐久）
+  const spk = nearSpikes(p.x, p.y, 4.5);
+  if (spk && !(opts && opts.noSpikes)) {
+    const sr = opts && typeof opts.spikeRoll === 'number' ? opts.spikeRoll : rnd();
+    if (sr < 0.55) {
+      spk.hp = Math.max(0, spk.hp - 8);
+      p.san = clamp(p.san - 1, 0, 100);
+      addFloat(p.x, p.y, '拒马挡兽', { h: 114, color: '#ffe066', size: 23 });
+      if (G.beast) G.beast.prob = BEAST_START_CHANCE;
+      let tail = '';
+      if (spk.hp <= 0) { removeObj(spk); tail = '（拒马被撞散了）'; }
+      if (typeof sfx === 'function') sfx('swing');
+      toast(`${lead}营地边的尖刺拒马猛地扎进${beast.n}的腿，它痛嚎一声缩回黑暗。${tail}`, 'good');
+      return { dead: false, dmg: 0, repelled: true };
+    }
+  }
   // v0.32：醒着时手里有火把，可以在野兽扑上来前抡火逼退它（约 42% 概率；熄灭的炭火 / 睡着时无效）
   if (has('torch') && !(opts && opts.noTorch)) {
     const tr = opts && typeof opts.torchRoll === 'number' ? opts.torchRoll : rnd();

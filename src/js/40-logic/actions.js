@@ -13,6 +13,7 @@ const ACTION_SFX = {
   lizard: 'pickup', beetle: 'pickup', ant: 'pickup', hermit: 'pickup', starfish: 'pickup', urchin: 'pickup',
   trap: 'pickup', snare: 'pickup', rack: 'pickup', saltpan: 'pickup',
   fish: 'splash', pond: 'drink', spout: 'drink', wreck: 'rustle', cache: 'chestOpen', exercise: 'swing',
+  raft: 'splash',
 };
 
 /* ---------- 动作可能产出的物品（用于背包 20 格容量闸门） ---------- */
@@ -225,7 +226,7 @@ function finishAction(a) {
       const filled = has('cup');
       p.thirst = clamp(p.thirst + 28, 0, 100);
       if (filled) { take('cup', 1); give('cup_w', 1); }
-      if (has('purify')) { take('purify', 1); if (filled) { take('cup', 1); give('cup_w', 1); } addWild(-0.5, '净水', { float: true }); toast('喝了个饱，还接满了一杯清水。（用了一片净水片，野性 -0.5）', 'good'); }
+      if (has('purify')) { take('purify', 1); addWild(-0.5, '净水', { float: true }); toast('喝了个饱，还接满了一杯清水。（用了一片净水片，野性 -0.5）', 'good'); }
       else {
         const gain = filled ? 4 : 5;
         addWild(gain, '喝生水', { float: true });
@@ -253,6 +254,16 @@ function finishAction(a) {
         else G.lighterFuel += 45;
         toast('翻出了：绳索、破布、铁片、压缩饼干，还有一只打火机！', 'good');
       } else toast('剩下的都被浪卷走了。');
+      break;
+    }
+    case 'raft': {
+      toast('你咬紧牙关，把木筏一寸寸推进浅浪——海水没过脚踝，木筏浮起来了……', 'good');
+      ending('rafted');
+      break;
+    }
+    case 'spikes': {
+      const hp = Math.max(0, Math.ceil(o.hp || 0)), mx = o.maxHp || 60;
+      toast(`尖刺拒马（耐久 ${hp}/${mx}）：削尖的竹木桩朝外，野人靠近会被刺伤击退；夜里的野兽闻到血腥也会绕道。`, 'good');
       break;
     }
     case 'campfire': {

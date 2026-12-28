@@ -57,6 +57,8 @@ function objSubLabel(o) {
     return `陨石岩 · 内含金子，还能开采 ${o.hits} 层（需要镐；金镐每层多出 1 粒金子）`;
   }
   if (o.t === 'greatbanyan') return '岛中央千年巨榕 · 雨天挡雨、白天遮阴，按 F 可在树下歇脚恢复精神（约 6 小时一次）';
+  if (o.t === 'raft') return '扎好的木筏 · 靠近按 F 就能推筏出海、离开这座岛（不用等救援）';
+  if (o.t === 'spikes') return `尖刺拒马 · 耐久 ${Math.max(0, Math.ceil(o.hp || 0))}/${o.maxHp || 60} · 野人靠近会被刺伤击退，夜里的野兽也会忌惮`;
   if (SHELTERS[o.t]) {
     const info = SHELTERS[o.t];
     const nightNow = (typeof isBeastNightNow === 'function' && isBeastNightNow());

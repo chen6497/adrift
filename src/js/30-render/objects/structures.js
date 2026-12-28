@@ -544,3 +544,63 @@ OBJ_PAINTERS['cache'] = function (o, sx, sy, time, seed) {
   circ(25, 2.4, 2.6, '#e6d8c2', OUT, 1.2);
   ctx.restore();
 };
+
+/* 自救木筏（v0.37）：浮木与竹竿捆成的筏子、破布帆和木桨，停在沙滩浅水边等玩家推它出海 */
+OBJ_PAINTERS['raft'] = function (o, sx, sy, time, seed) {
+  blobShadow(sx, sy + 7, 42, 14, 1);
+  const bob = Math.sin(time * 1.7 + seed * 0.2) * 0.9;
+  ctx.save(); ctx.translate(sx, sy + bob);
+  // 筏底：四根并排的浮木 / 粗竹
+  for (const k of [-1, 0, 1, 2]) {
+    const ox = k * 8.4 - 12, oy = -k * 4.4 + 4;
+    line(ox - 23, oy - 4, ox + 23, oy + 4, OUT, 10.2);
+    line(ox - 23, oy - 4, ox + 23, oy + 4, k % 2 ? '#a37a4c' : '#b98d5c', 6.2);
+    line(ox - 18, oy - 5.4, ox + 18, oy + 2, 'rgba(248,214,156,.42)', 1.5);
+    if (k === 0 || k === 2) { line(ox - 24, oy - 4, ox - 29, oy - 3, '#d9c49a', 2.2); line(ox + 23, oy + 4, ox + 28, oy + 3.6, '#d9c49a', 2.2); }
+  }
+  // 横绑的绳索
+  for (const ox of [-13, 12]) {
+    line(ox - 2, -13 + (ox + 13) * 0.12, ox + 2, 8 - (ox + 13) * 0.1, '#e2c98f', 2.3);
+    line(ox - 4, -10 + (ox + 13) * 0.1, ox, 6 - (ox + 13) * 0.08, 'rgba(90,62,32,.6)', 1.2);
+  }
+  // 桅杆
+  line(-3, -2, -1, -54, OUT, 5.8); line(-3, -2, -1, -54, '#7e5b38', 3.2);
+  line(-1, -54, 1, -60, '#d8b782', 2.2);
+  // 破布帆（微微鼓起）
+  const fl = Math.sin(time * 2.2 + seed) * 1.2;
+  poly([[0, -50], [25 + fl, -31], [2, -22]], '#d9c7a3', OUT, 2.2);
+  poly([[1, -47], [19 + fl * 0.7, -32], [2, -26]], '#efe2c6');
+  line(2, -27, 2, -44, 'rgba(104,74,44,.35)', 1.4);
+  line(21 + fl * 0.7, -32, 22 + fl * 0.6, -25, 'rgba(90,64,36,.5)', 1.2);
+  // 木桨斜靠在筏边
+  line(-24, 2, -36, -11, OUT, 4.8); line(-24, 2, -36, -11, '#ad8352', 2.4);
+  ctx.beginPath(); ctx.ellipse(-38, -13, 5.4, 2.8, -0.9, 0, 6.2832); ctx.fillStyle = '#c69a64'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 1.8; ctx.stroke();
+  // 筏边水纹
+  ell(-31, 7, 12, 3, 'rgba(170,224,238,.22)'); ell(30, 8, 13, 3.2, 'rgba(170,224,238,.2)');
+  ctx.restore();
+};
+
+/* 尖刺拒马（v0.37）：原木底座上交叉绑着削尖的竹木桩，耐久越低越残破 */
+OBJ_PAINTERS['spikes'] = function (o, sx, sy, time, seed) {
+  blobShadow(sx, sy + 4, 31, 10, 1);
+  const dmgK = o.hp !== undefined && o.maxHp ? clamp(o.hp / o.maxHp, 0, 1) : 1;
+  ctx.save(); ctx.translate(sx, sy);
+  // 横放的底座原木
+  line(-28, 1, 28, 2.5, OUT, 9.6); line(-28, 1, 28, 2.5, '#8b6642', 5.8);
+  line(-23, -0.6, 22, 0.6, 'rgba(246,212,154,.4)', 1.4);
+  for (const cx of [-18, 16]) { circ(cx, 1 + (cx > 0 ? 0.8 : 0), 3.2, '#c89d65', OUT, 1.4); line(cx - 1, 0.4, cx + 1, 2, 'rgba(80,54,28,.6)', 1.2); }
+  // 三组交叉的削尖木桩
+  const groups = [[-19, 1], [0, -1], [18, 1]];
+  for (let gi = 0; gi < groups.length; gi++) {
+    const ox = groups[gi][0], dir = groups[gi][1];
+    const broken = dmgK < 0.34 && gi === 1;
+    const tipY = broken ? -22 : -46;
+    line(ox - dir * 8.5, 2, ox + dir * 10, tipY, OUT, 7.6);
+    line(ox - dir * 8.5, 2, ox + dir * 10, tipY, '#a97b4c', 4.4);
+    line(ox + dir * 4.4, tipY + 13, ox + dir * 10, tipY, '#ecd7ab', 2.6);
+    line(ox - dir * 5, -9, ox + dir * 6, -10, '#e1c78e', 1.8);
+    line(ox - dir * 4.6, -7, ox + dir * 5.4, -8, 'rgba(80,54,28,.55)', 1);
+  }
+  if (dmgK < 0.67) { line(-14, -18, -6, -24, 'rgba(64,44,24,.55)', 1.6); line(16, -30, 24, -23, 'rgba(64,44,24,.5)', 1.6); }
+  ctx.restore();
+};
