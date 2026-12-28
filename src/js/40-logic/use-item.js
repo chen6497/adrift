@@ -24,8 +24,8 @@ function useItem(id) {
       if (ch) wildNote = ` 生食让原始冲动在体内翻涌（野性 +${Math.round(gain)}）。`;
     } else if (isCookedMeal(id, it)) {
       const beforeW = G.wild;
-      addWild(-1.5, '热食', { float: true });
-      if (G.wild < beforeW) wildNote = ' 一口热食下肚，心绪安稳了些（野性 -1.5）。';
+      addWild(-1, '热食', { float: true });
+      if (G.wild < beforeW) wildNote = ' 一口热食下肚，心绪安稳了些（野性 -1）。';
     }
     toast((id === 'cup_w' ? '你端起竹杯，把清水喝了个干净。' : `你吃了${it.n}。`) + wildNote, it.rawSick ? 'warn' : (id === 'cup_w' ? 'good' : undefined));
     if (G.over) return;
@@ -53,13 +53,13 @@ function useItem(id) {
     take(id, 1); const m = G.perk.med ? 2 : 1;
     p.hp = clamp(p.hp + 30 * m, 0, 100);
     if (p.sick) { p.sick = false; p.sickUntil = 0; }
-    addWild(-2, '包扎疗伤', { float: true });
-    toast('处理了伤口，吃了药，感觉好多了。（野性 -2）', 'good'); return;
+    addWild(-1.5, '包扎疗伤', { float: true });
+    toast('处理了伤口，吃了药，感觉好多了。（野性 -1.5）', 'good'); return;
   }
   if (id === 'purify') {
     take(id, 1); p.thirst = clamp(p.thirst + 22, 0, 100);
-    addWild(-1, '净水', { float: true });
-    toast('净水片化开了……你喝下一份干净的水。（下次在水塘喝水会自动使用；野性 -1）', 'good'); return;
+    addWild(-0.5, '净水', { float: true });
+    toast('净水片化开了……你喝下一份干净的水。（下次在水塘喝水会自动使用；野性 -0.5）', 'good'); return;
   }
   if (id === 'battery') {
     take(id, 1);

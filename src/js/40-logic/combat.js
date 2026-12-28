@@ -110,7 +110,8 @@ function calcPlayerDamage(wpn, allowCrit, rolls) {
   wpn = wpn || currentWeapon();
   const vary = rolls && typeof rolls.vary === 'number' ? rolls.vary : 0.9 + rnd() * 0.2;
   const crit = allowCrit ? ((rolls && typeof rolls.crit === 'boolean') ? rolls.crit : rnd() < CRIT_CHANCE) : false;
-  const dmg = Math.max(1, Math.round(wpn.dmg * attrDamageMul() * vary * (crit ? wpn.critMul : 1)));
+  const wildMul = (typeof wildCombatMul === 'function') ? wildCombatMul() : 1;
+  const dmg = Math.max(1, Math.round(wpn.dmg * attrDamageMul() * wildMul * vary * (crit ? wpn.critMul : 1)));
   return { dmg, crit, weapon: wpn };
 }
 /* 动物一次攻击：先判敏捷闪避，再判 20% 效果拔群，最后按体魄减伤 */
@@ -138,7 +139,8 @@ function animalSubLabel(o) {
   const def = WILD_ANIMALS[o.t]; if (!def) return '';
   ensureAnimalState(o);
   const wpn = currentWeapon();
-  const dmg = Math.round(wpn.dmg * attrDamageMul());
+  const wildMul = (typeof wildCombatMul === 'function') ? wildCombatMul() : 1;
+  const dmg = Math.round(wpn.dmg * attrDamageMul() * wildMul);
   return `${def.emoji} 生命 ${Math.ceil(o.hp)}/${o.maxHp} · 你的武器：${wpn.ic} ${wpn.n}（伤害约 ${dmg}，20% 效果拔群；暴击会打得它踉跄、无法反击）`;
 }
 function drawAnimalHpBar(o, sx, sy) {
@@ -189,7 +191,7 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
   }
   p.hp = clamp(p.hp - c.dmg, 0, 100);
   p.hurtBy = 'beast';
-  addWild(1.5, '受伤', { float: true, silent: true });
+  addWild(2, '受伤', { float: true, silent: true });
   trainMany(def.onHurt);
   addFloat(p.x, p.y, '-' + c.dmg, {
     h: 112, color: c.crit ? '#ff4d4d' : '#ff8a7a', size: c.crit ? 32 : 24,
@@ -198,7 +200,7 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
   if (typeof sfx === 'function') sfx(c.crit ? 'critHurt' : 'hurt');
   if (def.poison && p.hp > 0) {
     const poisoned = (rolls && rolls.counter && typeof rolls.counter.poison === 'boolean') ? rolls.counter.poison : rnd() < 0.45;
-    if (poisoned) { p.poison = true; addWild(1, '中毒', { float: true, silent: true }); toast('伤口一阵发麻——蛇毒在身体里蔓延，嚼清热草能解！', 'warn'); }
+    if (poisoned) { p.poison = true; addWild(1.5, '中毒', { float: true, silent: true }); toast('伤口一阵发麻——蛇毒在身体里蔓延，嚼清热草能解！', 'warn'); }
   }
   if (p.hp <= 0) { p.hp = 0; ending('beast'); }
 }
@@ -206,7 +208,7 @@ function animalVictory(o, def, wpn) {
   trainMany(def.onWin);
   const isBoar = o.t === 'boar';
   const lootId = isBoar ? 'boar_raw' : 'snake_raw';
-  const n = isBoar ? (2 + (rnd() < 0.35 ? 1 : 0)) : (rnd() < (has('spear') ? 0.9 : 0.85) ? 2 : 1);
+  const n = isBoar ? (2 + (rnd() < 0.35 ? 1 : 0)) : (rnd() < (hasSpear() ? 0.9 : 0.85) ? 2 : 1);
   // 背包满 20 格且没有该战利品格：击杀仍然成功，但肉拿不走
   const room = bagHasRoomFor(lootId);
   if (room) give(lootId, n);
@@ -232,7 +234,8 @@ function playerFacingVec(p) {
   return [p.face < 0 ? -1 : 1, 0];
 }
 function findStrikeTarget(kind) {
-  const p = G.player, reach = kind === 'kick' ? 1.85 : 1.55;
+  const p = G.player;
+  const reach = kind === 'kick' ? 1.85 : (currentWeaponId() === 'iron_spear' ? 1.9 : 1.55);
   const f = playerFacingVec(p);
   let best = null, bestScore = 1e9;
   for (const o of getNearbyObjs(G, p.x, p.y, reach + 1.2)) {

@@ -30,7 +30,7 @@ function sleepInShelter(kind, o) {
   p.hp = clamp(p.hp + (inStone ? 30 : inBam ? 26 : inHut ? 20 : 14) * rec, 0, 100);
   p.temp = lerp(p.temp, 36.6, 0.6 * Math.min(1, rec + 0.15));
   p.wet = clamp(p.wet - (inStone ? 65 : inBam ? 55 : inHut ? 40 : 20) * rec, 0, 100);
-  addWild(-3 * rec, '庇护所安眠', { float: true });
+  addWild(-1.5 * rec, '庇护所安眠', { float: true });
   const nm = (o && SHELTERS[o.t]) ? SHELTERS[o.t].n : '窝棚';
   const hadFire = !!(o && shelterHasFire(o));
   G.gm += actualToNext;

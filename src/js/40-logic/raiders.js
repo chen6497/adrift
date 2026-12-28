@@ -1,10 +1,10 @@
 /* =========================================================
- * 野人袭击事件逻辑（v0.33）
- *   - 每 6 天一波：第 6、12、18… 天 16:00 预警、17:00 来袭；第 N 波 N 人
- *   - 每个野人 30% 概率精英；精英用主角未选性别的角色精灵（野人化涂装）
+ * 野人袭击事件逻辑（v0.33 / v0.34 平衡）
+ *   - 每 6 天一波：第 6、12、18… 天 16:00 预警、17:00 来袭；第 N 波 min(N, 6) 人
+ *   - 每个野人 30% 概率精英，但每波最多只有 1 个精英；精英用主角未选性别的角色精灵（野人化涂装）
  *   - 野人是实时敌怪：从四周逼近、蓄力挥棒、可被 J/K/F 与当前武器击退
- *   - 打不过可以跑：野人追丢 14 秒后会退回丛林；入夜前没解决也可以继续打
- *   - 全部击退：野性 -3（守住营地也守住人性），掉落破布 / 铁片 / 饼干 / 急救包
+ *   - 打不过可以跑：野人追丢 14 秒后撤退，但撤退前会洗劫最近的庇护所（耐久 -25%，砸光则倒塌留废墟）
+ *   - 全部击退：野性 -2（守住营地也守住人性），掉落破布 / 铁片 / 饼干 / 急救包
  *   - 精英属性约为普通 1.8 倍生命、1.5 倍伤害、更快出手
  * ========================================================= */
 function defaultRaidState() {
@@ -92,17 +92,20 @@ function findRaiderSpawn(idx, count) {
   return { x: p.x + 1.5, y: p.y + 0.5 };
 }
 
-/* 生成第 day 天的一波野人；测试可通过 opts.eliteFlags 指定每个野人是否精英 */
+/* 生成第 day 天的一波野人；测试可通过 opts.eliteFlags 指定每个野人是否精英（仍受每波最多 1 精英限制） */
 function spawnRaid(day, opts) {
   if (!G || G.over) return [];
   const st = ensureRaidState();
   opts = opts || {};
   const wave = Math.max(1, Math.floor(day / RAID_INTERVAL_DAYS));
-  const count = opts.count === undefined ? wave : Math.max(1, opts.count | 0);
+  const count = opts.count === undefined ? Math.min(wave, RAID_MAX_COUNT) : Math.max(1, opts.count | 0);
   const p = G.player;
   const spawned = [];
+  let eliteUsed = 0;
   for (let i = 0; i < count; i++) {
-    const elite = opts.eliteFlags ? !!opts.eliteFlags[i] : rnd() < RAID_ELITE_CHANCE;
+    const wantElite = opts.eliteFlags ? !!opts.eliteFlags[i] : rnd() < RAID_ELITE_CHANCE;
+    const elite = wantElite && eliteUsed < RAID_MAX_ELITE;
+    if (elite) eliteUsed++;
     const gender = elite ? raidEnemyGender('elite') : raidEnemyGender('normal');
     const def = elite ? RAIDER_ELITE : RAIDER_BASE;
     const pos = opts.positions && opts.positions[i] ? opts.positions[i] : findRaiderSpawn(i, count);
@@ -142,7 +145,8 @@ function raidTick(gdt, dg) {
   if (wave > 0) {
     if (hour >= RAID_WARN_HOUR && st.warnedDay < day && st.doneDay < day) {
       st.warnedDay = day;
-      toast(`⚠️ 远处传来断断续续的骨哨声——今天 ${RAID_SPAWN_HOUR}:00 黄昏，大约 ${wave} 个野人会来袭（每个约 30% 概率是精英）。趁现在备好武器、火把和体力，或者提前远离营地。`, 'warn');
+      const expectN = Math.min(wave, RAID_MAX_COUNT);
+      toast(`⚠️ 远处传来断断续续的骨哨声——今天 ${RAID_SPAWN_HOUR}:00 黄昏，大约 ${expectN} 个野人会来袭（最多 1 个精英野人）。趁现在备好武器、火把和体力，或者提前远离营地。`, 'warn');
       if (typeof sfx === 'function') sfx('warn');
     }
     if (hour >= RAID_SPAWN_HOUR && st.doneDay < day && !st.active) {
@@ -265,13 +269,42 @@ function endRaid(beaten) {
     st.cleared++;
     G.flags = G.flags || {};
     G.flags.raidWins = (G.flags.raidWins || 0) + 1;
-    addWild(-3, '守住营地', { float: true });
-    toast(`⚔️ 第 ${st.wave} 波野人被全部击退！你守住了营地，也守住了自己的人性（野性 -3）。`, 'good');
+    addWild(-2, '守住营地', { float: true });
+    toast(`⚔️ 第 ${st.wave} 波野人被全部击退！你守住了营地，也守住了自己的人性（野性 -2）。`, 'good');
     if (typeof sfx === 'function') sfx('victory');
+  } else if (st.lost > 0) {
+    // v0.34：跑远甩开不再是免费脱身——野人会把气撒在最近的庇护所上
+    raidPillage();
   } else {
-    toast('野人的嚎叫声渐渐远去——他们追丢了你的踪迹，骂骂咧咧退回了丛林。', 'good');
+    toast('野人的嚎叫声渐渐远去——他们退回了丛林。', 'good');
   }
   G.dirtyHud = true;
+}
+
+/* 野人追丢玩家后洗劫最近的庇护所（耐久 -25%；归零直接砸塌留废墟） */
+function raidPillage() {
+  if (!G || !G.player) return;
+  const p = G.player;
+  const list = (G._shelterObjs || G.objs || []).filter(o => o && SHELTERS[o.t]);
+  if (!list.length) {
+    toast('野人的嚎叫声渐渐远去——他们追丢了你的踪迹，骂骂咧咧退回了丛林。', 'good');
+    return;
+  }
+  let best = null, bd = Infinity;
+  for (const o of list) {
+    const d = Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y);
+    if (d < bd) { bd = d; best = o; }
+  }
+  ensureShelterFields(best);
+  const info = SHELTERS[best.t];
+  const dmg = Math.max(1, Math.round(best.maxDur * 0.25));
+  best.dur = Math.max(0, best.dur - dmg);
+  if (best.dur <= 0.0001) {
+    destroyShelter(best, 'raider', '野人');
+    toast(`野人找不到你，转头把营地砸了个稀烂——你的${info.n}被砸塌了！`, 'warn');
+  } else {
+    toast(`野人找不到你，转头拿你的${info.n}撒气：耐久 -${dmg}（还剩 ${Math.ceil(best.dur)}/${best.maxDur}）。下次别只想着跑。`, 'warn');
+  }
 }
 
 /* 野人一棒砸在玩家身上：走敏捷闪避 / 20% 效果拔群 / 体魄减伤 */
@@ -287,12 +320,12 @@ function raiderHitPlayer(r, rolls) {
     return false;
   }
   let dmg = c.dmg;
-  if (has('spear')) dmg = Math.max(1, Math.ceil(dmg * 0.75)); // 竹矛横架挡掉一部分力道
+  if (hasSpear()) dmg = Math.max(1, Math.ceil(dmg * (has('iron_spear') ? 0.62 : 0.75))); // 横起长矛挡掉一部分力道
   p.hp = clamp(p.hp - dmg, 0, 100);
   p.san = clamp(p.san - (r.elite ? 5 : 3), 0, 100);
   p.hurtBy = 'raider';
   trainAttr('vit', 0.06);
-  addWild(r.elite ? 2 : 1.5, '受伤', { float: true, silent: true });
+  addWild(r.elite ? 3 : 2, '受伤', { float: true, silent: true });
   addFloat(p.x, p.y, '-' + dmg, {
     h: 112, color: c.crit ? '#ff4d4d' : '#ff8a7a', size: c.crit ? 33 : 25,
     crit: c.crit, sub: c.crit ? '效果拔群！' : '',

@@ -105,6 +105,8 @@ function destroyShelter(o, cause, byName) {
     toast(`你拆掉了${nm}，还能用的材料堆在原地——按 F 回收（可得 ${lootText(loot)}）。`, 'good');
   } else if (cause === 'beast') {
     toast(`${nm}被${byName || '野兽'}撞塌了！废墟里还能捡回：${lootText(loot)}（按 F 回收）。`, 'warn');
+  } else if (cause === 'raider') {
+    toast(`${nm}被野人砸塌了！废墟里还能捡回：${lootText(loot)}（按 F 回收）。`, 'warn');
   } else {
     toast(`${nm}被大风撕碎了！废墟里还能捡回：${lootText(loot)}（按 F 回收）。`, 'warn');
   }

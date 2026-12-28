@@ -48,13 +48,13 @@ function drawFemaleTool(x, y, ang, wid) {
   ctx.translate(x, y);
   ctx.rotate(ang);
   const OUTC = '#211817';
-  if (wid === 'spear') {
+  if (wid === 'spear' || wid === 'iron_spear') {
     ctx.strokeStyle = OUTC; ctx.lineWidth = 3.4;
     ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, -38); ctx.stroke();
-    ctx.strokeStyle = '#b9a56a'; ctx.lineWidth = 2.0;
+    ctx.strokeStyle = wid === 'iron_spear' ? '#7f8b95' : '#b9a56a'; ctx.lineWidth = 2.0;
     ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, -38); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-3.8, -36); ctx.lineTo(0, -48); ctx.lineTo(3.8, -36); ctx.closePath();
-    ctx.fillStyle = '#d9d8ca'; ctx.fill();
+    ctx.fillStyle = wid === 'iron_spear' ? '#cfd8df' : '#d9d8ca'; ctx.fill();
     ctx.strokeStyle = OUTC; ctx.lineWidth = 1.5; ctx.stroke();
   } else if (wid === 'knife') {
     ctx.strokeStyle = OUTC; ctx.lineWidth = 3.6;
@@ -72,7 +72,7 @@ function drawFemaleTool(x, y, ang, wid) {
     ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -15); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(0, -19, 2.8, 4.4, 0, 0, 6.2832); ctx.fillStyle = '#f0a23c'; ctx.fill();
     ctx.beginPath(); ctx.ellipse(0, -21, 1.4, 2.4, 0, 0, 6.2832); ctx.fillStyle = '#ffe58a'; ctx.fill();
-  } else if (wid === 'pick') {
+  } else if (wid === 'pick' || wid === 'iron_pick') {
     ctx.strokeStyle = OUTC; ctx.lineWidth = 4.2;
     ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -20); ctx.stroke();
     ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 2.6;
@@ -80,7 +80,7 @@ function drawFemaleTool(x, y, ang, wid) {
     ctx.beginPath(); ctx.moveTo(-8, -18); ctx.quadraticCurveTo(0, -25, 8, -18);
     ctx.strokeStyle = OUTC; ctx.lineWidth = 4.2; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-8, -18); ctx.quadraticCurveTo(0, -25, 8, -18);
-    ctx.strokeStyle = '#c2c4ba'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = wid === 'iron_pick' ? '#8fa0ab' : '#c2c4ba'; ctx.lineWidth = 2.5; ctx.stroke();
   } else {
     // 石斧（默认）
     ctx.strokeStyle = OUTC; ctx.lineWidth = 4.2;
@@ -89,7 +89,7 @@ function drawFemaleTool(x, y, ang, wid) {
     ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -20); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-2, -20); ctx.quadraticCurveTo(10, -22, 11, -11);
     ctx.quadraticCurveTo(5, -12, -2, -10); ctx.closePath();
-    ctx.fillStyle = '#cdd2d8'; ctx.fill();
+    ctx.fillStyle = wid === 'iron_axe' ? '#aeb9c2' : '#cdd2d8'; ctx.fill();
     ctx.strokeStyle = OUTC; ctx.lineWidth = 1.7; ctx.stroke();
   }
   ctx.restore();

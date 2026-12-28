@@ -14,6 +14,10 @@ function gameMinPerSec(g) { return 1440 / daySecOf(g); }
 const wxName = { clear: '晴朗', cloud: '多云', rain: '下雨', storm: '暴风雨' };
 
 function has(id, n) { return (G.inv[id] || 0) >= (n || 1); }
+/* v0.34：铁器工具视作同类的升级版（铁斧=斧、铁镐=镐、铁矛=矛） */
+function hasAxe() { return has('iron_axe') || has('axe'); }
+function hasPick() { return has('iron_pick') || has('pick'); }
+function hasSpear() { return has('iron_spear') || has('spear'); }
 function take(id, n) { const c = n || 1; G.inv[id] = (G.inv[id] || 0) - c; if (G.inv[id] <= 0) delete G.inv[id]; }
 function invCount(id) { return G.inv[id] || 0; }
 
@@ -73,7 +77,10 @@ function toast(msg, cls) {
   d.className = 'toast' + (cls ? ' ' + cls : '');
   d.textContent = msg;
   box.appendChild(d);
-  while (box.children.length > 5) box.removeChild(box.firstChild);
+  // v0.34：窄屏不再堆 5 条把角色盖住（高度越小同时保留的越少）
+  const hNow = (typeof window !== 'undefined' && window.innerHeight) || 900;
+  const maxT = hNow < 760 ? 2 : hNow < 900 ? 3 : 5;
+  while (box.children.length > maxT) box.removeChild(box.firstChild);
   setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 650); }, 3600);
 }
 

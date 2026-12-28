@@ -112,7 +112,8 @@ function updateHUD(force) {
   setBar('hp', p.hp, Math.round(p.hp));
   setBar('hunger', p.hunger, Math.round(p.hunger));
   setBar('thirst', p.thirst, Math.round(p.thirst));
-  setBar('san', p.san, Math.round(p.san));
+  const sanCapNow = typeof wildSanCap === 'function' ? wildSanCap() : 100;
+  setBar('san', p.san, sanCapNow < 100 ? `${Math.round(p.san)}/${sanCapNow}` : Math.round(p.san));
   setBar('temp', (p.temp - 32) / (42 - 32) * 100, p.temp.toFixed(1) + '°');
   setBar('wet', p.wet, Math.round(p.wet) + '%');
   const wildNow = typeof ensureWild === 'function' ? ensureWild() : 0;
@@ -137,9 +138,9 @@ function updateHUD(force) {
   else if (banyanNear && hNow >= 8 && hNow < 17) tags.push('<span class="tag ok">巨榕树荫</span>');
   if (G.wind > 0) tags.push(`<span class="tag ${G.wind >= 2 ? '' : 'info'}">${windName(G.wind)}</span>`);
   if (typeof wildNow === 'number') {
-    if (wildNow >= 75) tags.push('<span class="tag">野性失控边缘</span>');
-    else if (wildNow >= 50) tags.push('<span class="tag">野性缠身</span>');
-    else if (wildNow >= 25) tags.push('<span class="tag">野性滋长</span>');
+    if (wildNow >= 75) tags.push('<span class="tag">野性失控边缘（伤害+24% · 精神上限60）</span>');
+    else if (wildNow >= 50) tags.push('<span class="tag">野性缠身（伤害+14% · 精神上限80）</span>');
+    else if (wildNow >= 25) tags.push('<span class="tag">野性滋长（伤害+6%）</span>');
     else if (wildNow === 0) tags.push('<span class="tag ok">人性完整</span>');
   }
   if (typeof hasActiveRaid === 'function' && hasActiveRaid()) {
@@ -192,7 +193,8 @@ function updateHUD(force) {
   if (cwp) {
     ensureAttrs();
     const w = currentWeapon();
-    cwp.textContent = `武器：${w.ic} ${w.n}（伤害约 ${Math.round(w.dmg * attrDamageMul())} · 20% 效果拔群）`;
+    const wMulNow = (typeof wildCombatMul === 'function') ? wildCombatMul() : 1;
+    cwp.textContent = `武器：${w.ic} ${w.n}（伤害约 ${Math.round(w.dmg * attrDamageMul() * wMulNow)} · 20% 效果拔群）`;
   }
   const crd = $('cRaid');
   if (crd && typeof nextRaidDay === 'function') {
@@ -239,6 +241,6 @@ function doTally() {
   const d = dayOf(G);
   if (G.tallyDay === d) { toast('今天已经刻过了。'); return; }
   G.tally++; G.tallyDay = d;
-  addWild(-2, '刻痕记事', { float: true });
-  toast(`你在木签上郑重划下一道刻痕：已刻 ${G.tally} 天。刻痕提醒着你还是个人（野性 -2）。`, 'good');
+  addWild(-1, '刻痕记事', { float: true });
+  toast(`你在木签上郑重划下一道刻痕：已刻 ${G.tally} 天。刻痕提醒着你还是个人（野性 -1，但已经压不住多少冲动了）。`, 'good');
 }

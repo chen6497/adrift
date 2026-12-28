@@ -1,5 +1,5 @@
 /* ---------- 提示浮层 ---------- */
-#toasts{position:absolute;left:16px;top:196px;display:flex;flex-direction:column;gap:5px;pointer-events:none;max-width:320px;}
+#toasts{position:absolute;left:16px;top:196px;display:flex;flex-direction:column;gap:5px;pointer-events:none;max-width:min(320px,calc(100vw - 32px));max-height:34vh;overflow:hidden;}
 .toast{font-size:13px;background:rgba(10,15,26,.8);border-left:3px solid var(--gold);padding:5px 11px;border-radius:0 6px 6px 0;
   animation:tin .25s ease-out;transition:opacity .6s;color:#efe6cf;}
 .toast.warn{border-left-color:#e76f51;}

@@ -1731,13 +1731,13 @@ function drawPlayerAt(sx, sy, p, time) {
   // ---- 手里拿的工具 / 食物 ----
   const drawHeldTool = (hw, ang, wid) => {
     ctx.save(); ctx.translate(hw[0], hw[1]); ctx.rotate(ang);
-    if (wid === 'spear') {
+    if (wid === 'spear' || wid === 'iron_spear') {
       ctx.strokeStyle = OUTC; ctx.lineWidth = 3.8; ctx.beginPath(); ctx.moveTo(0, 11); ctx.lineTo(0, -43); ctx.stroke();
-      ctx.strokeStyle = '#b9a56a'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, 11); ctx.lineTo(0, -43); ctx.stroke();
+      ctx.strokeStyle = wid === 'iron_spear' ? '#87939c' : '#b9a56a'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, 11); ctx.lineTo(0, -43); ctx.stroke();
       ctx.strokeStyle = 'rgba(80,62,32,.65)'; ctx.lineWidth = 1.1;
       for (const ly of [-28, -15, -2]) { ctx.beginPath(); ctx.moveTo(-2, ly); ctx.lineTo(2, ly); ctx.stroke(); }
       ctx.beginPath(); ctx.moveTo(-4.2, -41); ctx.lineTo(0, -55); ctx.lineTo(4.2, -41); ctx.closePath();
-      ctx.fillStyle = '#d9d8ca'; ctx.fill(); ctx.strokeStyle = OUTC; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = wid === 'iron_spear' ? '#cfd8df' : '#d9d8ca'; ctx.fill(); ctx.strokeStyle = OUTC; ctx.lineWidth = 1.8; ctx.stroke();
     } else if (wid === 'knife') {
       ctx.strokeStyle = OUTC; ctx.lineWidth = 4.2; ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(0, -7); ctx.stroke();
       ctx.strokeStyle = '#7a4a28'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(0, -7); ctx.stroke();
@@ -1749,24 +1749,24 @@ function drawPlayerAt(sx, sy, p, time) {
       ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -17); ctx.stroke();
       ctx.beginPath(); ctx.ellipse(0, -21, 3.0, 4.8, 0, 0, 6.2832); ctx.fillStyle = '#f0a23c'; ctx.fill();
       ctx.beginPath(); ctx.ellipse(0, -23, 1.5, 2.6, 0, 0, 6.2832); ctx.fillStyle = '#ffe58a'; ctx.fill();
-    } else if (wid === 'pick') {
+    } else if (wid === 'pick' || wid === 'iron_pick') {
       ctx.strokeStyle = OUTC; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
       ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 3.0; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-9, -20); ctx.quadraticCurveTo(0, -27, 9, -20); ctx.strokeStyle = OUTC; ctx.lineWidth = 5; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-9, -20); ctx.quadraticCurveTo(0, -27, 9, -20); ctx.strokeStyle = '#c2c4ba'; ctx.lineWidth = 3.0; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-9, -20); ctx.quadraticCurveTo(0, -27, 9, -20); ctx.strokeStyle = wid === 'iron_pick' ? '#8fa0ab' : '#c2c4ba'; ctx.lineWidth = 3.0; ctx.stroke();
     } else {
       ctx.strokeStyle = OUTC; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
       ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 3.0; ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -22); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-2, -22); ctx.quadraticCurveTo(12, -24, 13, -13); ctx.quadraticCurveTo(6, -14, -2, -12); ctx.closePath();
-      ctx.fillStyle = '#cdd2d8'; ctx.fill(); ctx.strokeStyle = OUTC; ctx.lineWidth = 2.0; ctx.stroke();
+      ctx.fillStyle = wid === 'iron_axe' ? '#aeb9c2' : '#cdd2d8'; ctx.fill(); ctx.strokeStyle = OUTC; ctx.lineWidth = 2.0; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(4, -20); ctx.quadraticCurveTo(10, -20, 10.6, -15); ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.3; ctx.stroke();
     }
     ctx.restore();
   };
   if (kind === 'chop' && toolA !== null) {
     const hw = toW([armF[0], armF[1]]);
-    const hasAxe = has('axe'), hasPick = !hasAxe && has('pick');
-    drawHeldTool(hw, toolA + lean, hasPick ? 'pick' : 'axe');
+    const axeReady = hasAxe(), pickReady = !axeReady && hasPick();
+    drawHeldTool(hw, toolA + lean, pickReady ? 'pick' : 'axe');
   }
   if (stKind === 'hand' && handExt > 0.04) {
     const wid = currentWeaponId();

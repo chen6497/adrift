@@ -42,7 +42,7 @@ function actionBagGate(o) {
   // 这些状态下动作不会产出任何新物品，直接放行
   if ('avail' in o && !o.avail && t !== 'rack') return true;
   if (t === 'saltpan' && !o.ready) return true;
-  if (t === 'cave' && (!has('pick') || o.dug)) return true;
+  if (t === 'cave' && (!hasPick() || o.dug)) return true;
   if (t === 'trap' && !o.catch) return true;
   if (t === 'snare' && !o.catch) return true;
   if (t === 'rack' && (!o.slot || G.gm < o.readyAt)) return true;
@@ -142,14 +142,14 @@ function finishAction(a) {
     }
     case 'quarry': {
       // 山体矿脉：山根与整块山体相连，越挖越深，永不枯竭
-      if (has('pick')) {
+      if (hasPick()) {
         give('stone', 3);
         let m = '从山体岩壁上敲下 3 块石料。';
         if (rnd() < 0.65) { give('flint', 1); m += '碎石里还夹着一块燧石。'; }
         toast(m + '山体深处的矿脉还厚得很。', 'good');
       } else {
         give('stone', 1);
-        toast('徒手从山体表面掰下 1 块石头。带着石镐来能一次采 3 块，还更容易敲出燧石。', 'good');
+        toast('徒手从山体表面掰下 1 块石头。带着石镐或铁镐来能一次采 3 块，还更容易敲出燧石。', 'good');
       }
       break;
     }
@@ -163,19 +163,19 @@ function finishAction(a) {
       p.san = clamp(p.san + 14, 0, 100);
       p.thirst = clamp(p.thirst - 5, 0, 100);
       G.flags.banyanRestAt = G.gm;
-      addWild(-3, '巨榕静心', { float: true });
+      addWild(-2, '巨榕静心', { float: true });
       toast('你靠在千年巨榕的气根旁歇了一会儿，听着树叶沙沙响，心慢慢静下来……（精神 +14，水分 -5，野性 -3）', 'good');
       break;
     }
     case 'rock': {
       if (!o.avail) { toast('石头已经被采过了。'); break; }
-      if (has('pick')) {
+      if (hasPick()) {
         give('stone', 2); let m = '敲下 2 块石头。';
         if (rnd() < 0.65) { give('flint', 1); m += '还有一块燧石。'; }
         toast(m, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t);
       } else {
         if (rnd() < 0.5) { give('stone', 1); toast('徒手掰下 1 块石头。', 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); }
-        else toast('这块石头太大了，徒手搬不动，需要石镐。', 'warn');
+        else toast('这块石头太大了，徒手搬不动，需要石镐或铁镐。', 'warn');
       }
       break;
     }
@@ -192,9 +192,9 @@ function finishAction(a) {
       const filled = has('cup');
       p.thirst = clamp(p.thirst + 28, 0, 100);
       if (filled) { take('cup', 1); give('cup_w', 1); }
-      if (has('purify')) { take('purify', 1); if (filled) { take('cup', 1); give('cup_w', 1); } addWild(-1, '净水', { float: true }); toast('喝了个饱，还接满了一杯清水。（用了一片净水片，野性 -1）', 'good'); }
+      if (has('purify')) { take('purify', 1); if (filled) { take('cup', 1); give('cup_w', 1); } addWild(-0.5, '净水', { float: true }); toast('喝了个饱，还接满了一杯清水。（用了一片净水片，野性 -0.5）', 'good'); }
       else {
-        const gain = filled ? 3 : 4;
+        const gain = filled ? 4 : 5;
         addWild(gain, '喝生水', { float: true });
         if (filled) { toast(`先接满一杯竹杯清水收好，又捧着塘边的生水喝了个饱——土腥味让你喉咙发紧（野性 +${gain}）。`, 'warn'); maybeSick(0.12); }
         else { toast(`你捧起水塘里的生水喝了个饱——水里的泥沙和腥气让你喉咙发紧（野性 +${gain}）。`, 'warn'); maybeSick(0.22); }
@@ -205,10 +205,10 @@ function finishAction(a) {
       let ok = rnd() < 0.55, n = 1, baitUsed = false;
       if (has('bait')) { take('bait', 1); baitUsed = true; ok = true; n += 1; }
       if (G.perk.fish) { ok = true; n = 2; }
-      if (has('spear')) { ok = true; n = Math.max(n, 2); }
+      if (hasSpear()) { ok = true; n = Math.max(n, 2); }
       if (ok) {
         give('fish_raw', n);
-        toast(baitUsed ? `撒下鱼饵，鱼儿抢着上钩，抓到 ${n} 条鱼！` : has('spear') ? `竹矛一扎一个准，抓到 ${n} 条鱼！` : `抓到 ${n} 条鱼！`, 'good'); o.regrow = G.gm + respawnCd(o.t);
+        toast(baitUsed ? `撒下鱼饵，鱼儿抢着上钩，抓到 ${n} 条鱼！` : hasSpear() ? `长矛一扎一个准，抓到 ${n} 条鱼！` : `抓到 ${n} 条鱼！`, 'good'); o.regrow = G.gm + respawnCd(o.t);
       } else { toast('鱼溜走了……', 'warn'); o.regrow = G.gm + 120; }
       break;
     }
@@ -275,7 +275,7 @@ function finishAction(a) {
       break;
     }
     case 'cave': {
-      if (!has('pick')) { toast('洞口被碎石堵住了。需要石镐才能把它凿开。', 'warn'); break; }
+      if (!hasPick()) { toast('洞口被碎石堵住了。需要石镐或铁镐才能把它凿开。', 'warn'); break; }
       if (o.dug) { toast('石窟已经塌实了，洞里只剩碎石，不能再当庇护所。', 'warn'); break; }
       // v0.31：砍掉永久洞穴庇护所——石窟只能凿开一次，翻出石料和前人遗落的物资，随后塌实作废
       o.dug = true; o.avail = false;

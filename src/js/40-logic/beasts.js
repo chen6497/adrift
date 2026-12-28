@@ -95,12 +95,12 @@ function beastBitePlayer(key, opts) {
   }
   let dmg = c.dmg;
   let how;
-  if (has('spear')) { dmg = Math.max(1, Math.ceil(dmg * 0.45)); how = '你横起竹矛顶住它，被撕开一道口子'; }
+  if (hasSpear()) { dmg = Math.max(1, Math.ceil(dmg * (has('iron_spear') ? 0.36 : 0.45))); how = has('iron_spear') ? '你横起铁矛顶住它，被撕开一道口子' : '你横起竹矛顶住它，被撕开一道口子'; }
   else how = '你手里没有长兵器，只能硬挨这一下';
   p.hp = clamp(p.hp - dmg, 0, 100);
   p.san = clamp(p.san - (beast.san || 6), 0, 100);
   p.hurtBy = 'beast';
-  addWild(2, '受伤', { float: true, silent: true });
+  addWild(3, '受伤', { float: true, silent: true });
   trainAttr('vit', 0.05);
   showBeastFx(key);
   addFloat(p.x, p.y, '-' + Math.round(dmg), {

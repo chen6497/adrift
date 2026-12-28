@@ -49,7 +49,7 @@ function objSubLabel(o) {
   }
   if (o.t === 'cave') {
     if (o.dug) return '已经塌实的石窟 · 不能再当庇护所';
-    return has('pick') ? '山体上的石窟，带着石镐可以凿开寻宝（但洞会塌，不能住人）' : '山体上的石窟，需要石镐才能凿开';
+    return hasPick() ? '山体上的石窟，带镐可以凿开寻宝（但洞会塌，不能住人）' : '山体上的石窟，需要石镐或铁镐才能凿开';
   }
   if (o.t === 'quarry') return '嵌在山体里的矿脉 · 石料取之不尽，可反复开采';
   if (o.t === 'greatbanyan') return '岛中央千年巨榕 · 雨天挡雨、白天遮阴，按 F 可在树下歇脚恢复精神（约 6 小时一次）';

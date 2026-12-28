@@ -15,9 +15,12 @@ const WEAPONS = {
   knife: { n: '瑞士军刀', ic: '🔪', dmg: 11, dur: 0.65, critMul: 2.0, d: '小巧锋利，出手快，适合贴身补刀。' },
   pick:  { n: '石镐',   ic: '⛏️', dmg: 14, dur: 0.95, critMul: 2.0, d: '镐头沉重，抡起来慢，但砸一下很扎实。' },
   axe:   { n: '石斧',   ic: '🪓', dmg: 18, dur: 0.90, critMul: 2.0, d: '厚背石斧，砍树顺手，砍野兽同样凶狠。' },
-  spear: { n: '竹矛',   ic: '🔱', dmg: 24, dur: 0.85, critMul: 2.0, d: '削尖的竹矛，伤害最高；夜里被野兽扑咬时横矛还能减免近半伤害。' },
+  iron_pick: { n: '铁镐', ic: '⛏️', dmg: 20, dur: 0.88, critMul: 2.0, d: '硬铁镐头，比石镐快也更扎实。' },
+  spear: { n: '竹矛',   ic: '🔱', dmg: 24, dur: 0.85, critMul: 2.0, d: '削尖的竹矛，伤害高；夜里被野兽扑咬时横矛还能减免近半伤害。' },
+  iron_axe:  { n: '铁斧', ic: '🪓', dmg: 28, dur: 0.84, critMul: 2.0, d: '沉甸甸的铁斧，砍树和砍兽都比石斧狠。' },
+  iron_spear:{ n: '铁矛', ic: '🔱', dmg: 36, dur: 0.80, critMul: 2.0, d: '铁矛头，岛上最强近战武器；抓鱼更快、也能挡野兽。' },
 };
-const WEAPON_CYCLE = ['fist', 'torch', 'knife', 'pick', 'axe', 'spear'];
+const WEAPON_CYCLE = ['fist', 'torch', 'knife', 'pick', 'axe', 'iron_pick', 'spear', 'iron_axe', 'iron_spear'];
 
 /* 可主动战斗的野生动物：原本一次性随机结算，现在改为有血量的多回合打斗 */
 const WILD_ANIMALS = {
