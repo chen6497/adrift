@@ -1,0 +1,49 @@
+/* =========================================================
+ * v0.42 触屏操作（虚拟摇杆 + 动作键）
+ *   只在「粗指针 / 支持触摸」且玩家开启时显示。
+ *   HUD 其它元素同步上移，避免压住摇杆与动作键。
+ * ========================================================= */
+#touchUI{display:none;}
+body.touchOn #hud:not(.hidden) #touchUI{display:block;position:absolute;inset:0;pointer-events:none;z-index:6;}
+#touchUI > *{pointer-events:auto;}
+
+#joyBase{position:absolute;left:20px;bottom:96px;width:118px;height:118px;border-radius:50%;
+  background:rgba(12,20,34,.42);border:2px solid rgba(233,196,106,.42);
+  box-shadow:inset 0 0 22px rgba(0,0,0,.3);touch-action:none;user-select:none;}
+#joyBase::before,#joyBase::after{content:"";position:absolute;background:rgba(233,196,106,.16);}
+#joyBase::before{left:50%;top:12%;bottom:12%;width:1px;}
+#joyBase::after{top:50%;left:12%;right:12%;height:1px;}
+#joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;
+  background:radial-gradient(circle at 36% 32%,rgba(255,236,186,.95),rgba(214,166,86,.85));
+  border:2px solid rgba(255,246,220,.8);box-shadow:0 4px 14px rgba(0,0,0,.45);
+  transition:transform .06s linear;pointer-events:none;}
+#joyBase.active{border-color:rgba(255,220,140,.85);}
+
+#touchBtns{position:absolute;right:14px;bottom:88px;width:174px;
+  display:grid;grid-template-columns:repeat(3,54px);grid-auto-rows:54px;gap:6px;justify-content:end;}
+#touchBtns .tb{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:54px;height:54px;border-radius:50%;font-size:15px;font-weight:700;line-height:1;
+  color:#fff3d6;background:rgba(20,30,50,.82);border:1.5px solid rgba(233,196,106,.5);
+  box-shadow:0 4px 12px rgba(0,0,0,.35);touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent;}
+#touchBtns .tb em{font-size:9.5px;font-style:normal;font-weight:500;margin-top:3px;color:#c8d6e8;letter-spacing:0;}
+#touchBtns .tb.on{background:rgba(196,120,44,.9);border-color:#ffd88a;color:#fff;}
+#touchBtns .tb.tbRun{grid-column:3;}
+#touchBtns .tb.tbRun.run{background:rgba(80,140,80,.9);border-color:#a9e2b4;}
+
+/* 触屏布局下把原有 HUD 元素抬离拇指区 */
+body.touchOn #hud:not(.hidden) #hint{bottom:232px;max-width:min(340px,72vw);}
+body.touchOn #hud:not(.hidden) #hudButtons{bottom:232px;}
+body.touchOn #hud:not(.hidden) #bagMeter{bottom:232px;}
+body.touchOn #hud:not(.hidden) #hotbar{bottom:6px;}
+body.touchOn #hud:not(.hidden) .keysTip{display:none;}
+
+/* 横屏矮屏：摇杆与按钮缩小，避免占掉半个屏幕 */
+@media (max-height: 520px){
+  body.touchOn #joyBase{width:96px;height:96px;bottom:60px;left:12px;}
+  body.touchOn #joyKnob{width:40px;height:40px;margin:-20px 0 0 -20px;}
+  body.touchOn #touchBtns{bottom:54px;grid-template-columns:repeat(3,46px);grid-auto-rows:46px;}
+  body.touchOn #touchBtns .tb{width:46px;height:46px;font-size:13px;}
+  body.touchOn #hud:not(.hidden) #hint,
+  body.touchOn #hud:not(.hidden) #hudButtons,
+  body.touchOn #hud:not(.hidden) #bagMeter{bottom:170px;}
+}

@@ -35,6 +35,7 @@ const STYLES = [
   'styles/bag.css',
   'styles/overlays.css',
   'styles/dayui.css',
+  'styles/touch.css',
 ];
 
 /* ---------------- 脚本清单（按顺序内联进 <script>） ----------------
@@ -127,6 +128,7 @@ const SCRIPTS = [
   'js/50-ui/cg.js',
   'js/50-ui/game-start.js',
   'js/50-ui/input.js',
+  'js/50-ui/touch.js',
   'js/50-ui/bindings.js',
   'js/50-ui/boot.js',
 ];

@@ -16,6 +16,27 @@ function guideNearestObj(tList, maxR) {
   }
   return best;
 }
+/* v0.42：指引卡由 HUD 每 0.1 秒调用一次，而终局的「木筏落点」要扫整张地图
+ * （巨型岛 1400×1400 → 约 49 万格），补给箱 / 老秦营地还要各扫一遍全部物件。
+ * 这些目标位置不会在 1 秒内变化，按「世界实例 + 时间 + 玩家位移」做只读结果缓存：
+ * 最坏每秒算一次，常规路径只算字符串，玩法与箭头指向完全不变。 */
+const GUIDE_CACHE = { world: null, at: -1e9, x: -1e9, y: -1e9, vals: Object.create(null) };
+function guideCached(key, fn) {
+  const c = GUIDE_CACHE;
+  const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  const p = G && G.player;
+  const moved = p ? Math.abs(p.x - c.x) + Math.abs(p.y - c.y) : 1e9;
+  if (c.world !== G || now - c.at > 1400 || moved > 6) {
+    c.world = G; c.at = now; c.x = p ? p.x : 0; c.y = p ? p.y : 0;
+    c.vals = Object.create(null);
+  }
+  if (!(key in c.vals)) c.vals[key] = fn();
+  return c.vals[key];
+}
+/* 可烤食材清单是常量，原来每次刷 HUD 都重新拼一次数组 */
+const GUIDE_RAW_FOOD = ['fish_raw', 'crab', 'shrimp', 'shell', 'mushroom', 'coconut', 'potato', 'banana', 'rabbit', 'berry', 'pandan', 'glasswort', 'seaweed', 'acorn', 'turtle_egg', 'barnacle']
+  .concat(Object.keys(ITEMS)).filter((id, i, arr) => arr.indexOf(id) === i && ITEMS[id] && ITEMS[id].k === 'food' && ITEMS[id].cook);
+
 function guideArrow(tx, ty) {
   const p = G.player;
   const dx = tx - p.x, dy = ty - p.y;
@@ -67,10 +88,8 @@ function findGuideStep() {
   // 3. 吃第一顿熟食
   if (!f.firstCook) {
     let fire = guideNearestObj(['campfire', 'stove'], 36);
-    const litFire = (fire && fire.lit) ? fire : (G.objs.find(o => (o.t === 'campfire' || o.t === 'stove') && o.lit) || null);
-    const rawIds = ['fish_raw', 'crab', 'shrimp', 'shell', 'mushroom', 'coconut', 'potato', 'banana', 'rabbit', 'berry', 'pandan', 'glasswort', 'seaweed', 'acorn', 'turtle_egg', 'barnacle']
-      .concat(Object.keys(ITEMS)).filter((id, i, arr) => arr.indexOf(id) === i && ITEMS[id] && ITEMS[id].k === 'food' && ITEMS[id].cook);
-    let rawOwned = rawIds.find(id => invCount(id) > 0);
+    const litFire = (fire && fire.lit) ? fire : guideCached('litFire', () => G.objs.find(o => (o.t === 'campfire' || o.t === 'stove') && o.lit) || null);
+    let rawOwned = GUIDE_RAW_FOOD.find(id => invCount(id) > 0);
     let target = litFire || fire;
     let desc = '带着一份能烤的食物到燃着的营火/泥灶旁按 F 烤熟（生食涨野性还容易生病）。';
     if (!rawOwned) {
@@ -93,24 +112,26 @@ function findGuideStep() {
   }
   // 5. 岩山石窟
   if (!f.foundMountain) {
-    const cave = guideNearestObj(['cave'], 9999);
+    const cave = guideCached('cave', () => guideNearestObj(['cave'], 9999));
     return { n: 5, total: 8, key: 'foundMountain', title: '去岩山探石窟', desc: '岛中央岩山藏着 2~3 处可凿的石窟，带上石镐去凿开能翻出石料、绳索与铁片。', target: cave, done: false };
   }
   // 6. 遇难者补给箱（先找到 2 个，剩下靠老秦指路或自己探索）
   const total = G.cacheTotal || 0, got = f.cachesFound || 0;
   if (total && got < Math.min(total, 2)) {
-    const cache = guideNearestObj(['cache'], 9999);
-    let best = null, bd = 1e9;
-    for (const o of G.objs) {
-      if (o.t !== 'cache' || o.looted) continue;
-      const d = Math.hypot(o.x - G.player.x, o.y - G.player.y);
-      if (d < bd) { bd = d; best = o; }
-    }
+    const best = guideCached('cache', () => {
+      let b = null, bd = 1e9;
+      for (const o of G.objs) {
+        if (o.t !== 'cache' || o.looted) continue;
+        const d = Math.hypot(o.x - G.player.x, o.y - G.player.y);
+        if (d < bd) { bd = d; b = o; }
+      }
+      return b;
+    });
     return { n: 6, total: 8, key: 'caches', title: `搜遇难者补给箱 ${got}/${total}`, desc: '岛上散落着前人留下的铁皮补给箱：按 F 撬开，能拿到干粮、破布、铁片与手写线索。', target: best, done: false };
   }
   // 7. 认识漂流者老秦
   if (!f.npcMet) {
-    const npc = G.objs.find(o => o.t === 'npc_camp') || null;
+    const npc = guideCached('npc', () => G.objs.find(o => o.t === 'npc_camp') || null);
     return { n: 7, total: 8, key: 'npc', title: '找到漂流者老秦', desc: '岛的另一头住着老秦。找到他的营地按 F 交谈：能听故事、交换补给、打听补给箱位置，还能分他熟食守住人性。', target: npc, done: false };
   }
   // 8. 迎战第一波野人或主动离岛
@@ -125,36 +146,44 @@ function findGuideStep() {
   return { n: 8, total: 8, key: 'endgame', title: '自由求生', desc: '没有救援船了——活下去，或者扎一只木筏自己离开。', target: guideFindRaftSpot(), done: true };
 }
 function guideFindRaftSpot() {
-  if (!G || !G.player) return null;
-  const p = G.player;
-  if (G.objs.some(o => o.t === 'raft')) return G.objs.find(o => o.t === 'raft');
-  let best = null, bd = 1e9;
-  for (let y = 1; y < G.size - 1; y += 2) for (let x = 1; x < G.size - 1; x += 2) {
-    if (G.map[y * G.size + x] !== T.SAND) continue;
-    let nearSea = false;
-    for (let dy = -2; dy <= 2 && !nearSea; dy++) for (let dx = -2; dx <= 2; dx++) {
-      const nx = x + dx, ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= G.size || ny >= G.size) continue;
-      if (G.map[ny * G.size + nx] === T.SHALLOW) { nearSea = true; break; }
+  return guideCached('raftSpot', () => {
+    if (!G || !G.player) return null;
+    const p = G.player;
+    for (const o of G.objs) if (o.t === 'raft') return o;   // 木筏已造好就直接指过去（原来 some + find 扫两遍）
+    let best = null, bd = 1e9;
+    for (let y = 1; y < G.size - 1; y += 2) for (let x = 1; x < G.size - 1; x += 2) {
+      if (G.map[y * G.size + x] !== T.SAND) continue;
+      let nearSea = false;
+      for (let dy = -2; dy <= 2 && !nearSea; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= G.size || ny >= G.size) continue;
+        if (G.map[ny * G.size + nx] === T.SHALLOW) { nearSea = true; break; }
+      }
+      if (!nearSea) continue;
+      const d = Math.hypot(x - p.x, y - p.y);
+      if (d < bd) { bd = d; best = { x, y }; }
     }
-    if (!nearSea) continue;
-    const d = Math.hypot(x - p.x, y - p.y);
-    if (d < bd) { bd = d; best = { x, y }; }
-  }
-  return best;
+    return best;
+  });
 }
+let GUIDE_LAYOUT_AT = -1e9;
 function updateGuideCard() {
   if (!G) return;
   const card = $('guideCard'); if (!card) return;
-  // v0.40：窄屏下提示条会盖住指引卡——按提示条实际底边动态下移，文案不变也每帧重排
-  card.style.top = '';
-  const toasts = $('toasts');
-  if (toasts) {
-    const tb = toasts.getBoundingClientRect(), cb = card.getBoundingClientRect();
-    if (tb.height > 0 && tb.bottom + 6 > cb.top && tb.left < cb.right + 8) {
-      const host = card.offsetParent || card.parentElement;
-      const hb = host ? host.getBoundingClientRect() : { top: 0 };
-      card.style.top = Math.round(tb.bottom + 8 - hb.top) + 'px';
+  // v0.40：窄屏下提示条会盖住指引卡——按提示条实际底边动态下移。
+  // v0.42：getBoundingClientRect 会强制回流，原来每 0.1 秒测两次；节流到 0.25 秒一次。
+  const nowL = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  if (nowL - GUIDE_LAYOUT_AT > 250) {
+    GUIDE_LAYOUT_AT = nowL;
+    card.style.top = '';
+    const toasts = $('toasts');
+    if (toasts) {
+      const tb = toasts.getBoundingClientRect(), cb = card.getBoundingClientRect();
+      if (tb.height > 0 && tb.bottom + 6 > cb.top && tb.left < cb.right + 8) {
+        const host = card.offsetParent || card.parentElement;
+        const hb = host ? host.getBoundingClientRect() : { top: 0 };
+        card.style.top = Math.round(tb.bottom + 8 - hb.top) + 'px';
+      }
     }
   }
   const step = findGuideStep();

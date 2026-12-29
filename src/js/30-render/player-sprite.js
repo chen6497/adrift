@@ -8,16 +8,35 @@
  *   接口：drawPlayerSprite(sx, sy, p, time)，由 drawPlayerAt 分流调用
  * ========================================================= */
 
+/* v0.42：精灵帧改为懒加载 + 后台分批预热。
+ * 旧版在脚本加载时一次性 new Image() 全部 146 张 base64 图，首屏要同步解码掉 4MB 以上的 PNG，
+ * 主菜单还没出来就先卡一下；现在只解码真正用到的帧，进游戏后再分批复位剩下的。 */
+const SPRITE_SRC = { f: (typeof FEMALE_SPRITES !== 'undefined' ? FEMALE_SPRITES : null), m: (typeof MALE_SPRITES !== 'undefined' ? MALE_SPRITES : null) };
 const SPRITE_IMG = { f: {}, m: {} };
-for (const g of ['f', 'm']) {
-  const src = g === 'f' ? FEMALE_SPRITES : MALE_SPRITES;
-  if (!src) continue;
-  for (const k in src) {
-    if (!src[k]) continue;
-    const im = new Image();
-    im.src = src[k];
-    SPRITE_IMG[g][k] = im;
+let SPRITE_WARM = null;
+function spriteImage(g, k) {
+  const cache = SPRITE_IMG[g];
+  let im = cache[k];
+  if (im === undefined) {
+    const src = SPRITE_SRC[g] && SPRITE_SRC[g][k];
+    if (!src) { cache[k] = null; return null; }
+    im = new Image(); im.src = src; cache[k] = im;
   }
+  return (im && im.complete && im.naturalWidth) ? im : null;
+}
+/* 空闲时每次补 6 张，避免玩到一半才现场解码某个动作帧 */
+function spriteWarmup() {
+  if (SPRITE_WARM || typeof setTimeout !== 'function') return;
+  const queue = [];
+  for (const g of ['f', 'm']) for (const k in (SPRITE_SRC[g] || {})) if (!SPRITE_IMG[g][k]) queue.push([g, k]);
+  if (!queue.length) return;
+  SPRITE_WARM = queue;
+  const tick = () => {
+    if (!SPRITE_WARM) return;
+    for (let i = 0; i < 6 && SPRITE_WARM.length; i++) { const [g, k] = SPRITE_WARM.shift(); spriteImage(g, k); }
+    if (SPRITE_WARM.length) setTimeout(tick, 24); else SPRITE_WARM = null;
+  };
+  setTimeout(tick, 80);
 }
 
 const F_SEQ = {
@@ -42,21 +61,37 @@ const fSeq = (name, u) => {
 };
 const F_IDLE = { 0: 'idle_side', 1: 'idle_front', '-1': 'idle_back' };
 
-/* ---------- 道具叠加（持械挥击，与角色同比例） ---------- */
-function drawFemaleTool(x, y, ang, wid) {
+/* ---------- 道具叠加（持械挥击，与角色同比例） ----------
+ * v0.42：补齐陨金器。旧版只认 spear / iron_spear / pick / iron_pick / iron_axe，
+ * 金矛、金镐、金斧统统落进默认石斧分支——拿着全岛最强的金矛，挥出来的却是一柄石斧。 */
+const TOOL_STYLE = {
+  stone: { shaft: '#b9a56a', head: '#d9d8ca', axe: '#cdd2d8', pick: '#c2c4ba', edge: '#8f8672' },
+  iron:  { shaft: '#7f8b95', head: '#cfd8df', axe: '#aeb9c2', pick: '#8fa0ab', edge: '#7c8894' },
+  gold:  { shaft: '#c9a44a', head: '#f4dd8e', axe: '#f0d078', pick: '#e8c766', edge: '#a8801f' },
+};
+function toolStyleOf(wid) {
+  return TOOL_STYLE[wid && wid.indexOf('gold_') === 0 ? 'gold' : (wid && wid.indexOf('iron_') === 0 ? 'iron' : 'stone')];
+}
+function drawSpriteTool(x, y, ang, wid) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(ang);
   const OUTC = '#211817';
-  if (wid === 'spear' || wid === 'iron_spear') {
+  const C = toolStyleOf(wid);
+  const kind = /spear$/.test(wid) ? 'spear' : /pick$/.test(wid) ? 'pick' : /axe$/.test(wid) ? 'axe' : wid;
+  if (kind === 'spear') {
     ctx.strokeStyle = OUTC; ctx.lineWidth = 3.4;
     ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, -38); ctx.stroke();
-    ctx.strokeStyle = wid === 'iron_spear' ? '#7f8b95' : '#b9a56a'; ctx.lineWidth = 2.0;
+    ctx.strokeStyle = C.shaft; ctx.lineWidth = 2.0;
     ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, -38); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-3.8, -36); ctx.lineTo(0, -48); ctx.lineTo(3.8, -36); ctx.closePath();
-    ctx.fillStyle = wid === 'iron_spear' ? '#cfd8df' : '#d9d8ca'; ctx.fill();
+    ctx.fillStyle = C.head; ctx.fill();
     ctx.strokeStyle = OUTC; ctx.lineWidth = 1.5; ctx.stroke();
-  } else if (wid === 'knife') {
+    if (C === TOOL_STYLE.gold) {   // 金矛多一道刃口高光，读得出是最高级
+      ctx.strokeStyle = '#fff6cf'; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(-0.6, -44); ctx.lineTo(-1.6, -36.5); ctx.stroke();
+    }
+  } else if (kind === 'knife') {
     ctx.strokeStyle = OUTC; ctx.lineWidth = 3.6;
     ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(0, -6); ctx.stroke();
     ctx.strokeStyle = '#7a4a28'; ctx.lineWidth = 2.2;
@@ -65,14 +100,14 @@ function drawFemaleTool(x, y, ang, wid) {
     ctx.quadraticCurveTo(2.6, -13, 2.2, -6); ctx.closePath();
     ctx.fillStyle = '#d5dae0'; ctx.fill();
     ctx.strokeStyle = OUTC; ctx.lineWidth = 1.4; ctx.stroke();
-  } else if (wid === 'torch') {
+  } else if (kind === 'torch') {
     ctx.strokeStyle = OUTC; ctx.lineWidth = 3.8;
     ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -15); ctx.stroke();
     ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 2.3;
     ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -15); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(0, -19, 2.8, 4.4, 0, 0, 6.2832); ctx.fillStyle = '#f0a23c'; ctx.fill();
     ctx.beginPath(); ctx.ellipse(0, -21, 1.4, 2.4, 0, 0, 6.2832); ctx.fillStyle = '#ffe58a'; ctx.fill();
-  } else if (wid === 'pick' || wid === 'iron_pick') {
+  } else if (kind === 'pick') {
     ctx.strokeStyle = OUTC; ctx.lineWidth = 4.2;
     ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -20); ctx.stroke();
     ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 2.6;
@@ -80,29 +115,32 @@ function drawFemaleTool(x, y, ang, wid) {
     ctx.beginPath(); ctx.moveTo(-8, -18); ctx.quadraticCurveTo(0, -25, 8, -18);
     ctx.strokeStyle = OUTC; ctx.lineWidth = 4.2; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-8, -18); ctx.quadraticCurveTo(0, -25, 8, -18);
-    ctx.strokeStyle = wid === 'iron_pick' ? '#8fa0ab' : '#c2c4ba'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = C.pick; ctx.lineWidth = 2.5; ctx.stroke();
   } else {
-    // 石斧（默认）
+    // 斧（石 / 铁 / 金）
     ctx.strokeStyle = OUTC; ctx.lineWidth = 4.2;
     ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -20); ctx.stroke();
     ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 2.6;
     ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -20); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-2, -20); ctx.quadraticCurveTo(10, -22, 11, -11);
     ctx.quadraticCurveTo(5, -12, -2, -10); ctx.closePath();
-    ctx.fillStyle = wid === 'iron_axe' ? '#aeb9c2' : '#cdd2d8'; ctx.fill();
+    ctx.fillStyle = C.axe; ctx.fill();
     ctx.strokeStyle = OUTC; ctx.lineWidth = 1.7; ctx.stroke();
+    ctx.strokeStyle = C.edge; ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.moveTo(1, -19); ctx.quadraticCurveTo(9, -20, 10, -12); ctx.stroke();
   }
   ctx.restore();
 }
+/* 兼容旧调用名（女主时代的命名，现在男女共用） */
+function drawFemaleTool(x, y, ang, wid) { return drawSpriteTool(x, y, ang, wid); }
 
 function drawPlayerSprite(sx, sy, p, time) {
   const gender = p.gender === 'f' ? 'f' : 'm';
-  const imgs = SPRITE_IMG[gender];
-  const sImg = k => {
-    const im = imgs[k];
-    return im && im.complete && im.naturalWidth ? im : null;
-  };
-  if (!sImg(F_IDLE[0]) && !sImg(F_IDLE[1]) && !sImg('walk_00')) return false;
+  const sImg = k => spriteImage(gender, k);
+  const hasSrc = k => !!(SPRITE_SRC[gender] && SPRITE_SRC[gender][k]);
+  // 素材不存在才回退手绘模型；只是“还没解码完”时绝不能闪回手绘小人
+  if (!hasSrc(F_IDLE[0]) && !hasSrc(F_IDLE[1]) && !hasSrc('walk_00')) return false;
+  spriteWarmup();
 
   const dir = p.dirv === undefined ? 0 : p.dirv;   // 0 侧面 / 1 正面 / -1 背面
   const moving = !!p.moving;

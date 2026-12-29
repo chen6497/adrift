@@ -3,7 +3,14 @@
 function ending(key) {
   if (!G || G.over) return;
   G.over = true; G.endKey = key;
-  const e = ENDINGS[key];
+  // v0.42：结局 key 写错不再让结算整个崩掉（v0.41 及以前 ending('wound') 会在这里抛 TypeError，
+  // 玩家拿不到生存点、也看不到结局画面）。未知 key 回退成一条通用结局，并在控制台留痕。
+  let e = ENDINGS[key];
+  if (!e) {
+    if (typeof console !== 'undefined' && console.warn) console.warn('[ending] 未注册的结局 key：', key);
+    e = { n: '挑战结束', sub: '这一局走到了尽头。', bonus: 0, hint: '', tone: 'neutral', ep: '' };
+    G.endKey = key = 'unknown';
+  }
   const day = dayOf(G), daysDone = Math.floor(G.gm / 1440);
   const mult = G.diff.mult || 1;
   const base = daysDone * mult;

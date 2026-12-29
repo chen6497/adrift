@@ -23,6 +23,8 @@ const ENDINGS = {
     ep: '那道赤红的尾迹越来越亮，落点红圈就套在你脚下。你听见有人喊快跑——后来才反应过来，那是自己的声音。' },
   feral:   { n: '沦为野人',   sub: '你活了下来，却忘了自己是谁。野性吞没了最后一点人性——从此岛上多了一个只会嘶吼的野人。', bonus: 0, hint: '野性值达到 100（生食、生水、受伤、低精神都会推高野性）', tone: 'wild',
     ep: '你不再刻痕记事，也不再望着海平线等待。第六个黄昏，骨哨声再次响起，你从林子里站起来，迎向那些和你一样的东西。' },
+  wound:   { n: '伤重不治',   sub: '你咬着手背硬扛那股冲动，咬得太深，也太久了。', bonus: 0, hint: '人性试炼里选择硬扛，而生命已经见底', tone: 'tragic',
+    ep: '掌心的血滴在灰烬里，火堆轻轻响了一声。你赢过了那股冲动，却输给了自己留下的伤。天亮时，火还温着，人已经凉了。' },
   rescued: { n: '获救 · 回家', sub: '直升机的轰鸣穿过海风——你点燃的那堆火，他们看见了。', bonus: 15, hint: '救援日当天在火堆旁', tone: 'win',
     ep: '旋翼卷起的风吹散了营火的烟。你回头看了一眼这片岛：窝棚、灰烬、被磨亮的石斧。然后你转过身，走进机舱，把海留在身后。' },
   rafted:  { n: '乘筏离岛',   sub: '木筏推开浅浪，你也没等谁来救——海平线那头，是你自己扎出来的生路。', bonus: 20, hint: '在沙滩浅水边造好木筏，按 F 推筏出海', tone: 'win',
@@ -32,4 +34,4 @@ const ENDINGS = {
   islander:{ n: '岛之主人',   sub: '一年又一年，你已经不需要救援，也不再计算日子。', bonus: 25, hint: '无限模式存活 60 天', tone: 'win',
     ep: '石墙上的刻痕密得快要连成一片。你学会看潮、看云、看风，学会和这座岛讲和。有人来问你为什么还留在这儿——你指了指身后的营地，说：家就在这儿。' },
 };
-const ENDING_ORDER = ['rescued', 'rafted', 'missed', 'islander', 'starve', 'thirst', 'cold', 'heat', 'sick', 'insane', 'poison', 'beast', 'raider', 'meteor', 'feral'];
+const ENDING_ORDER = ['rescued', 'rafted', 'missed', 'islander', 'starve', 'thirst', 'cold', 'heat', 'sick', 'insane', 'poison', 'beast', 'raider', 'meteor', 'feral', 'wound'];

@@ -4,7 +4,13 @@
 $('btnNew').onclick = openStart;
 $('btnBackStart').onclick = () => { refreshMenu(); showScreen('menu'); };
 $('btnContinue').onclick = () => {
-  const s = loadGame(); if (!s) { toast('没有找到存档。'); return; }
+  const s = loadGame();
+  if (!s) {
+    toast(LAST_LOAD_ERROR === 'corrupt'
+      ? '存档读取失败：文件可能已损坏或版本不兼容。原存档没有被删除，可用「导出存档」备份后排查。'
+      : '没有找到存档。', 'warn');
+    return;
+  }
   G = s; G.paused = false; G.speed = 1;
   buildTerrainCanvas(G);
   buildStatsDom(); showScreen('game'); buildHotbar(); updateHUD(true); syncSpeedBtns(); updateRunModeUI();
@@ -22,8 +28,26 @@ $('btnGo').onclick = () => {
   const daySec = +$('selDayLen').value || 240;
   const seedTxt = $('inpSeed').value.trim();
   const seedInt = seedTxt ? seedFromStr(seedTxt) : Math.floor(rnd() * 1000000);
+  // v0.42：新局会覆盖自动存档，先让玩家有机会导出备份，避免一按「启程」就丢掉上一局
+  if (hasSave() && !confirm('已经有一局进行中的存档，开始新挑战会覆盖它。\n想保留的话请先返回主界面点「导出存档」备份。确定继续吗？')) return;
   if (hasSave()) clearSave();
   startCG({ days, size, rich, daySec, diffKey: startSel.diffKey, gender: startSel.gender, char: startSel.char, carry: startSel.carry.slice(0, d.slots), seedInt });
+};
+/* v0.42：存档导出 / 导入 —— 换浏览器、清缓存前都能把进度带走 */
+$('btnSaveExport').onclick = () => exportSaveFile();
+$('btnSaveImport').onclick = () => { const i = $('saveFileInput'); if (i) { i.value = ''; i.click(); } };
+$('saveFileInput').onchange = e => {
+  const f = e.target && e.target.files && e.target.files[0]; if (!f) return;
+  if (hasSave() && !confirm('导入会覆盖当前进行中的存档（不会删除生存点等图鉴记录）。建议先「导出存档」备份。确定导入吗？')) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const r = importSaveText(String(rd.result || ''));
+    if (!r.ok) { toast('导入失败：' + r.reason, 'warn'); return; }
+    refreshMenu();
+    toast('存档导入成功，点「继续上次的挑战」即可回到岛上。', 'good');
+  };
+  rd.onerror = () => toast('读取文件失败，请重试。', 'warn');
+  rd.readAsText(f);
 };
 $('cgSkip').onclick = () => { if (curScreen === 'cg') startGame(cg.pending); };
 $('btnCloseCraft').onclick = () => toggleCraft();

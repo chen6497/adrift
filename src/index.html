@@ -21,6 +21,11 @@
       <button id="btnShop" class="btn">生存点商店</button>
       <button id="btnCodex" class="btn">图鉴与记录</button>
     </div>
+    <div class="menuSaveRow">
+      <button id="btnSaveExport" class="btn tiny">↓ 导出存档</button>
+      <button id="btnSaveImport" class="btn tiny">↑ 导入存档</button>
+      <input type="file" id="saveFileInput" accept=".json,application/json" class="hidden">
+    </div>
     <div class="menuFoot">落海 → 上岛 → 熬过黑夜 → 等风来</div>
   </div>
 
@@ -225,7 +230,7 @@
       <div id="hudMoreMenu" class="hidden">
         <div class="row"><button id="hbRun">走路模式 Shift</button><button id="hbTrain">锻炼 T</button><button id="hbHelp">帮助 ?</button></div>
         <div class="row"><button id="hbBars">隐藏状态栏 H</button><button id="hbMap">地图 M</button><button id="hbTally">刻日 R</button></div>
-        <div class="row"><button id="hbSave">存档</button><button id="hbMusic">音乐 开</button><button id="hbSfx">音效 开</button></div>
+        <div class="row"><button id="hbSave">存档</button><button id="hbMusic">音乐 开</button><button id="hbSfx">音效 开</button><button id="hbTouch" class="hidden">触屏 开</button></div>
         <div class="row"><button id="hbQuit">放弃并返回主界面</button></div>
       </div>
     </div>
@@ -296,6 +301,20 @@
           <button id="trialB" class="btn primary"></button>
         </div>
         <div class="trialHint">选择会立刻生效——没有标准答案，只有你想成为什么样的人。</div>
+      </div>
+    </div>
+
+    <!-- ===== 触屏操作：虚拟摇杆 + 动作键（仅粗指针设备且开启时显示） ===== -->
+    <div id="touchUI">
+      <div id="joyBase"><div id="joyKnob"></div></div>
+      <div id="touchBtns">
+        <button class="tb" data-act="interact">F<em>互动</em></button>
+        <button class="tb" data-act="attack">J<em>攻击</em></button>
+        <button class="tb" data-act="kick">K<em>脚踢</em></button>
+        <button class="tb" data-act="dodge">E<em>翻滚</em></button>
+        <button class="tb" data-act="guard">Z<em>格挡</em></button>
+        <button class="tb" data-act="weapon">Q<em>换武器</em></button>
+        <button class="tb tbRun" data-act="run">走<em>走/跑</em></button>
       </div>
     </div>
   </div>

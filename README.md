@@ -16,8 +16,10 @@
 ├── tools/
 │   └── publish.sh             # 一键构建 + 发布到豆包网页（lark-cli）
 ├── tests/
+│   ├── audit.mjs              # 静态一致性审查（只读扫源码，零依赖，node tests/audit.mjs）
 │   ├── test_v040.mjs          # 零依赖回归测试（node 直接跑，覆盖数值 / 行为 / 文案口径）
-│   └── test_v041.mjs          # v0.41 行为回归（41 条断言：木箱取材 / 睡眠火堆 / 陨石存档直击 / 战斗引导 / UI 暂停）
+│   ├── test_v041.mjs          # v0.41 行为回归（41 条断言：木箱取材 / 睡眠火堆 / 陨石存档直击 / 战斗引导 / UI 暂停）
+│   └── test_v042.mjs          # v0.42 行为回归（30 项：结局兜底 / 存档导入导出 / 触屏 / 指引缓存 / 精灵懒加载）
 ├── dist/
 │   └── 荒岛求生.html           # 构建产物（自包含单文件，勿手改；入库方便任意版本直接打开）
 └── src/
@@ -31,7 +33,8 @@
     │   ├── craft.css          # 制作面板
     │   ├── bag.css            # 背包 / 木箱面板 / 音频开关（v0.29）
     │   ├── overlays.css       # 提示浮层、CG 字幕、结算
-    │   └── dayui.css          # 主菜单 + 开局设定页主题（暖砂纸 + 珊瑚橙 + 青绿）
+    │   ├── dayui.css          # 主菜单 + 开局设定页主题（暖砂纸 + 珊瑚橙 + 青绿）
+│   └── touch.css          # 触屏虚拟摇杆 + 动作键（v0.42，仅粗指针设备显示）
     └── js/
         ├── 00-core/
         │   └── utils.js               # $ / clamp / lerp / rnd / hash2 / vnoise / fbm …
@@ -103,6 +106,7 @@
             ├── cg.js                  # CG 字幕与状态机
             ├── game-start.js          # startGame：进入游戏
             ├── input.js               # 键盘按键、失焦处理、倍速按钮
+            ├── touch.js               # 触屏虚拟摇杆 + 动作键（v0.42）
             ├── bindings.js            # 各按钮事件绑定
             └── boot.js                # 启动初始化与首帧
         └── 60-audio/                  # 音频（纯 WebAudio 合成，无外部音频文件）
@@ -115,8 +119,10 @@
 ```bash
 node build.mjs            # 构建 → dist/荒岛求生.html（自动 node --check 语法校验）
 node build.mjs --watch    # 可选：监听 src/ 改动自动重建
+node tests/audit.mjs      # 静态一致性审查（只读扫源码，有不一致则非 0 退出）
 node tests/test_v040.mjs  # 全量回归（72 条断言，日志写到系统临时目录 adrift_test_v040.log）
 node tests/test_v041.mjs  # v0.41 行为回归（41 条断言，日志写到系统临时目录 adrift_test_v041.log）
+node tests/test_v042.mjs  # v0.42 行为回归（30 项断言）
 ```
 
 - 所有 JS 模块共享同一个全局作用域，由 `build.mjs` 里的 `SCRIPTS` 清单**按顺序拼接**进同一个 `<script>`，模块间直接调用函数/常量，不需要 import。
@@ -125,7 +131,7 @@ node tests/test_v041.mjs  # v0.41 行为回归（41 条断言，日志写到系�
 
 ## 版本控制（Git）
 
-工程根目录是一个 Git 仓库（默认分支 `main`），每个版本对应一个注释标签 `vX.Y`（已有 `v0.20`），`dist/荒岛求生.html` 一并入库，切到任意标签都能直接打开那一版的成品。
+工程根目录是一个 Git 仓库（默认分支 `main`），每个版本对应一个注释标签 `vX.Y`（最新 `v0.42`），`dist/荒岛求生.html` 一并入库，切到任意标签都能直接打开那一版的成品。
 
 - 远程仓库：`origin` → `https://github.com/chen6497/adrift.git`（GitHub 私有），本地 `main` 已跟踪 `origin/main`。
 - 每轮打完标签后同步远端：`git push --follow-tags`（或 `git push origin main vX`）。
@@ -163,7 +169,7 @@ bash tools/publish.sh     # 先 build，再 lark-cli apps +deploy 到 app_17mkmz
 | 新配方 / 可放置建筑 | `10-data/recipes.js`（可放置设施 `out` 用 `__` 前缀）→ `40-logic/craft.js` 写选址与落位 → `objdef.js` + painter |
 | 新状态/新结局 | `40-logic/update.js` 结算 → `10-data/endings.js` + `40-logic/ending.js` |
 | 难度/商店解锁 | `10-data/diffs.js` / `10-data/shop.js` + `50-ui/start-screen.js` |
-| 改主角形象/动作 | `30-render/player.js`（`FEM` 分支区分男女；开局性别与预览在 `50-ui/start-screen.js`） |
+| 改主角形象/动作 | `30-render/player-sprite.js`（按 `p.gender` 在 `FEMALE_SPRITES` / `MALE_SPRITES` 里取帧，各 73 张；素材在 `src/assets/char-f/` 与 `char-m/`，由 `build.mjs` 内联；开局性别与预览在 `50-ui/start-screen.js`） |
 | 新增一个物种 / 物件 | `objdef.js` 加定义 → `gen.js` 的 `DENSITY` 或 `newgame.js` 加生成 → `objects/` 对应文件注册 painter → `actions.js` 写交互结果 →（需要时）`items.js` 加产物与 `endings.js` 加死因 |
 | 改资源刷新 CD / 加可再生物件 | `10-data/respawn.js` 的 `RESPAWN_CD` 加 / 改游戏分钟数；采走会消失的物件在 `actions.js` 用 `scheduleRespawn(o)`，采空等待的用 `o.avail = false; o.regrow = G.gm + respawnCd(o.t)` |
 | 改风力 / 加庇护所等级 | `10-data/shelters.js` 的 `SHELTERS`（等级、耐久、抗风系数、最低受损风力、完整材料）与 `WIND_DMG_PER_HR`；`40-logic/shelter.js` 的 `rollWind()` 改各天气风力分布；新等级需在 `recipes.js` 加 `__<type>` 配方、`craft.js` 加落位、`objdef.js` + `structures.js` 加 painter |

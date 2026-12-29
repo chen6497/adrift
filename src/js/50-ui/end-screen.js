@@ -3,7 +3,8 @@
  * 结算
  * ========================================================= */
 function showEnding(info) {
-  const e = ENDINGS[info.key];
+  // v0.42：与 ending() 的未知 key 兜底配套，结算页也不能假设 ENDINGS 一定有这个 key
+  const e = ENDINGS[info.key] || { n: '挑战结束', sub: '这一局走到了尽头。', bonus: 0, hint: '', tone: 'neutral', ep: '' };
   const tone = e.tone || 'neutral';
   const panel = document.querySelector('#scr-end .panel');
   if (panel) { panel.classList.remove('tone-win', 'tone-tragic', 'tone-wild', 'tone-neutral'); panel.classList.add('tone-' + tone); }

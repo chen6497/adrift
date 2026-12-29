@@ -554,6 +554,12 @@ select:focus,.txt:focus{border-color:var(--gold);}
   box-shadow:0 3px 0 rgba(190,160,100,.42), 0 8px 18px rgba(8,58,72,.16);}
 
 #scr-menu .menuStack{width:326px;gap:14px;}
+/* v0.42：存档备份入口，放在主按钮下方，不抢「开始/继续」的视觉重心 */
+#scr-menu .menuSaveRow{display:flex;gap:10px;margin-top:-4px;}
+#scr-menu .btn.tiny{font-size:11.5px;font-weight:600;letter-spacing:1px;padding:6px 14px;border-radius:10px;
+  box-shadow:0 2px 0 #d6bf8f, 0 6px 12px rgba(8,58,72,.18), inset 0 1px 0 #fff;opacity:.88;}
+#scr-menu .btn.tiny::after{display:none;}
+#scr-menu .btn.tiny:hover{opacity:1;}
 #scr-menu .btn{position:relative;display:flex;align-items:center;justify-content:center;
   padding:14px 26px;border-radius:16px;font-size:17px;font-weight:700;letter-spacing:3px;
   color:var(--d-ink);background:linear-gradient(180deg,#fffdf6 0%,#f8ecd0 100%);
@@ -734,6 +740,57 @@ select:focus,.txt:focus{border-color:var(--gold);}
   .diffGrid{grid-template-columns:repeat(2,1fr) !important;}
   .footOdo{display:none;}
 }
+
+/* ===== styles/touch.css ===== */
+/* =========================================================
+ * v0.42 触屏操作（虚拟摇杆 + 动作键）
+ *   只在「粗指针 / 支持触摸」且玩家开启时显示。
+ *   HUD 其它元素同步上移，避免压住摇杆与动作键。
+ * ========================================================= */
+#touchUI{display:none;}
+body.touchOn #hud:not(.hidden) #touchUI{display:block;position:absolute;inset:0;pointer-events:none;z-index:6;}
+#touchUI > *{pointer-events:auto;}
+
+#joyBase{position:absolute;left:20px;bottom:96px;width:118px;height:118px;border-radius:50%;
+  background:rgba(12,20,34,.42);border:2px solid rgba(233,196,106,.42);
+  box-shadow:inset 0 0 22px rgba(0,0,0,.3);touch-action:none;user-select:none;}
+#joyBase::before,#joyBase::after{content:"";position:absolute;background:rgba(233,196,106,.16);}
+#joyBase::before{left:50%;top:12%;bottom:12%;width:1px;}
+#joyBase::after{top:50%;left:12%;right:12%;height:1px;}
+#joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;
+  background:radial-gradient(circle at 36% 32%,rgba(255,236,186,.95),rgba(214,166,86,.85));
+  border:2px solid rgba(255,246,220,.8);box-shadow:0 4px 14px rgba(0,0,0,.45);
+  transition:transform .06s linear;pointer-events:none;}
+#joyBase.active{border-color:rgba(255,220,140,.85);}
+
+#touchBtns{position:absolute;right:14px;bottom:88px;width:174px;
+  display:grid;grid-template-columns:repeat(3,54px);grid-auto-rows:54px;gap:6px;justify-content:end;}
+#touchBtns .tb{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:54px;height:54px;border-radius:50%;font-size:15px;font-weight:700;line-height:1;
+  color:#fff3d6;background:rgba(20,30,50,.82);border:1.5px solid rgba(233,196,106,.5);
+  box-shadow:0 4px 12px rgba(0,0,0,.35);touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent;}
+#touchBtns .tb em{font-size:9.5px;font-style:normal;font-weight:500;margin-top:3px;color:#c8d6e8;letter-spacing:0;}
+#touchBtns .tb.on{background:rgba(196,120,44,.9);border-color:#ffd88a;color:#fff;}
+#touchBtns .tb.tbRun{grid-column:3;}
+#touchBtns .tb.tbRun.run{background:rgba(80,140,80,.9);border-color:#a9e2b4;}
+
+/* 触屏布局下把原有 HUD 元素抬离拇指区 */
+body.touchOn #hud:not(.hidden) #hint{bottom:232px;max-width:min(340px,72vw);}
+body.touchOn #hud:not(.hidden) #hudButtons{bottom:232px;}
+body.touchOn #hud:not(.hidden) #bagMeter{bottom:232px;}
+body.touchOn #hud:not(.hidden) #hotbar{bottom:6px;}
+body.touchOn #hud:not(.hidden) .keysTip{display:none;}
+
+/* 横屏矮屏：摇杆与按钮缩小，避免占掉半个屏幕 */
+@media (max-height: 520px){
+  body.touchOn #joyBase{width:96px;height:96px;bottom:60px;left:12px;}
+  body.touchOn #joyKnob{width:40px;height:40px;margin:-20px 0 0 -20px;}
+  body.touchOn #touchBtns{bottom:54px;grid-template-columns:repeat(3,46px);grid-auto-rows:46px;}
+  body.touchOn #touchBtns .tb{width:46px;height:46px;font-size:13px;}
+  body.touchOn #hud:not(.hidden) #hint,
+  body.touchOn #hud:not(.hidden) #hudButtons,
+  body.touchOn #hud:not(.hidden) #bagMeter{bottom:170px;}
+}
 </style>
 </head>
 <body>
@@ -750,6 +807,11 @@ select:focus,.txt:focus{border-color:var(--gold);}
       <button id="btnContinue" class="btn hidden">继续上次的挑战</button>
       <button id="btnShop" class="btn">生存点商店</button>
       <button id="btnCodex" class="btn">图鉴与记录</button>
+    </div>
+    <div class="menuSaveRow">
+      <button id="btnSaveExport" class="btn tiny">↓ 导出存档</button>
+      <button id="btnSaveImport" class="btn tiny">↑ 导入存档</button>
+      <input type="file" id="saveFileInput" accept=".json,application/json" class="hidden">
     </div>
     <div class="menuFoot">落海 → 上岛 → 熬过黑夜 → 等风来</div>
   </div>
@@ -955,7 +1017,7 @@ select:focus,.txt:focus{border-color:var(--gold);}
       <div id="hudMoreMenu" class="hidden">
         <div class="row"><button id="hbRun">走路模式 Shift</button><button id="hbTrain">锻炼 T</button><button id="hbHelp">帮助 ?</button></div>
         <div class="row"><button id="hbBars">隐藏状态栏 H</button><button id="hbMap">地图 M</button><button id="hbTally">刻日 R</button></div>
-        <div class="row"><button id="hbSave">存档</button><button id="hbMusic">音乐 开</button><button id="hbSfx">音效 开</button></div>
+        <div class="row"><button id="hbSave">存档</button><button id="hbMusic">音乐 开</button><button id="hbSfx">音效 开</button><button id="hbTouch" class="hidden">触屏 开</button></div>
         <div class="row"><button id="hbQuit">放弃并返回主界面</button></div>
       </div>
     </div>
@@ -1026,6 +1088,20 @@ select:focus,.txt:focus{border-color:var(--gold);}
           <button id="trialB" class="btn primary"></button>
         </div>
         <div class="trialHint">选择会立刻生效——没有标准答案，只有你想成为什么样的人。</div>
+      </div>
+    </div>
+
+    <!-- ===== 触屏操作：虚拟摇杆 + 动作键（仅粗指针设备且开启时显示） ===== -->
+    <div id="touchUI">
+      <div id="joyBase"><div id="joyKnob"></div></div>
+      <div id="touchBtns">
+        <button class="tb" data-act="interact">F<em>互动</em></button>
+        <button class="tb" data-act="attack">J<em>攻击</em></button>
+        <button class="tb" data-act="kick">K<em>脚踢</em></button>
+        <button class="tb" data-act="dodge">E<em>翻滚</em></button>
+        <button class="tb" data-act="guard">Z<em>格挡</em></button>
+        <button class="tb" data-act="weapon">Q<em>换武器</em></button>
+        <button class="tb tbRun" data-act="run">走<em>走/跑</em></button>
       </div>
     </div>
   </div>
@@ -1321,7 +1397,7 @@ const SHOP_PRICE = {}; SHOP_ITEMS.forEach(s => SHOP_PRICE[s.id] = s.price);
 /* 携带即生效的被动道具 */
 const PASSIVE = { watch: 1, knife: 1, raincoat: 1, tarp: 1, binoc: 1 };
 
-/* ===== js/10-data/endings.js (36 行) ===== */
+/* ===== js/10-data/endings.js (38 行) ===== */
 /* 结局表 */
 /* ---------- 结局 ---------- */
 const ENDINGS = {
@@ -1347,6 +1423,8 @@ const ENDINGS = {
     ep: '那道赤红的尾迹越来越亮，落点红圈就套在你脚下。你听见有人喊快跑——后来才反应过来，那是自己的声音。' },
   feral:   { n: '沦为野人',   sub: '你活了下来，却忘了自己是谁。野性吞没了最后一点人性——从此岛上多了一个只会嘶吼的野人。', bonus: 0, hint: '野性值达到 100（生食、生水、受伤、低精神都会推高野性）', tone: 'wild',
     ep: '你不再刻痕记事，也不再望着海平线等待。第六个黄昏，骨哨声再次响起，你从林子里站起来，迎向那些和你一样的东西。' },
+  wound:   { n: '伤重不治',   sub: '你咬着手背硬扛那股冲动，咬得太深，也太久了。', bonus: 0, hint: '人性试炼里选择硬扛，而生命已经见底', tone: 'tragic',
+    ep: '掌心的血滴在灰烬里，火堆轻轻响了一声。你赢过了那股冲动，却输给了自己留下的伤。天亮时，火还温着，人已经凉了。' },
   rescued: { n: '获救 · 回家', sub: '直升机的轰鸣穿过海风——你点燃的那堆火，他们看见了。', bonus: 15, hint: '救援日当天在火堆旁', tone: 'win',
     ep: '旋翼卷起的风吹散了营火的烟。你回头看了一眼这片岛：窝棚、灰烬、被磨亮的石斧。然后你转过身，走进机舱，把海留在身后。' },
   rafted:  { n: '乘筏离岛',   sub: '木筏推开浅浪，你也没等谁来救——海平线那头，是你自己扎出来的生路。', bonus: 20, hint: '在沙滩浅水边造好木筏，按 F 推筏出海', tone: 'win',
@@ -1356,7 +1434,7 @@ const ENDINGS = {
   islander:{ n: '岛之主人',   sub: '一年又一年，你已经不需要救援，也不再计算日子。', bonus: 25, hint: '无限模式存活 60 天', tone: 'win',
     ep: '石墙上的刻痕密得快要连成一片。你学会看潮、看云、看风，学会和这座岛讲和。有人来问你为什么还留在这儿——你指了指身后的营地，说：家就在这儿。' },
 };
-const ENDING_ORDER = ['rescued', 'rafted', 'missed', 'islander', 'starve', 'thirst', 'cold', 'heat', 'sick', 'insane', 'poison', 'beast', 'raider', 'meteor', 'feral'];
+const ENDING_ORDER = ['rescued', 'rafted', 'missed', 'islander', 'starve', 'thirst', 'cold', 'heat', 'sick', 'insane', 'poison', 'beast', 'raider', 'meteor', 'feral', 'wound'];
 
 /* ===== js/10-data/objdef.js (96 行) ===== */
 /* 场景物件：名称 / 交互动词 / 动画时长 / 是否挡路 */
@@ -2577,7 +2655,7 @@ function movePlayerSmooth(p, dx, dy) {
   return { dx: p.x - ox, dy: p.y - oy, hit };
 }
 
-/* ===== js/20-world/save.js (231 行) ===== */
+/* ===== js/20-world/save.js (290 行) ===== */
 /* 存档读写（localStorage）
  * v0.30 大岛存档压缩：
  *   - map：优先 RLE 游程编码 + base64（880 / 1400 的 % 深海连续区域压缩率极高；短数组回退原字节 base64）
@@ -2687,9 +2765,14 @@ function saveGame() {
   }
 }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
-function loadGame() {
+/* v0.42：区分「没有存档」和「存档读取失败」。旧版两者都返回 null，
+ * 玩家点「继续上次的挑战」只看到「没有找到存档」，明明存档还在却以为丢了。 */
+let LAST_LOAD_ERROR = '';
+function saveSnapshot() { try { return localStorage.getItem(SAVE_KEY); } catch (e) { return null; } }
+function loadFromText(txt) {
   try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    LAST_LOAD_ERROR = '';
+    const s = JSON.parse(txt || 'null');
     if (!s) return null;
     const diff = DIFFS[s.diffKey] || DIFFS.survivor;
     s.diff = diff; s.perk = (CHARS[s.char] || CHARS.survivor).perk;
@@ -2806,9 +2889,63 @@ function loadGame() {
     s._mapEnc = typeof mapEnc === 'string' ? mapEnc : null;
     rebuildWorldIndex(s);   // 建空间桶 / 营火与庇护所索引 / 找回中央巨榕引用
     return s;
-  } catch (e) { return null; }
+  } catch (e) {
+    LAST_LOAD_ERROR = 'corrupt';
+    if (typeof console !== 'undefined' && console.warn) console.warn('[save] 存档读取失败：', e && e.message);
+    return null;
+  }
 }
+function loadGame() { return loadFromText(saveSnapshot()); }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } }
+
+/* ---------- 存档导出 / 导入（v0.42） ----------
+ * 自动存档失败时提示玩家「可先导出」，以前却没有导出入口；
+ * 现在主菜单可以把存档存成 JSON 文件、也能从文件读回来（换浏览器 / 重装不丢进度）。 */
+function exportSaveText() {
+  const txt = saveSnapshot();
+  if (!txt) return null;
+  try {
+    const o = JSON.parse(txt);
+    if (!o || typeof o !== 'object' || !(o.size > 0) || !o.map || !o.player) return null;
+  } catch (e) { return null; }
+  return txt;
+}
+function exportSaveFile() {
+  const txt = exportSaveText();
+  if (!txt) { if (typeof toast === 'function') toast('当前没有可导出的存档。', 'warn'); return false; }
+  try {
+    const blob = new Blob([txt], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '荒岛求生-存档-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) { } }, 1000);
+    if (typeof toast === 'function') toast('存档已导出为 JSON 文件，请妥善保存。', 'good');
+    return true;
+  } catch (e) {
+    if (typeof toast === 'function') toast('导出失败：浏览器不支持下载文件。', 'warn');
+    return false;
+  }
+}
+/* 先把候选存档放进去试读一遍，成功才留下；失败自动回滚到原存档，绝不把旧进度弄丢。 */
+function importSaveText(txt) {
+  if (typeof txt !== 'string' || txt.length > 12 * 1024 * 1024) return { ok: false, reason: '文件内容不是存档，或文件过大' };
+  let parsed;
+  try { parsed = JSON.parse(txt); } catch (e) { return { ok: false, reason: '文件不是有效的 JSON 存档' }; }
+  if (!parsed || typeof parsed !== 'object' || !(parsed.size >= 100 && parsed.size <= 2000) || !parsed.map || !parsed.player) {
+    return { ok: false, reason: '这不像是《荒岛求生》的存档文件' };
+  }
+  const prev = saveSnapshot();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(parsed)); }
+  catch (e) { return { ok: false, reason: '浏览器本地存储不可用' }; }
+  const s = loadFromText(JSON.stringify(parsed));
+  if (!s) {
+    try { if (prev) localStorage.setItem(SAVE_KEY, prev); else clearSave(); } catch (e) { }
+    return { ok: false, reason: '存档已损坏或版本不兼容，已保留原来的存档' };
+  }
+  return { ok: true, state: s };
+}
 
 /* ===== js/30-render/canvas.js (161 行) ===== */
 /* 画布 & 基础绘图原语（油画感绘制工具集） */
@@ -8712,7 +8849,7 @@ function drawStrikeFx(p, sx, sy) {
   ctx.restore();
 }
 
-/* ===== js/30-render/player-sprite.js (311 行) ===== */
+/* ===== js/30-render/player-sprite.js (349 行) ===== */
 /* =========================================================
  * 男女主精灵帧渲染 —— 使用角色设定稿抠图素材（src/assets/char-f/、char-m/）
  *   每人 73 帧：待机五视图 / 侧走 8 / 正走 8 / 背走 8 / 跑 8 /
@@ -8723,16 +8860,35 @@ function drawStrikeFx(p, sx, sy) {
  *   接口：drawPlayerSprite(sx, sy, p, time)，由 drawPlayerAt 分流调用
  * ========================================================= */
 
+/* v0.42：精灵帧改为懒加载 + 后台分批预热。
+ * 旧版在脚本加载时一次性 new Image() 全部 146 张 base64 图，首屏要同步解码掉 4MB 以上的 PNG，
+ * 主菜单还没出来就先卡一下；现在只解码真正用到的帧，进游戏后再分批复位剩下的。 */
+const SPRITE_SRC = { f: (typeof FEMALE_SPRITES !== 'undefined' ? FEMALE_SPRITES : null), m: (typeof MALE_SPRITES !== 'undefined' ? MALE_SPRITES : null) };
 const SPRITE_IMG = { f: {}, m: {} };
-for (const g of ['f', 'm']) {
-  const src = g === 'f' ? FEMALE_SPRITES : MALE_SPRITES;
-  if (!src) continue;
-  for (const k in src) {
-    if (!src[k]) continue;
-    const im = new Image();
-    im.src = src[k];
-    SPRITE_IMG[g][k] = im;
+let SPRITE_WARM = null;
+function spriteImage(g, k) {
+  const cache = SPRITE_IMG[g];
+  let im = cache[k];
+  if (im === undefined) {
+    const src = SPRITE_SRC[g] && SPRITE_SRC[g][k];
+    if (!src) { cache[k] = null; return null; }
+    im = new Image(); im.src = src; cache[k] = im;
   }
+  return (im && im.complete && im.naturalWidth) ? im : null;
+}
+/* 空闲时每次补 6 张，避免玩到一半才现场解码某个动作帧 */
+function spriteWarmup() {
+  if (SPRITE_WARM || typeof setTimeout !== 'function') return;
+  const queue = [];
+  for (const g of ['f', 'm']) for (const k in (SPRITE_SRC[g] || {})) if (!SPRITE_IMG[g][k]) queue.push([g, k]);
+  if (!queue.length) return;
+  SPRITE_WARM = queue;
+  const tick = () => {
+    if (!SPRITE_WARM) return;
+    for (let i = 0; i < 6 && SPRITE_WARM.length; i++) { const [g, k] = SPRITE_WARM.shift(); spriteImage(g, k); }
+    if (SPRITE_WARM.length) setTimeout(tick, 24); else SPRITE_WARM = null;
+  };
+  setTimeout(tick, 80);
 }
 
 const F_SEQ = {
@@ -8757,21 +8913,37 @@ const fSeq = (name, u) => {
 };
 const F_IDLE = { 0: 'idle_side', 1: 'idle_front', '-1': 'idle_back' };
 
-/* ---------- 道具叠加（持械挥击，与角色同比例） ---------- */
-function drawFemaleTool(x, y, ang, wid) {
+/* ---------- 道具叠加（持械挥击，与角色同比例） ----------
+ * v0.42：补齐陨金器。旧版只认 spear / iron_spear / pick / iron_pick / iron_axe，
+ * 金矛、金镐、金斧统统落进默认石斧分支——拿着全岛最强的金矛，挥出来的却是一柄石斧。 */
+const TOOL_STYLE = {
+  stone: { shaft: '#b9a56a', head: '#d9d8ca', axe: '#cdd2d8', pick: '#c2c4ba', edge: '#8f8672' },
+  iron:  { shaft: '#7f8b95', head: '#cfd8df', axe: '#aeb9c2', pick: '#8fa0ab', edge: '#7c8894' },
+  gold:  { shaft: '#c9a44a', head: '#f4dd8e', axe: '#f0d078', pick: '#e8c766', edge: '#a8801f' },
+};
+function toolStyleOf(wid) {
+  return TOOL_STYLE[wid && wid.indexOf('gold_') === 0 ? 'gold' : (wid && wid.indexOf('iron_') === 0 ? 'iron' : 'stone')];
+}
+function drawSpriteTool(x, y, ang, wid) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(ang);
   const OUTC = '#211817';
-  if (wid === 'spear' || wid === 'iron_spear') {
+  const C = toolStyleOf(wid);
+  const kind = /spear$/.test(wid) ? 'spear' : /pick$/.test(wid) ? 'pick' : /axe$/.test(wid) ? 'axe' : wid;
+  if (kind === 'spear') {
     ctx.strokeStyle = OUTC; ctx.lineWidth = 3.4;
     ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, -38); ctx.stroke();
-    ctx.strokeStyle = wid === 'iron_spear' ? '#7f8b95' : '#b9a56a'; ctx.lineWidth = 2.0;
+    ctx.strokeStyle = C.shaft; ctx.lineWidth = 2.0;
     ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, -38); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-3.8, -36); ctx.lineTo(0, -48); ctx.lineTo(3.8, -36); ctx.closePath();
-    ctx.fillStyle = wid === 'iron_spear' ? '#cfd8df' : '#d9d8ca'; ctx.fill();
+    ctx.fillStyle = C.head; ctx.fill();
     ctx.strokeStyle = OUTC; ctx.lineWidth = 1.5; ctx.stroke();
-  } else if (wid === 'knife') {
+    if (C === TOOL_STYLE.gold) {   // 金矛多一道刃口高光，读得出是最高级
+      ctx.strokeStyle = '#fff6cf'; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(-0.6, -44); ctx.lineTo(-1.6, -36.5); ctx.stroke();
+    }
+  } else if (kind === 'knife') {
     ctx.strokeStyle = OUTC; ctx.lineWidth = 3.6;
     ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(0, -6); ctx.stroke();
     ctx.strokeStyle = '#7a4a28'; ctx.lineWidth = 2.2;
@@ -8780,14 +8952,14 @@ function drawFemaleTool(x, y, ang, wid) {
     ctx.quadraticCurveTo(2.6, -13, 2.2, -6); ctx.closePath();
     ctx.fillStyle = '#d5dae0'; ctx.fill();
     ctx.strokeStyle = OUTC; ctx.lineWidth = 1.4; ctx.stroke();
-  } else if (wid === 'torch') {
+  } else if (kind === 'torch') {
     ctx.strokeStyle = OUTC; ctx.lineWidth = 3.8;
     ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -15); ctx.stroke();
     ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 2.3;
     ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -15); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(0, -19, 2.8, 4.4, 0, 0, 6.2832); ctx.fillStyle = '#f0a23c'; ctx.fill();
     ctx.beginPath(); ctx.ellipse(0, -21, 1.4, 2.4, 0, 0, 6.2832); ctx.fillStyle = '#ffe58a'; ctx.fill();
-  } else if (wid === 'pick' || wid === 'iron_pick') {
+  } else if (kind === 'pick') {
     ctx.strokeStyle = OUTC; ctx.lineWidth = 4.2;
     ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -20); ctx.stroke();
     ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 2.6;
@@ -8795,29 +8967,32 @@ function drawFemaleTool(x, y, ang, wid) {
     ctx.beginPath(); ctx.moveTo(-8, -18); ctx.quadraticCurveTo(0, -25, 8, -18);
     ctx.strokeStyle = OUTC; ctx.lineWidth = 4.2; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-8, -18); ctx.quadraticCurveTo(0, -25, 8, -18);
-    ctx.strokeStyle = wid === 'iron_pick' ? '#8fa0ab' : '#c2c4ba'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = C.pick; ctx.lineWidth = 2.5; ctx.stroke();
   } else {
-    // 石斧（默认）
+    // 斧（石 / 铁 / 金）
     ctx.strokeStyle = OUTC; ctx.lineWidth = 4.2;
     ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -20); ctx.stroke();
     ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 2.6;
     ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(0, -20); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-2, -20); ctx.quadraticCurveTo(10, -22, 11, -11);
     ctx.quadraticCurveTo(5, -12, -2, -10); ctx.closePath();
-    ctx.fillStyle = wid === 'iron_axe' ? '#aeb9c2' : '#cdd2d8'; ctx.fill();
+    ctx.fillStyle = C.axe; ctx.fill();
     ctx.strokeStyle = OUTC; ctx.lineWidth = 1.7; ctx.stroke();
+    ctx.strokeStyle = C.edge; ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.moveTo(1, -19); ctx.quadraticCurveTo(9, -20, 10, -12); ctx.stroke();
   }
   ctx.restore();
 }
+/* 兼容旧调用名（女主时代的命名，现在男女共用） */
+function drawFemaleTool(x, y, ang, wid) { return drawSpriteTool(x, y, ang, wid); }
 
 function drawPlayerSprite(sx, sy, p, time) {
   const gender = p.gender === 'f' ? 'f' : 'm';
-  const imgs = SPRITE_IMG[gender];
-  const sImg = k => {
-    const im = imgs[k];
-    return im && im.complete && im.naturalWidth ? im : null;
-  };
-  if (!sImg(F_IDLE[0]) && !sImg(F_IDLE[1]) && !sImg('walk_00')) return false;
+  const sImg = k => spriteImage(gender, k);
+  const hasSrc = k => !!(SPRITE_SRC[gender] && SPRITE_SRC[gender][k]);
+  // 素材不存在才回退手绘模型；只是“还没解码完”时绝不能闪回手绘小人
+  if (!hasSrc(F_IDLE[0]) && !hasSrc(F_IDLE[1]) && !hasSrc('walk_00')) return false;
+  spriteWarmup();
 
   const dir = p.dirv === undefined ? 0 : p.dirv;   // 0 侧面 / 1 正面 / -1 背面
   const moving = !!p.moving;
@@ -11648,7 +11823,7 @@ function addObj(t, x, y, extra) {
   return registerObj(o);
 }
 
-/* ===== js/40-logic/guide.js (172 行) ===== */
+/* ===== js/40-logic/guide.js (201 行) ===== */
 /* =========================================================
  * v0.38 生存指引任务链（HUD 左侧引导卡 + 方向箭头）
  *   不强制、不锁进度，只告诉新手「下一步最值得做什么」。
@@ -11667,6 +11842,27 @@ function guideNearestObj(tList, maxR) {
   }
   return best;
 }
+/* v0.42：指引卡由 HUD 每 0.1 秒调用一次，而终局的「木筏落点」要扫整张地图
+ * （巨型岛 1400×1400 → 约 49 万格），补给箱 / 老秦营地还要各扫一遍全部物件。
+ * 这些目标位置不会在 1 秒内变化，按「世界实例 + 时间 + 玩家位移」做只读结果缓存：
+ * 最坏每秒算一次，常规路径只算字符串，玩法与箭头指向完全不变。 */
+const GUIDE_CACHE = { world: null, at: -1e9, x: -1e9, y: -1e9, vals: Object.create(null) };
+function guideCached(key, fn) {
+  const c = GUIDE_CACHE;
+  const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  const p = G && G.player;
+  const moved = p ? Math.abs(p.x - c.x) + Math.abs(p.y - c.y) : 1e9;
+  if (c.world !== G || now - c.at > 1400 || moved > 6) {
+    c.world = G; c.at = now; c.x = p ? p.x : 0; c.y = p ? p.y : 0;
+    c.vals = Object.create(null);
+  }
+  if (!(key in c.vals)) c.vals[key] = fn();
+  return c.vals[key];
+}
+/* 可烤食材清单是常量，原来每次刷 HUD 都重新拼一次数组 */
+const GUIDE_RAW_FOOD = ['fish_raw', 'crab', 'shrimp', 'shell', 'mushroom', 'coconut', 'potato', 'banana', 'rabbit', 'berry', 'pandan', 'glasswort', 'seaweed', 'acorn', 'turtle_egg', 'barnacle']
+  .concat(Object.keys(ITEMS)).filter((id, i, arr) => arr.indexOf(id) === i && ITEMS[id] && ITEMS[id].k === 'food' && ITEMS[id].cook);
+
 function guideArrow(tx, ty) {
   const p = G.player;
   const dx = tx - p.x, dy = ty - p.y;
@@ -11718,10 +11914,8 @@ function findGuideStep() {
   // 3. 吃第一顿熟食
   if (!f.firstCook) {
     let fire = guideNearestObj(['campfire', 'stove'], 36);
-    const litFire = (fire && fire.lit) ? fire : (G.objs.find(o => (o.t === 'campfire' || o.t === 'stove') && o.lit) || null);
-    const rawIds = ['fish_raw', 'crab', 'shrimp', 'shell', 'mushroom', 'coconut', 'potato', 'banana', 'rabbit', 'berry', 'pandan', 'glasswort', 'seaweed', 'acorn', 'turtle_egg', 'barnacle']
-      .concat(Object.keys(ITEMS)).filter((id, i, arr) => arr.indexOf(id) === i && ITEMS[id] && ITEMS[id].k === 'food' && ITEMS[id].cook);
-    let rawOwned = rawIds.find(id => invCount(id) > 0);
+    const litFire = (fire && fire.lit) ? fire : guideCached('litFire', () => G.objs.find(o => (o.t === 'campfire' || o.t === 'stove') && o.lit) || null);
+    let rawOwned = GUIDE_RAW_FOOD.find(id => invCount(id) > 0);
     let target = litFire || fire;
     let desc = '带着一份能烤的食物到燃着的营火/泥灶旁按 F 烤熟（生食涨野性还容易生病）。';
     if (!rawOwned) {
@@ -11744,24 +11938,26 @@ function findGuideStep() {
   }
   // 5. 岩山石窟
   if (!f.foundMountain) {
-    const cave = guideNearestObj(['cave'], 9999);
+    const cave = guideCached('cave', () => guideNearestObj(['cave'], 9999));
     return { n: 5, total: 8, key: 'foundMountain', title: '去岩山探石窟', desc: '岛中央岩山藏着 2~3 处可凿的石窟，带上石镐去凿开能翻出石料、绳索与铁片。', target: cave, done: false };
   }
   // 6. 遇难者补给箱（先找到 2 个，剩下靠老秦指路或自己探索）
   const total = G.cacheTotal || 0, got = f.cachesFound || 0;
   if (total && got < Math.min(total, 2)) {
-    const cache = guideNearestObj(['cache'], 9999);
-    let best = null, bd = 1e9;
-    for (const o of G.objs) {
-      if (o.t !== 'cache' || o.looted) continue;
-      const d = Math.hypot(o.x - G.player.x, o.y - G.player.y);
-      if (d < bd) { bd = d; best = o; }
-    }
+    const best = guideCached('cache', () => {
+      let b = null, bd = 1e9;
+      for (const o of G.objs) {
+        if (o.t !== 'cache' || o.looted) continue;
+        const d = Math.hypot(o.x - G.player.x, o.y - G.player.y);
+        if (d < bd) { bd = d; b = o; }
+      }
+      return b;
+    });
     return { n: 6, total: 8, key: 'caches', title: `搜遇难者补给箱 ${got}/${total}`, desc: '岛上散落着前人留下的铁皮补给箱：按 F 撬开，能拿到干粮、破布、铁片与手写线索。', target: best, done: false };
   }
   // 7. 认识漂流者老秦
   if (!f.npcMet) {
-    const npc = G.objs.find(o => o.t === 'npc_camp') || null;
+    const npc = guideCached('npc', () => G.objs.find(o => o.t === 'npc_camp') || null);
     return { n: 7, total: 8, key: 'npc', title: '找到漂流者老秦', desc: '岛的另一头住着老秦。找到他的营地按 F 交谈：能听故事、交换补给、打听补给箱位置，还能分他熟食守住人性。', target: npc, done: false };
   }
   // 8. 迎战第一波野人或主动离岛
@@ -11776,36 +11972,44 @@ function findGuideStep() {
   return { n: 8, total: 8, key: 'endgame', title: '自由求生', desc: '没有救援船了——活下去，或者扎一只木筏自己离开。', target: guideFindRaftSpot(), done: true };
 }
 function guideFindRaftSpot() {
-  if (!G || !G.player) return null;
-  const p = G.player;
-  if (G.objs.some(o => o.t === 'raft')) return G.objs.find(o => o.t === 'raft');
-  let best = null, bd = 1e9;
-  for (let y = 1; y < G.size - 1; y += 2) for (let x = 1; x < G.size - 1; x += 2) {
-    if (G.map[y * G.size + x] !== T.SAND) continue;
-    let nearSea = false;
-    for (let dy = -2; dy <= 2 && !nearSea; dy++) for (let dx = -2; dx <= 2; dx++) {
-      const nx = x + dx, ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= G.size || ny >= G.size) continue;
-      if (G.map[ny * G.size + nx] === T.SHALLOW) { nearSea = true; break; }
+  return guideCached('raftSpot', () => {
+    if (!G || !G.player) return null;
+    const p = G.player;
+    for (const o of G.objs) if (o.t === 'raft') return o;   // 木筏已造好就直接指过去（原来 some + find 扫两遍）
+    let best = null, bd = 1e9;
+    for (let y = 1; y < G.size - 1; y += 2) for (let x = 1; x < G.size - 1; x += 2) {
+      if (G.map[y * G.size + x] !== T.SAND) continue;
+      let nearSea = false;
+      for (let dy = -2; dy <= 2 && !nearSea; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= G.size || ny >= G.size) continue;
+        if (G.map[ny * G.size + nx] === T.SHALLOW) { nearSea = true; break; }
+      }
+      if (!nearSea) continue;
+      const d = Math.hypot(x - p.x, y - p.y);
+      if (d < bd) { bd = d; best = { x, y }; }
     }
-    if (!nearSea) continue;
-    const d = Math.hypot(x - p.x, y - p.y);
-    if (d < bd) { bd = d; best = { x, y }; }
-  }
-  return best;
+    return best;
+  });
 }
+let GUIDE_LAYOUT_AT = -1e9;
 function updateGuideCard() {
   if (!G) return;
   const card = $('guideCard'); if (!card) return;
-  // v0.40：窄屏下提示条会盖住指引卡——按提示条实际底边动态下移，文案不变也每帧重排
-  card.style.top = '';
-  const toasts = $('toasts');
-  if (toasts) {
-    const tb = toasts.getBoundingClientRect(), cb = card.getBoundingClientRect();
-    if (tb.height > 0 && tb.bottom + 6 > cb.top && tb.left < cb.right + 8) {
-      const host = card.offsetParent || card.parentElement;
-      const hb = host ? host.getBoundingClientRect() : { top: 0 };
-      card.style.top = Math.round(tb.bottom + 8 - hb.top) + 'px';
+  // v0.40：窄屏下提示条会盖住指引卡——按提示条实际底边动态下移。
+  // v0.42：getBoundingClientRect 会强制回流，原来每 0.1 秒测两次；节流到 0.25 秒一次。
+  const nowL = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  if (nowL - GUIDE_LAYOUT_AT > 250) {
+    GUIDE_LAYOUT_AT = nowL;
+    card.style.top = '';
+    const toasts = $('toasts');
+    if (toasts) {
+      const tb = toasts.getBoundingClientRect(), cb = card.getBoundingClientRect();
+      if (tb.height > 0 && tb.bottom + 6 > cb.top && tb.left < cb.right + 8) {
+        const host = card.offsetParent || card.parentElement;
+        const hb = host ? host.getBoundingClientRect() : { top: 0 };
+        card.style.top = Math.round(tb.bottom + 8 - hb.top) + 'px';
+      }
     }
   }
   const step = findGuideStep();
@@ -15658,12 +15862,19 @@ function landmarkTick() {
   }
 }
 
-/* ===== js/40-logic/ending.js (42 行) ===== */
+/* ===== js/40-logic/ending.js (49 行) ===== */
 /* ---------- 结局与结算 ---------- */
 function ending(key) {
   if (!G || G.over) return;
   G.over = true; G.endKey = key;
-  const e = ENDINGS[key];
+  // v0.42：结局 key 写错不再让结算整个崩掉（v0.41 及以前 ending('wound') 会在这里抛 TypeError，
+  // 玩家拿不到生存点、也看不到结局画面）。未知 key 回退成一条通用结局，并在控制台留痕。
+  let e = ENDINGS[key];
+  if (!e) {
+    if (typeof console !== 'undefined' && console.warn) console.warn('[ending] 未注册的结局 key：', key);
+    e = { n: '挑战结束', sub: '这一局走到了尽头。', bonus: 0, hint: '', tone: 'neutral', ep: '' };
+    G.endKey = key = 'unknown';
+  }
   const day = dayOf(G), daysDone = Math.floor(G.gm / 1440);
   const mult = G.diff.mult || 1;
   const base = daysDone * mult;
@@ -16615,13 +16826,14 @@ function renderCodex() {
     <div style="margin-top:4px">${firstsHtml}</div>`;
 }
 
-/* ===== js/50-ui/end-screen.js (75 行) ===== */
+/* ===== js/50-ui/end-screen.js (76 行) ===== */
 /* 结局结算界面 */
 /* =========================================================
  * 结算
  * ========================================================= */
 function showEnding(info) {
-  const e = ENDINGS[info.key];
+  // v0.42：与 ending() 的未知 key 兜底配套，结算页也不能假设 ENDINGS 一定有这个 key
+  const e = ENDINGS[info.key] || { n: '挑战结束', sub: '这一局走到了尽头。', bonus: 0, hint: '', tone: 'neutral', ep: '' };
   const tone = e.tone || 'neutral';
   const panel = document.querySelector('#scr-end .panel');
   if (panel) { panel.classList.remove('tone-win', 'tone-tragic', 'tone-wild', 'tone-neutral'); panel.classList.add('tone-' + tone); }
@@ -18146,14 +18358,146 @@ function toggleRunMode() {
   toast(G.player.runMode ? '已切换为跑步模式（再按 Shift 切回走路）' : '已切换为走路模式（再按 Shift 切换跑步）', 'good');
 }
 
-/* ===== js/50-ui/bindings.js (82 行) ===== */
+/* ===== js/50-ui/touch.js (125 行) ===== */
+/* =========================================================
+ * v0.42 触屏操作（虚拟摇杆 + 动作键）
+ *   原来只支持 WASD / 字母键，手机、平板打开就动不了、也点不了攻击。
+ *   这里不改输入系统的内核，只把触屏事件映射到 KEYS 与现有动作函数，
+ *   所以键鼠玩家的手感、判定、招架窗口全部保持不变。
+ * ========================================================= */
+const TOUCH_PREF_KEY = 'hdsq_touch_v1';
+let TOUCH_ENABLED = false;
+let JOY_POINTER = null;
+
+function touchAvailable() {
+  if (typeof window === 'undefined') return false;
+  const nav = (typeof navigator !== 'undefined') ? navigator : {};
+  return ('ontouchstart' in window) || (nav.maxTouchPoints > 0) ||
+    !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+}
+function touchReleaseAll() {
+  if (typeof KEYS !== 'undefined') { KEYS.w = KEYS.a = KEYS.s = KEYS.d = KEYS.z = false; }
+  JOY_POINTER = null;
+  const knob = $('joyKnob'), base = $('joyBase');
+  if (knob) knob.style.transform = '';
+  if (base) base.classList.remove('active');
+  const btns = $('touchBtns');
+  if (btns && btns.querySelectorAll) btns.querySelectorAll('.tb').forEach(b => b.classList.remove('on'));
+}
+function touchSetEnabled(on) {
+  TOUCH_ENABLED = !!on;
+  try { localStorage.setItem(TOUCH_PREF_KEY, TOUCH_ENABLED ? '1' : '0'); } catch (e) { }
+  const body = document.body;
+  if (body && body.classList) body.classList.toggle('touchOn', touchAvailable() && TOUCH_ENABLED);
+  const b = $('hbTouch');
+  if (b) {
+    b.classList.toggle('hidden', !touchAvailable());
+    b.textContent = (TOUCH_ENABLED ? '触屏 关' : '触屏 开');
+    b.classList.toggle('on', TOUCH_ENABLED);
+  }
+  if (!TOUCH_ENABLED) touchReleaseAll();
+}
+/* 摇杆：屏幕方向 → 与 WASD 完全相同的 KEYS，走/跑、禁足、格挡等逻辑无需改动 */
+function touchJoyMove(dx, dy) {
+  const base = $('joyBase'); if (!base) return;
+  const r = Math.max(20, (base.offsetWidth ? base.offsetWidth / 2 : 59)) - 24;
+  const len = Math.hypot(dx, dy), lim = Math.min(len, r);
+  const nx = len ? dx / len * lim : 0, ny = len ? dy / len * lim : 0;
+  const knob = $('joyKnob');
+  if (knob) knob.style.transform = 'translate(' + nx.toFixed(1) + 'px,' + ny.toFixed(1) + 'px)';
+  const ax = nx / r, ay = ny / r, th = 0.34;
+  KEYS.w = ay < -th; KEYS.s = ay > th; KEYS.a = ax < -th; KEYS.d = ax > th;
+}
+const TOUCH_ACTIONS = {
+  interact: () => { if (typeof tryInteract === 'function') tryInteract(); },
+  attack: () => { if (typeof tryStrike === 'function') tryStrike('hand'); },
+  kick: () => { if (typeof tryStrike === 'function') tryStrike('kick'); },
+  dodge: () => { if (typeof tryDodge === 'function') tryDodge(); },
+  weapon: () => { if (typeof cycleWeapon === 'function') cycleWeapon(); },
+  run: () => { if (typeof toggleRunMode === 'function') toggleRunMode(); },
+};
+function initTouchUI() {
+  let pref = null;
+  try { pref = localStorage.getItem(TOUCH_PREF_KEY); } catch (e) { }
+  // 触屏设备默认开启；没有触摸的设备完全不显示（也不占用屏幕）
+  touchSetEnabled(touchAvailable() ? (pref !== '0') : false);
+
+  const base = $('joyBase');
+  if (base && base.addEventListener) {
+    const center = () => {
+      const r = base.getBoundingClientRect ? base.getBoundingClientRect() : { left: 0, top: 0, width: 118, height: 118 };
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    };
+    base.addEventListener('pointerdown', e => {
+      if (!TOUCH_ENABLED || JOY_POINTER !== null) return;
+      JOY_POINTER = e.pointerId === undefined ? 1 : e.pointerId;
+      const c = center();
+      base.classList.add('active');
+      if (base.setPointerCapture && e.pointerId !== undefined) { try { base.setPointerCapture(e.pointerId); } catch (err) { } }
+      touchJoyMove((e.clientX || 0) - c.x, (e.clientY || 0) - c.y);
+      e.preventDefault();
+    });
+    base.addEventListener('pointermove', e => {
+      if (JOY_POINTER === null || (e.pointerId !== undefined && e.pointerId !== JOY_POINTER)) return;
+      const c = center();
+      touchJoyMove((e.clientX || 0) - c.x, (e.clientY || 0) - c.y);
+      e.preventDefault();
+    });
+    const end = e => {
+      if (JOY_POINTER === null || (e.pointerId !== undefined && e.pointerId !== JOY_POINTER)) return;
+      JOY_POINTER = null;
+      touchJoyMove(0, 0);
+      base.classList.remove('active');
+    };
+    base.addEventListener('pointerup', end);
+    base.addEventListener('pointercancel', end);
+    base.addEventListener('lostpointercapture', end);
+  }
+
+  const btns = $('touchBtns');
+  if (btns && btns.addEventListener) {
+    btns.addEventListener('pointerdown', e => {
+      const b = e.target && e.target.closest ? e.target.closest('.tb') : null;
+      if (!b || !TOUCH_ENABLED) return;
+      const act = b.dataset && b.dataset.act;
+      b.classList.add('on');
+      if (act === 'guard') KEYS.z = true;
+      else if (TOUCH_ACTIONS[act]) TOUCH_ACTIONS[act]();
+      e.preventDefault();
+    });
+    const release = e => {
+      const b = e.target && e.target.closest ? e.target.closest('.tb') : null;
+      if (!b) return;
+      b.classList.remove('on');
+      if (b.dataset && b.dataset.act === 'guard') KEYS.z = false;
+    };
+    btns.addEventListener('pointerup', release);
+    btns.addEventListener('pointercancel', release);
+    btns.addEventListener('pointerleave', release);
+  }
+  // 切后台 / 失焦时松开全部触屏键，避免回来后人物自己一直走
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('blur', touchReleaseAll);
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', () => { if (document.hidden) touchReleaseAll(); });
+  }
+  const hb = $('hbTouch');
+  if (hb) hb.onclick = () => touchSetEnabled(!TOUCH_ENABLED);
+}
+
+/* ===== js/50-ui/bindings.js (106 行) ===== */
 /* =========================================================
  * 事件绑定
  * ========================================================= */
 $('btnNew').onclick = openStart;
 $('btnBackStart').onclick = () => { refreshMenu(); showScreen('menu'); };
 $('btnContinue').onclick = () => {
-  const s = loadGame(); if (!s) { toast('没有找到存档。'); return; }
+  const s = loadGame();
+  if (!s) {
+    toast(LAST_LOAD_ERROR === 'corrupt'
+      ? '存档读取失败：文件可能已损坏或版本不兼容。原存档没有被删除，可用「导出存档」备份后排查。'
+      : '没有找到存档。', 'warn');
+    return;
+  }
   G = s; G.paused = false; G.speed = 1;
   buildTerrainCanvas(G);
   buildStatsDom(); showScreen('game'); buildHotbar(); updateHUD(true); syncSpeedBtns(); updateRunModeUI();
@@ -18171,8 +18515,26 @@ $('btnGo').onclick = () => {
   const daySec = +$('selDayLen').value || 240;
   const seedTxt = $('inpSeed').value.trim();
   const seedInt = seedTxt ? seedFromStr(seedTxt) : Math.floor(rnd() * 1000000);
+  // v0.42：新局会覆盖自动存档，先让玩家有机会导出备份，避免一按「启程」就丢掉上一局
+  if (hasSave() && !confirm('已经有一局进行中的存档，开始新挑战会覆盖它。\n想保留的话请先返回主界面点「导出存档」备份。确定继续吗？')) return;
   if (hasSave()) clearSave();
   startCG({ days, size, rich, daySec, diffKey: startSel.diffKey, gender: startSel.gender, char: startSel.char, carry: startSel.carry.slice(0, d.slots), seedInt });
+};
+/* v0.42：存档导出 / 导入 —— 换浏览器、清缓存前都能把进度带走 */
+$('btnSaveExport').onclick = () => exportSaveFile();
+$('btnSaveImport').onclick = () => { const i = $('saveFileInput'); if (i) { i.value = ''; i.click(); } };
+$('saveFileInput').onchange = e => {
+  const f = e.target && e.target.files && e.target.files[0]; if (!f) return;
+  if (hasSave() && !confirm('导入会覆盖当前进行中的存档（不会删除生存点等图鉴记录）。建议先「导出存档」备份。确定导入吗？')) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const r = importSaveText(String(rd.result || ''));
+    if (!r.ok) { toast('导入失败：' + r.reason, 'warn'); return; }
+    refreshMenu();
+    toast('存档导入成功，点「继续上次的挑战」即可回到岛上。', 'good');
+  };
+  rd.onerror = () => toast('读取文件失败，请重试。', 'warn');
+  rd.readAsText(f);
 };
 $('cgSkip').onclick = () => { if (curScreen === 'cg') startGame(cg.pending); };
 $('btnCloseCraft').onclick = () => toggleCraft();
@@ -18229,13 +18591,14 @@ document.querySelectorAll('#speedBtns button').forEach(b => {
   b.onclick = () => { if (!G) return; G.speed = +b.dataset.sp; syncSpeedBtns(); };
 });
 
-/* ===== js/50-ui/boot.js (15 行) ===== */
+/* ===== js/50-ui/boot.js (16 行) ===== */
 /* =========================================================
  * 初始化
  * ========================================================= */
 loadMeta();
 buildSprites();
 initHudBars();
+initTouchUI();            // v0.42：触屏设备装虚拟摇杆与动作键（无触摸设备不显示）
 audioLoadPrefs();          // v0.29：读取音乐 / 音效开关
 audioInstallUnlock();      // 首次点击 / 按键时解锁 WebAudio
 audioRefreshUI();

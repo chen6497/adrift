@@ -226,8 +226,13 @@ s = ev(`(() => {
   const N = G.size, tx = 80, ty = 80;
   const gi = G.grid[ty * N + tx]; if (gi >= 0) removeObj(G.objs[gi]);
   registerObj(makeShelterObj('stonehouse', 0, tx, ty));
-  let near8 = 0, near4 = 0;
-  for (let i = 0; i < 400; i++) { const t = findMeteorTarget(); const d = Math.hypot(t.x - tx, t.y - ty); if (d < 8) near8++; if (d < 4) near4++; }
+  // v0.42：世界里本来还有 5 个补给箱 + 老秦营地，25% 分支会在 7 个目标里随机挑，
+  // 落到这间石木屋 4 格内的期望只有 ~14 次，偶尔掉到 8 次就误报成回归。
+  // 这里把其余营地目标排除，让断言验证「25% 分支确实生效且真砸到营地」，不再赌随机数。
+  for (const o of G.objs) if (o.t === 'cache') o.looted = true;
+  const npc = G.objs.find(o => o.t === 'npc_camp'); if (npc) removeObj(npc);
+  let near8 = 0, near4 = 0, campHits = 0;
+  for (let i = 0; i < 400; i++) { const t = findMeteorTarget(); if (t.camp) campHits++; const d = Math.hypot(t.x - tx, t.y - ty); if (d < 8) near8++; if (d < 4) near4++; }
   // 补给箱金子比例 + 保底：多开几局统计
   let gold = 0, total = 0, hasFallback = true;
   for (let k = 0; k < 12; k++) {
@@ -239,10 +244,10 @@ s = ev(`(() => {
   const raiderSrc = ${JSON.stringify(readFileSync(join(ROOT, 'src/js/40-logic/raiders.js'), 'utf8'))};
   const raiderData = ${JSON.stringify(readFileSync(join(ROOT, 'src/js/10-data/raiders.js'), 'utf8'))};
   // v0.41：运行时已改为读取数据表 ch.p，断言同步检查数据表 0.35 与读取逻辑（不再要求硬编码字面量）
-  return { near8, near4, gold, total, hasFallback, elite35: raiderData.includes("id: 'gold', n: 1, p: 0.35") && raiderSrc.includes('rnd() < ch.p') };
+  return { near8, near4, campHits, gold, total, hasFallback, elite35: raiderData.includes("id: 'gold', n: 1, p: 0.35") && raiderSrc.includes('rnd() < ch.p') };
 })()`);
 log('meteor/gold', s);
-assert(s.near4 > 10 && s.near8 >= s.near4, 'v0.40 陨石 25% 直冲营地：400 次采样中 ' + s.near4 + ' 次落在营地 4 格内（8 格内 ' + s.near8 + ' 次），不再是零命中假宣传');
+assert(s.campHits >= 60 && s.near4 > 10 && s.near8 >= s.near4, 'v0.40 陨石 25% 直冲营地：400 次采样中 ' + s.campHits + ' 次走营地分支、' + s.near4 + ' 次落在营地 4 格内（8 格内 ' + s.near8 + ' 次），不再是零命中假宣传');
 assert(s.gold >= 12 && s.gold < s.total * 0.45 && s.hasFallback, '补给箱含金约 1/4 且每局保底至少 1 箱（12 局共 ' + s.gold + '/' + s.total + '）');
 assert(s.elite35, '精英野人掉金概率改为 35%');
 

@@ -107,9 +107,14 @@ function saveGame() {
   }
 }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
-function loadGame() {
+/* v0.42：区分「没有存档」和「存档读取失败」。旧版两者都返回 null，
+ * 玩家点「继续上次的挑战」只看到「没有找到存档」，明明存档还在却以为丢了。 */
+let LAST_LOAD_ERROR = '';
+function saveSnapshot() { try { return localStorage.getItem(SAVE_KEY); } catch (e) { return null; } }
+function loadFromText(txt) {
   try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    LAST_LOAD_ERROR = '';
+    const s = JSON.parse(txt || 'null');
     if (!s) return null;
     const diff = DIFFS[s.diffKey] || DIFFS.survivor;
     s.diff = diff; s.perk = (CHARS[s.char] || CHARS.survivor).perk;
@@ -226,6 +231,60 @@ function loadGame() {
     s._mapEnc = typeof mapEnc === 'string' ? mapEnc : null;
     rebuildWorldIndex(s);   // 建空间桶 / 营火与庇护所索引 / 找回中央巨榕引用
     return s;
-  } catch (e) { return null; }
+  } catch (e) {
+    LAST_LOAD_ERROR = 'corrupt';
+    if (typeof console !== 'undefined' && console.warn) console.warn('[save] 存档读取失败：', e && e.message);
+    return null;
+  }
 }
+function loadGame() { return loadFromText(saveSnapshot()); }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } }
+
+/* ---------- 存档导出 / 导入（v0.42） ----------
+ * 自动存档失败时提示玩家「可先导出」，以前却没有导出入口；
+ * 现在主菜单可以把存档存成 JSON 文件、也能从文件读回来（换浏览器 / 重装不丢进度）。 */
+function exportSaveText() {
+  const txt = saveSnapshot();
+  if (!txt) return null;
+  try {
+    const o = JSON.parse(txt);
+    if (!o || typeof o !== 'object' || !(o.size > 0) || !o.map || !o.player) return null;
+  } catch (e) { return null; }
+  return txt;
+}
+function exportSaveFile() {
+  const txt = exportSaveText();
+  if (!txt) { if (typeof toast === 'function') toast('当前没有可导出的存档。', 'warn'); return false; }
+  try {
+    const blob = new Blob([txt], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '荒岛求生-存档-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) { } }, 1000);
+    if (typeof toast === 'function') toast('存档已导出为 JSON 文件，请妥善保存。', 'good');
+    return true;
+  } catch (e) {
+    if (typeof toast === 'function') toast('导出失败：浏览器不支持下载文件。', 'warn');
+    return false;
+  }
+}
+/* 先把候选存档放进去试读一遍，成功才留下；失败自动回滚到原存档，绝不把旧进度弄丢。 */
+function importSaveText(txt) {
+  if (typeof txt !== 'string' || txt.length > 12 * 1024 * 1024) return { ok: false, reason: '文件内容不是存档，或文件过大' };
+  let parsed;
+  try { parsed = JSON.parse(txt); } catch (e) { return { ok: false, reason: '文件不是有效的 JSON 存档' }; }
+  if (!parsed || typeof parsed !== 'object' || !(parsed.size >= 100 && parsed.size <= 2000) || !parsed.map || !parsed.player) {
+    return { ok: false, reason: '这不像是《荒岛求生》的存档文件' };
+  }
+  const prev = saveSnapshot();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(parsed)); }
+  catch (e) { return { ok: false, reason: '浏览器本地存储不可用' }; }
+  const s = loadFromText(JSON.stringify(parsed));
+  if (!s) {
+    try { if (prev) localStorage.setItem(SAVE_KEY, prev); else clearSave(); } catch (e) { }
+    return { ok: false, reason: '存档已损坏或版本不兼容，已保留原来的存档' };
+  }
+  return { ok: true, state: s };
+}
