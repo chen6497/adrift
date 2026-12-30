@@ -43,8 +43,8 @@ function pickBeast(roll) {
   for (const k of BEAST_ORDER) { acc += BEASTS[k].weight; if (r < acc) return k; }
   return BEAST_ORDER[BEAST_ORDER.length - 1];
 }
-/* 单次概率判定：命中返回野兽 id 并把概率重置为初始值；未命中则概率翻倍（封顶 100%，第 1 夜封顶 50%）
- * v0.38：第 1 夜整夜最多袭击 1 次（给新手留出点火/躲进庇护所的反应窗口） */
+/* 单次概率判定：命中返回野兽 id 并把概率重置为初始值；未命中则概率翻倍（封顶 100%）
+ * v0.43：第 1 夜完全不刷夜兽（BEAST_FIRST_NIGHT_CAP=0、BEAST_FIRST_NIGHT_MAX=0），给新手安心点火搭屋的第一晚 */
 function beastCheckRoll(b, roll, pickRoll, gmOverride) {
   const firstNight = !!(b && b.nightId === 2);
   if (firstNight && (b.nightAttacks || 0) >= BEAST_FIRST_NIGHT_MAX) { b.prob = BEAST_START_CHANCE; return null; }
@@ -58,7 +58,8 @@ function beastCheckRoll(b, roll, pickRoll, gmOverride) {
     return key;
   }
   const cap = firstNight ? BEAST_FIRST_NIGHT_CAP : 1;
-  b.prob = Math.min(cap, b.prob * 2); b.misses++;
+  const surging = !!(G && G.challenge && G.challenge.beastTide);
+  b.prob = Math.min(cap, b.prob * (surging ? 2.35 : 2)); b.misses++;
   return null;
 }
 
@@ -188,7 +189,7 @@ function beastTick(gdt) {
   if (fresh) {
     b.nightId = nid; b.timer = 0; b.prob = BEAST_START_CHANCE; b.warnedNight = false; b.nightAttacks = 0;
     if (nid === 2) {
-      toast('第一夜：别慌。四周可能只是些小动静——捡两根树枝，按 C 搓个营火，或者搭个窝棚躲进去。第一夜最多只会引来 1 只野兽。', 'info');
+      toast('第一夜很安静：今晚不会有野兽来。趁天没黑透，捡浮木割干草，按 C 生一堆火、搭个窝棚，明天起夜里就要防着它们了。', 'info');
     }
   }
   // 附近有燃着的火堆 → 野兽不敢靠近：不累计判定并重置概率

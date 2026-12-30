@@ -38,6 +38,7 @@
 .slot.empty{opacity:.35;}
 .slot.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset;}
 .slot .eq{position:absolute;right:3px;top:1px;font-size:9px;color:#7fb069;}
+.slot .pin{position:absolute;left:3px;top:1px;font-size:10px;color:#ffd66b;line-height:1;}
 
 #hint{position:absolute;left:16px;bottom:18px;font-size:13.5px;color:#f0e7cf;background:rgba(10,15,26,.72);
   border:1px solid var(--line);border-radius:8px;padding:7px 13px;max-width:340px;line-height:1.5;}

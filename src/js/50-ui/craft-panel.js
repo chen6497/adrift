@@ -4,12 +4,12 @@ let CRAFT_FAVS = [];
 try { const raw = JSON.parse(localStorage.getItem('adrift_craft_favs') || '[]'); if (Array.isArray(raw)) CRAFT_FAVS = raw.filter(x => typeof x === 'string'); } catch (e) { CRAFT_FAVS = []; }
 const CRAFT_CATS = [['all', '全部'], ['tool', '工具/药品'], ['facility', '生存设施'], ['build', '建筑/防御'], ['farm', '种植']];
 const CRAFT_TIERS = [['stone', '起步与石器'], ['farm', '农作与食物'], ['iron', '铁器与高级设施'], ['gold', '陨金与远航']];
-const CRAFT_PLACE_NAMES = { __campfire: '营火', __chest: '木箱', __shelter: '窝棚', __bamboohut: '竹棚', __crop_potato: '土豆苗', __crop_chili: '辣椒丛', __crop_garlic: '蒜苗', __spout: '引水竹槽', __saltpan: '晒盐池', __rack: '风干架', __trap: '竹鱼笼', __snare: '套索陷阱', __stove: '泥灶', __bamhouse: '竹屋', __stonehouse: '石木屋', __ruin: '废墟', __spikes: '尖刺拒马', __raft: '木筏', __raincatcher: '雨水收集器' };
+const CRAFT_PLACE_NAMES = { __campfire: '营火', __chest: '木箱', __shelter: '窝棚', __bamboohut: '竹棚', __crop_potato: '土豆苗', __crop_chili: '辣椒丛', __crop_garlic: '蒜苗', __spout: '引水竹槽', __saltpan: '晒盐池', __rack: '风干架', __trap: '竹鱼笼', __snare: '套索陷阱', __stove: '泥灶', __bamhouse: '竹屋', __stonehouse: '石木屋', __ruin: '废墟', __spikes: '尖刺拒马', __raft: '木筏', __raincatcher: '雨水收集器', __workbench: '木工台', __camp_lamp: '营地灯', __dryingrack: '大晾晒架', __salt_filter: '海水过滤器' };
 function recipeCategory(r) {
   const out = String(r.out);
   if (out.indexOf('__crop_') === 0) return 'farm';
   if (out.indexOf('__') === 0) {
-    if (/__(campfire|chest|stove|rack|spout|saltpan|trap|snare|raincatcher)$/.test(out)) return 'facility';
+    if (/__(campfire|chest|stove|rack|spout|saltpan|trap|snare|raincatcher|workbench|camp_lamp|dryingrack)$/.test(out)) return 'facility';
     return 'build';
   }
   return 'tool';
@@ -29,8 +29,8 @@ function toggleRecipeFav(r) {
 function recipeTier(r) {
   const out = String(r.out);
   if (out.indexOf('__crop_') === 0 || /_crop$/.test(out)) return 'farm';
-  if (/gold_/.test(out) || out === '__raft' || out === '__stonehouse' || out === '__bamhouse') return 'gold';
-  if (/^iron_/.test(out) || /^(__stove|__spout|__saltpan|__rack|__trap|__snare|__spikes|__raincatcher)$/.test(out)) return 'iron';
+  if (/gold_/.test(out) || out === '__raft' || out === '__stonehouse' || out === '__bamhouse' || out === '__salt_filter') return 'gold';
+  if (/^iron_/.test(out) || /^(__stove|__spout|__saltpan|__rack|__trap|__snare|__spikes|__raincatcher|__workbench|__camp_lamp|__dryingrack)$/.test(out)) return 'iron';
   return 'stone';
 }
 function buildCraftTools() {

@@ -19,7 +19,8 @@
 │   ├── audit.mjs              # 静态一致性审查（只读扫源码，零依赖，node tests/audit.mjs）
 │   ├── test_v040.mjs          # 零依赖回归测试（node 直接跑，覆盖数值 / 行为 / 文案口径）
 │   ├── test_v041.mjs          # v0.41 行为回归（41 条断言：木箱取材 / 睡眠火堆 / 陨石存档直击 / 战斗引导 / UI 暂停）
-│   └── test_v042.mjs          # v0.42 行为回归（30 项：结局兜底 / 存档导入导出 / 触屏 / 指引缓存 / 精灵懒加载）
+│   ├── test_v042.mjs          # v0.42 行为回归（30 项：结局兜底 / 存档导入导出 / 触屏 / 指引缓存 / 精灵懒加载）
+│   └── test_v043.mjs          # v0.43 行为回归（31 项：寒夜保暖 / 火燃料与 F/G / 第一夜零夜兽 / 营地成长 / 老秦委托 / Boss / 过滤器 / 战斗前摇 / 天气 / 词条）
 ├── dist/
 │   └── 荒岛求生.html           # 构建产物（自包含单文件，勿手改；入库方便任意版本直接打开）
 └── src/
@@ -47,7 +48,8 @@
         │   ├── endings.js             # 结局 ENDINGS
         │   ├── objdef.js              # 场景物件定义 OBJ_DEF（名称、动词、耗时、阻挡）
         │   ├── respawn.js             # 可再生资源刷新冷却表 RESPAWN_CD（游戏分钟）
-        │   ├── shelters.js            # 庇护所等级表 SHELTERS（Lv.1–5 耐久/抗风/材料）+ 风力配置 WIND_NAMES / WIND_DMG_PER_HR
+        │   ├── shelters.js            # 庇护所等级表 SHELTERS（挡寒 warm 4/6/9/12、耐久/抗风/材料）+ 原址升级差额表 SHELTER_UPGRADES + 风力配置
+        │   ├── challenges.js          # v0.43 挑战词条 CHALLENGES（无火夜/陨石雨/猛兽潮/禁熟食）与 challengeObj() 归一化
         │   ├── beasts.js              # 夜间野兽表 BEASTS（狼/野猪/豹/熊/虎 权重·伤害）+ 18s/10%/19–05 点/3.4 格驱兽常量
         │   └── combat.js              # 战斗与属性：武器 WEAPONS（6 种伤害/出手耗时）、可战斗动物 WILD_ANIMALS（野猪/花斑蛇血量）、五维属性 ATTR_DEFS（初始 10 / 上限 20）、行动成长表
         ├── 20-world/                  # 世界与存档
@@ -65,6 +67,7 @@
         │   │   ├── nature-food.js     # 野土豆/辣椒/大蒜（含作物）/香蕉/木瓜/清热草/蜂巢
         │   │   ├── shore.js           # 蟹/虾/蛤/搁浅鱼/浮木/贝壳/水塘/游鱼/沉船
         │   │   ├── structures.js          # 营火/窝棚/竹棚/竹屋/石木屋/废墟/洞穴/泥灶/竹槽/盐池/风干架/鱼笼/套索/木箱（开盖态）+ 庇护所耐久条
+        │   │   ├── camp.js                # v0.43 营地新建筑画法：木工台 / 营地灯（带光晕）/ 大晾晒架（挂鱼槽）/ 海水过滤器
         │   │   ├── coastal.js         # 海岸带：露兜树/马鞍藤/海滨莎草/盐地碱蓬/红树林/牡蛎礁/藤壶礁/海龟蛋窝/海龟/海鸟栖息地
         │   │   ├── forest.js          # 森林高地：槟榔/蒲葵/榕树/铁木/柚木/冷杉/栎树/桦树/矮柳/越橘/苔藓/地衣
         │   │   └── wildlife.js        # 野生动物：花斑蛇/野猪/草蜥/壁虎/蝴蝶/独角仙/蚁丘/寄居蟹/海星/海胆/石莼/马尾藻
@@ -87,7 +90,10 @@
         │   ├── sleep.js               # 在庇护所睡觉（含夜间野兽判定：无火时模拟撞门，被撞塌则半夜惊醒挨咬）
         │   ├── use-item.js            # 使用/食用物品、时间格式化
         │   ├── craft.js               # 制作配方校验与产出（含可放置设施选址）
-        │   ├── weather.js             # 天气切换、跨日结算（腐烂/天气/降雨）
+        │   ├── weather.js             # 天气切换、跨日结算（v0.43 连晴 3 天干旱 / 连雨 3 天山洪浑浊与恢复）
+        │   ├── camp.js                # v0.43 庇护所原址升级（Y）/ 木工台打磨武器 / 营地灯安神防蚊 / 大晾晒架 3 槽风干
+        │   ├── qin.js                 # v0.43 老秦六日委托（QIN_TASKS，每日限交一次）→ 海水过滤器蓝图
+        │   ├── boss.js                # v0.43 潮脊巨兽（Boss 三招前摇、整数格移动与碰撞桶同步、掉海晶滤芯）与海水过滤器产水
         │   ├── update.js              # updateGame 主更新（加减速移动/生存消耗/动作/时间）
         │   └── ending.js              # 结局判定
         └── 50-ui/                     # 界面、输入与启动
@@ -123,6 +129,7 @@ node tests/audit.mjs      # 静态一致性审查（只读扫源码，有不一�
 node tests/test_v040.mjs  # 全量回归（72 条断言，日志写到系统临时目录 adrift_test_v040.log）
 node tests/test_v041.mjs  # v0.41 行为回归（41 条断言，日志写到系统临时目录 adrift_test_v041.log）
 node tests/test_v042.mjs  # v0.42 行为回归（30 项断言）
+node tests/test_v043.mjs  # v0.43 行为回归（31 项断言，建议连跑 2~3 次确认无随机波动）
 ```
 
 - 所有 JS 模块共享同一个全局作用域，由 `build.mjs` 里的 `SCRIPTS` 清单**按顺序拼接**进同一个 `<script>`，模块间直接调用函数/常量，不需要 import。
@@ -131,7 +138,7 @@ node tests/test_v042.mjs  # v0.42 行为回归（30 项断言）
 
 ## 版本控制（Git）
 
-工程根目录是一个 Git 仓库（默认分支 `main`），每个版本对应一个注释标签 `vX.Y`（最新 `v0.42`），`dist/荒岛求生.html` 一并入库，切到任意标签都能直接打开那一版的成品。
+工程根目录是一个 Git 仓库（默认分支 `main`），每个版本对应一个注释标签 `vX.Y`（最新 `v0.43`），`dist/荒岛求生.html` 一并入库，切到任意标签都能直接打开那一版的成品。
 
 - 远程仓库：`origin` → `https://github.com/chen6497/adrift.git`（GitHub 私有），本地 `main` 已跟踪 `origin/main`。
 - 每轮打完标签后同步远端：`git push --follow-tags`（或 `git push origin main vX`）。
@@ -174,7 +181,8 @@ bash tools/publish.sh     # 先 build，再 lark-cli apps +deploy 到 app_17mkmz
 | 改资源刷新 CD / 加可再生物件 | `10-data/respawn.js` 的 `RESPAWN_CD` 加 / 改游戏分钟数；采走会消失的物件在 `actions.js` 用 `scheduleRespawn(o)`，采空等待的用 `o.avail = false; o.regrow = G.gm + respawnCd(o.t)` |
 | 改风力 / 加庇护所等级 | `10-data/shelters.js` 的 `SHELTERS`（等级、耐久、抗风系数、最低受损风力、完整材料）与 `WIND_DMG_PER_HR`；`40-logic/shelter.js` 的 `rollWind()` 改各天气风力分布；新等级需在 `recipes.js` 加 `__<type>` 配方、`craft.js` 加落位、`objdef.js` + `structures.js` 加 painter |
 | 改植物随风摆动 | `30-render/objects/index.js` 的 `WIND_PLANTS` 名单（名单内用 `WIND_STATE.animT`）与 `wsway()` 摆幅缩放；`10-data/shelters.js` 的 `WIND_ANIM_RATE`（0 / 0.62 / 1.0 / 1.5）与 `WIND_ANIM_AMP`（0 / 0.42 / 0.88 / 1.75）；`scene.js` 每帧按 `G.wind` 同步 `WIND_STATE.amp/rate`，无风时 amp=0 全部回正不动 |
-| 改武器 / 动物 / 属性成长 | `10-data/combat.js` 的 `WEAPONS`（伤害、出手耗时、暴击倍率）、`WILD_ANIMALS`（野猪/花斑蛇血量、伤害、闪避、毒、成长奖励）、`ATTR_DEFS`（五维初始 10 / 上限 20 与每点加成）、`ACTION_TRAIN`（行动成长）；`40-logic/combat.js` 的伤害/暴击/属性结算与 `doExercise()`；`50-ui/attr-panel.js` 属性面板 |
+| 改武器 / 动物 / 属性成长 | `10-data/combat.js` 的 `WEAPONS`（伤害、出手耗时、暴击倍率）、`WILD_ANIMALS`（野猪/花斑蛇血量、`moves` 三招前摇表、伤害、毒）、`ATTR_DEFS`；`40-logic/combat.js` 的前摇 `animalCombatTick` / 破招 / 招架与 `doExercise()`；`50-ui/attr-panel.js` 属性面板 |
+| 改营地设施 / 老秦委托 / Boss / 词条 | `40-logic/camp.js`（原址升级 `SHELTER_UPGRADES`、打磨、营地灯、大晾晒架）、`qin.js`（`QIN_TASKS` 6 份委托与解锁条件）、`boss.js`（`BOSS_DEF` 三招与掉落、`saltFilterTick`）、`10-data/challenges.js`（词条与分数倍率）；新增设施需同步 `objdef.js`、`recipes.js`、`craft.js`、`30-render/objects/camp.js` 和 `build.mjs`（以及测试沙箱 `files` 列表） |
 | 改夜间野兽 / 概率 | `10-data/beasts.js` 的 `BEASTS`（权重 / 咬人 / 撞棚 / 精神伤害）与 `BEAST_CHECK_SEC` / `BEAST_START_CHANCE` / `BEAST_NIGHT_START` / `BEAST_NIGHT_END` / `BEAST_FIRE_RADIUS`；`40-logic/beasts.js` 的 `beastTick()`（醒着判定）、`simulateSleepNight()`（关门睡觉模拟）、`beastBitePlayer()`（咬人 / 竹矛减伤 / 接入 `calcAnimalAttack` 暴击与闪避）；`scene.js` 的 `G.beastFx` 画袭击反馈 |
 | 加音效 / 改配乐 | `60-audio/audio.js` 的 `SFX_DEFS` 加一个合成配方（振荡器 / 噪声），在触发处调用 `sfx('名字')`；环境音在 `audioFrameUpdate`；`60-audio/music.js` 的 `MUSIC.tracks` 改各曲目音符 / 鼓点 |
 | 改背包容量 / 木箱 | `40-logic/state.js` 的 `BAG_CAP`（20）、`40-logic/chest.js` 的 `CHEST_CAP`（30）、`10-data/recipes.js` 的 `chest` 配方；木箱交互与面板在 `50-ui/bag-panel.js`，容量闸门在 `40-logic/actions.js` 的 `actionBagGate()` |

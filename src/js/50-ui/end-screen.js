@@ -47,6 +47,10 @@ function showEnding(info) {
   else if (G.wild <= 25 && typeof G.wild === 'number') addB(`人性 ${Math.round(100 - G.wild)}`, 'good');
   if (f.firstRaft || f.builtRaft) addB('亲手扎好木筏', 'good');
   if (f.parries) addB(`完美招架 ×${f.parries}`, 'good');
+  if (f.filterBlueprint) addB('完成老秦六日委托 · 得海水过滤器蓝图', 'good');
+  if (f.bossDefeated) addB('击败潮脊巨兽', 'good');
+  if (f.builtFilter) addB('造出海水过滤器', 'good');
+  if (G.challenge && G.challenge.id && G.challenge.id !== 'none') addB(`挑战词条：${G.challenge.n}`, 'bad');
   $('endHighlights').innerHTML = badges.join('');
   const multStr = '×' + info.mult;
   const extra = info.key === 'rescued' ? '在第 ' + info.day + ' 天等到了救援。' : info.key === 'rafted' ? '在第 ' + info.day + ' 天自己撑筏离开了小岛。' : '';
@@ -54,11 +58,16 @@ function showEnding(info) {
     <div class="statLine"><span>存活到</span><b>第 ${info.day} 天</b></div>
     <div class="statLine"><span>难度</span><b>${G.diffName} · 生存点倍率 ${multStr}</b></div>
     <div class="statLine"><span>结局</span><b>${e.n} ${extra}</b></div>`;
-  $('endPoints').innerHTML = `获得生存点 <b>+${info.pts}</b>`;
+  $('endPoints').innerHTML = `获得生存点 <b>+${info.pts}</b>` + (info.shortRun
+    ? `　·　7 天速通得分 <b style="color:var(--gold)">${info.score}</b>（词条：${info.challenge}）`
+    : (G.challenge && G.challenge.id !== 'none' ? `　·　挑战得分 <b>${info.score}</b>（${info.challenge}）` : ''));
   let br = `存活 ${info.daysDone} 天 × ${multStr} = ${Math.round(info.base)}`;
   if (info.bonus) br += `　结局奖励 +${info.bonus}`;
   if (info.firstPts) br += `　首次成就 +${info.firstPts}`;
   if (info.newly.length) br += `<br>新成就：${info.newly.map(f => f.n + ' +' + f.pts).join('、')}`;
+  if (info.shortRun && META.scores && META.scores.sprint7 && META.scores.sprint7.length) {
+    br += `<br>7 天速通榜：${META.scores.sprint7.map((s, i) => `${i + 1}. ${s.score} 分（${s.challenge === 'none' ? '标准' : CHALLENGES[s.challenge] ? CHALLENGES[s.challenge].n : s.challenge}）`).join('　')}`;
+  }
   br += `<br>当前共有 <b style="color:var(--gold)">${META.pts}</b> 生存点`;
   $('endBreak').innerHTML = br;
   // v0.39 结局分阶段演出：背景光效 / 雾气 / 雨或余烬由 CSS 驱动，内容按顺序淡入

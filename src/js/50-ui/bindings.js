@@ -28,10 +28,12 @@ $('btnGo').onclick = () => {
   const daySec = +$('selDayLen').value || 240;
   const seedTxt = $('inpSeed').value.trim();
   const seedInt = seedTxt ? seedFromStr(seedTxt) : Math.floor(rnd() * 1000000);
+  const daysFinal = startSel.shortRun ? 7 : days;
+  const challenge = challengeObj(startSel.challenge);
   // v0.42：新局会覆盖自动存档，先让玩家有机会导出备份，避免一按「启程」就丢掉上一局
   if (hasSave() && !confirm('已经有一局进行中的存档，开始新挑战会覆盖它。\n想保留的话请先返回主界面点「导出存档」备份。确定继续吗？')) return;
   if (hasSave()) clearSave();
-  startCG({ days, size, rich, daySec, diffKey: startSel.diffKey, gender: startSel.gender, char: startSel.char, carry: startSel.carry.slice(0, d.slots), seedInt });
+  startCG({ days: daysFinal, size, rich, daySec, diffKey: startSel.diffKey, gender: startSel.gender, char: startSel.char, carry: startSel.carry.slice(0, d.slots), seedInt, challenge, shortRun: !!startSel.shortRun });
 };
 /* v0.42：存档导出 / 导入 —— 换浏览器、清缓存前都能把进度带走 */
 $('btnSaveExport').onclick = () => exportSaveFile();

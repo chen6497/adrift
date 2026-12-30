@@ -9,11 +9,11 @@ const log = (...a) => appendFileSync(LOGF, a.map(x => typeof x === 'string' ? x 
 const files = [
   'js/00-core/utils.js',
   'js/10-data/terrain.js','js/10-data/items.js','js/10-data/recipes.js','js/10-data/diffs.js','js/10-data/shop.js',
-  'js/10-data/endings.js','js/10-data/objdef.js','js/10-data/meteor.js','js/10-data/respawn.js','js/10-data/shelters.js','js/10-data/beasts.js','js/10-data/combat.js','js/10-data/raiders.js',
+  'js/10-data/endings.js','js/10-data/objdef.js','js/10-data/meteor.js','js/10-data/respawn.js','js/10-data/shelters.js','js/10-data/beasts.js','js/10-data/combat.js','js/10-data/raiders.js', 'js/10-data/challenges.js',
   'js/20-world/meta.js','js/20-world/gen.js','js/20-world/newgame.js','js/20-world/grid.js','js/20-world/save.js',
   'js/40-logic/state.js','js/40-logic/guide.js','js/40-logic/chest.js','js/40-logic/respawn.js','js/40-logic/meteor.js','js/40-logic/shelter.js','js/40-logic/combat.js',
   'js/40-logic/beasts.js','js/40-logic/wild.js','js/40-logic/raiders.js','js/40-logic/tide.js','js/40-logic/targeting.js','js/40-logic/actions.js','js/40-logic/fire.js',
-  'js/40-logic/sleep.js','js/40-logic/use-item.js','js/40-logic/craft.js','js/40-logic/weather.js','js/40-logic/update.js','js/40-logic/ending.js',
+  'js/40-logic/sleep.js','js/40-logic/use-item.js','js/40-logic/craft.js', 'js/40-logic/camp.js', 'js/40-logic/qin.js', 'js/40-logic/boss.js','js/40-logic/weather.js','js/40-logic/update.js','js/40-logic/ending.js',
   'js/50-ui/screens.js','js/50-ui/hud.js','js/50-ui/bag-panel.js','js/50-ui/craft-panel.js','js/50-ui/help-npc.js','js/50-ui/end-screen.js','js/50-ui/input.js',
   'js/60-audio/audio.js',
 ];
@@ -155,7 +155,7 @@ assert(s.near === 0 && !s.can, '离木箱超过 4 格就不再计入取材范围
 // ===== 3) 睡眠 / 火堆 / 夜兽 =====
 makeG();
 s = ev(`(() => {
-  const { a, house } = __freshNight(1320, 'bamboohut');
+  const { a, house } = __freshNight(2760, 'bamboohut');
   const fire = __put('campfire', a.px + 1, a.py, { lit: true, fuel: 40 });
   G.inv = {};
   rnd = () => 0.99;
@@ -163,11 +163,11 @@ s = ev(`(() => {
   rnd = Math.random;
   return { gm: G.gm, fuel: fire.fuel, lit: fire.lit, toasts: __toasts.map(t => t.msg), attacks: G.beast.attacks };
 })()`);
-assert(s.gm === 1800 && s.fuel === 0 && s.lit === false && s.attacks === 0, '有火但燃料只够烧半宿：睡到天亮 G.gm 推进 480 分钟，营火燃料 40 烧尽归零');
+assert(s.gm === 3240 && s.fuel === 0 && s.lit === false && s.attacks === 0, '有火但燃料只够烧半宿：睡到天亮 G.gm 推进 480 分钟，营火燃料 40 烧尽归零');
 assert(s.toasts.some(m => /没撑到天亮|半夜熄/.test(m)), '睡眠结算明确提示火堆半夜熄灭');
 
 s = ev(`(() => {
-  const { a, house } = __freshNight(1320, 'bamboohut');
+  const { a, house } = __freshNight(2760, 'bamboohut');
   const fire = __put('campfire', a.px + 1, a.py, { lit: true, fuel: 100 });
   G.inv = {};
   rnd = () => 0.99;
@@ -175,7 +175,7 @@ s = ev(`(() => {
   rnd = Math.random;
   return { gm: G.gm, fuel: fire.fuel, lit: fire.lit, attacks: G.beast.attacks, toasts: __toasts.map(t => t.msg) };
 })()`);
-assert(Math.abs(s.fuel - 23.2) < 0.01 && s.lit === true && s.attacks === 0, '燃料 100 的营火按 0.16/分钟真实扣除整夜：100 → ' + s.fuel.toFixed(1) + '，仍燃且整夜安全');
+assert(Math.abs(s.fuel - 42.4) < 0.01 && s.lit === true && s.attacks === 0, '燃料 100 的营火按 v0.43 的 0.12/分钟真实扣除整夜：100 → ' + s.fuel.toFixed(1) + '，仍燃且整夜安全');
 assert(s.toasts.some(m => /烧了一整夜/.test(m)), '火撑到天亮时提示整夜安全');
 
 s = ev(`(() => {
@@ -198,9 +198,9 @@ s = ev(`(() => {
 assert(s.saves === 2 && s.n === 0 && s.hp === 44 && s.alive, '睡梦中营地边拒马同样生效：挡下 2 次撞击、每次耗 8 耐久（60 → 44），庇护所无损（' + JSON.stringify(s) + '）');
 
 s = ev(`(() => {
-  const { a, house } = __freshNight(1320, 'bamboohut');
+  const { a, house } = __freshNight(2760, 'bamboohut');
   house.dur = 1; house.maxDur = 1;
-  G.beast.prob = 1; G.beast.nightId = beastNightIdOf(1320); G.beast.nightAttacks = 0;
+  G.beast.prob = 1; G.beast.nightId = beastNightIdOf(2760); G.beast.nightAttacks = 0;
   G.player.hp = 100; G.player.san = 80; G.inv = { torch: 1 };
   rnd = () => 0.99;
   sleepInShelter('bamboohut', house);
@@ -240,9 +240,9 @@ s = ev(`(() => {
 })()`);
 assert(!s.outside.lit && s.outside.fuel === 10 && !s.outside.sheltered && /雨水会浇灭露天/.test(s.outside.msg), '雨天露天营火点不着且不扣打火机燃料，并给出防雨改法提示');
 assert(s.stoveR.lit && s.stoveR.sheltered, '有顶泥灶雨天照样能点着');
-assert(s.shelteredC && Math.abs(s.f1 - 98.4) < 1e-6, '庇护所 3.2 格内的营火算有遮挡，雨天按 0.16/分钟烧（100 → ' + s.f1 + '）');
+assert(s.shelteredC && Math.abs(s.f1 - 98.8) < 1e-6, '庇护所 3.2 格内的营火算有遮挡，雨天按 0.12/分钟烧（100 → ' + s.f1 + '）');
 assert(!s.shelteredOut && Math.abs(s.f2 - 80) < 1e-6, '露天营火雨天按 2.0/分钟狂掉（100 → ' + s.f2 + '）');
-assert(Math.abs(s.f3 - 98.4) < 1e-6 && Math.abs(s.f4 - 99) < 1e-6, '晴天营火 0.16 / 泥灶 0.10 每分钟，口径统一');
+assert(Math.abs(s.f3 - 98.8) < 1e-6 && Math.abs(s.f4 - 99.1) < 1e-6, '晴天营火 0.12 / 泥灶 0.09 每分钟，口径统一');
 
 // ===== 4) 陨石：存档保留、现实秒预警、营地/木筏/农田直击 =====
 makeG();
@@ -446,8 +446,8 @@ s = ev(`(() => {
   return out;
 })()`);
 log('hud goals', s);
-const exp = ['生起第一堆火', '搭庇护所', '吃第一口热食', '去岛心看巨榕', '去岩山探石窟', '找补给箱 0/5', '找补给箱 1/5', '找到漂流者老秦', '守住第一波野人', '撑到救援日 / 造木筏离岛'];
-assert(s.length === exp.length && s.every((x, i) => x === exp[i]), 'HUD 探索目标与 8 步指引顺序一致：' + s.join(' → '));
+const exp = ['生起第一堆火', '搭一座庇护所', '吃一口热食', '去岛心看千年巨榕', '去岩山探石窟', '搜遇难者补给箱 0/5', '搜遇难者补给箱 1/5', '找到漂流者老秦', '守住第一波野人（第 6 天黄昏）', '第 6~15 天 · 稳住营地与铁器'];
+assert(s.length === exp.length && s.every((x, i) => x === exp[i]), 'HUD 探索目标与 v0.43 指引卡标题一致：' + s.join(' → '));
 
 s = ev(`(() => {
   G.wild = 24; G.flags = {}; __floats.length = 0; __toasts.length = 0;

@@ -14,6 +14,14 @@ window.addEventListener('keydown', e => {
   if (k === 'shift') { toggleRunMode(); return; }
   if (k === '?') { toggleHelp(); return; }
   if (k === 'f') tryInteract();
+  else if (k === 'g') {
+    if (G.target && (G.target.t === 'campfire' || G.target.t === 'stove') && typeof cookAtFire === 'function') cookAtFire(G.target);
+    else toast('先面向燃着的营火或泥灶，再按 G 烤制食物（F 键负责生火 / 添柴）。');
+  }
+  else if (k === 'y') {
+    if (G.target && G.target.t === 'workbench' && typeof tryPolishWeapon === 'function') tryPolishWeapon(G.target);
+    else if (typeof tryCampUpgrade === 'function') tryCampUpgrade();
+  }
   else if (k === 'j') tryStrike('hand');
   else if (k === 'k') tryStrike('kick');
   else if (k === 'e') tryDodge();
@@ -43,7 +51,7 @@ window.addEventListener('keydown', e => {
   }
   else if (/^[0-9]$/.test(k)) {
     const n = k === '0' ? 9 : (+k - 1);
-    const ids = Object.keys(G.inv).sort((a, b) => ITEM_ORDER.indexOf(a) - ITEM_ORDER.indexOf(b));
+    const ids = (typeof hotbarIds === 'function') ? hotbarIds() : Object.keys(G.inv).sort((a, b) => ITEM_ORDER.indexOf(a) - ITEM_ORDER.indexOf(b));
     if (ids[n]) useItem(ids[n]);
   }
 });

@@ -4,7 +4,8 @@ let camSX = 0, camSY = 0, camSG = null, grainPat = null;
 const OBJ_HOFF = { pond: 36, fish: 36, raider: 82, palm: 110, tree: 106, wreck: 100, shelter: 92, bamboohut: 94, stonehouse: 122, ruin: 34, cave: 74, cache: 50, meteorite: 56, greatbanyan: 265, campfire: 64, chest: 46, rock: 44, bush: 42, fern: 34, flower: 32, vine: 38, mush: 26, grass: 22, flint: 18, drift: 16, shell: 16, bamboo: 150, potato: 26, chili: 44, garlic: 44, crop_potato: 30, crop_chili: 34, crop_garlic: 36, crab: 40, shrimp: 26, clam: 28, sdead: 32, banana: 66, papaya: 84, herb: 26, hive: 64, mudpit: 22, spout: 48, saltpan: 34, stove: 62, rack: 68, trap: 32, snare: 44, bamhouse: 104,
   pandanus: 84, seagrape: 26, saltgrass: 24, glasswort: 26, mangrove: 74, oyster: 26, barnacle: 26, turtlenest: 18, turtle: 40, birdcolony: 76,
   betel: 128, fanpalm: 86, banyan: 142, ironwood: 150, teak: 152, fir: 132, oak: 112, birch: 122, willow: 42, bilberry: 36, moss: 20, lichen: 20,
-  snake: 34, boar: 54, lizard: 22, gecko: 30, butterfly: 42, beetle: 20, ant: 18, hermit: 20, starfish: 16, urchin: 16, seaweed: 14, sargassum: 18, raft: 66, spikes: 56, npc_camp: 98, raincatcher: 78 };
+  snake: 34, boar: 54, lizard: 22, gecko: 30, butterfly: 42, beetle: 20, ant: 18, hermit: 20, starfish: 16, urchin: 16, seaweed: 14, sargassum: 18, raft: 66, spikes: 56, npc_camp: 98, raincatcher: 78,
+  workbench: 48, camp_lamp: 52, dryingrack: 68, salt_filter: 80, boss: 112 };
 function renderGame(G, time, dt) {
   const p = G.player, N = G.size;
   const hw = TW / 2, hh = TH / 2;
@@ -597,6 +598,36 @@ function renderGame(G, time, dt) {
   const vg = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.46, W * 0.5, H * 0.5, Math.max(W, H) * 0.8);
   vg.addColorStop(0, 'rgba(6,28,44,0)'); vg.addColorStop(1, 'rgba(6,28,44,.32)');
   ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+
+  // v0.43 野性视听化：野性 ≥50 边缘暗角随心跳轻搏，画面下方浮出低语字幕
+  if (G.wild >= 50) {
+    const k = clamp((G.wild - 50) / 50, 0, 1);
+    const pulse = 0.5 + 0.5 * Math.sin(time * (G.wild >= 75 ? 4.2 : 2.6));
+    const wg = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * (0.42 - k * 0.10), W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+    wg.addColorStop(0, 'rgba(40,6,14,0)');
+    wg.addColorStop(1, `rgba(${Math.round(60 + k * 40)},${Math.round(8 + pulse * 10)},18,${(0.18 + k * 0.26 + pulse * 0.06).toFixed(3)})`);
+    ctx.fillStyle = wg; ctx.fillRect(0, 0, W, H);
+    if (G._whisper) {
+      ctx.save();
+      ctx.font = 'italic 15px "Noto Serif SC", serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = `rgba(255,220,205,${(0.55 + k * 0.35).toFixed(2)})`;
+      ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 8;
+      ctx.fillText(G._whisper, W * 0.5, H - 74);
+      ctx.restore();
+    }
+  }
+  // v0.43 完美招架：一瞬的暖白慢闪反馈
+  if (G._parryFlash > 0) {
+    ctx.save();
+    const a = clamp(G._parryFlash / 0.42, 0, 1);
+    ctx.fillStyle = `rgba(255,238,190,${(a * 0.34).toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = `rgba(255,244,210,${(a * 0.85).toFixed(3)})`;
+    ctx.lineWidth = 3 + a * 5;
+    ctx.strokeRect(3, 3, W - 6, H - 6);
+    ctx.restore();
+  }
 
   // 7) 小地图
   if (G.showMap) {

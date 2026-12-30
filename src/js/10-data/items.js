@@ -96,6 +96,8 @@ const ITEMS = {
   pine:      { n: '松针', ic: '🌲', k: 'mat', d: '带松脂的针叶，容易点燃；烧起来的烟还能驱蚊。' },
   bait:      { n: '鱼饵', ic: '🪱', k: 'mat', d: '用海星、独角仙或蚂蚁做的饵：抓鱼时自动用 1 份，必中且多抓 1 条。' },
   hardwood:  { n: '硬木', ic: '🪵', k: 'mat', d: '铁木 / 柚木的心材，坚硬耐腐、沉甸甸。' },
+  filter_blueprint:{ n: '海水过滤器蓝图', ic: '📜', k: 'tool', d: '老秦用六天委托换来的手绘图：竹架、双层陶缸与海晶滤芯的制法。按 C 造「海水过滤器」时会用掉它。' },
+  seacrystal: { n: '海晶滤芯', ic: '💠', k: 'mat', d: '从岩山北面「潮脊巨兽」背脊甲缝里剖出的泛青晶石，能把海水滤成淡水。' },
 };
 for (const id in ITEMS) ITEMS[id].id = id;
 
@@ -126,6 +128,7 @@ const ITEM_WT = {
   snake_c: 0.9, barnacle: 0.3, barnacle_c: 0.25, urchin: 0.3,
   seaweed: 0.2, seaweed_c: 0.15, guano: 0.6, feather: 0.03,
   moss: 0.2, birchbark: 0.2, pine: 0.2, bait: 0.2, hardwood: 4.0,
+  filter_blueprint: 0.05, seacrystal: 0.8,
 };
 for (const id in ITEMS) {
   const w = ITEM_WT[id];

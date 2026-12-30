@@ -15,11 +15,17 @@ const RAID_MAX_ELITE = 1;         // v0.34：每波最多 1 个精英
 const RAID_MAX_COUNT = 6;         // v0.34：单波人数封顶 6
 
 const RAIDER_BASE = {
-  hp: 52, dmg: 8, speed: 2.05, attackCd: 1.65, windup: 0.38, reach: 1.15, radius: 0.30,
+  hp: 52, dmg: 8, speed: 2.05, attackCd: 1.65, windup: 0.46, reach: 1.15, radius: 0.30,
 };
 const RAIDER_ELITE = {
-  hp: 92, dmg: 12, speed: 2.38, attackCd: 1.30, windup: 0.30, reach: 1.22, radius: 0.33,
+  hp: 92, dmg: 12, speed: 2.38, attackCd: 1.30, windup: 0.38, reach: 1.22, radius: 0.33,
 };
+/* v0.43：野人三招可读前摇（挥棒横扫 / 快速突刺 / 蓄力破防）；红字「蓄力破防」别硬举盾，用 Z 完美招架或 E 翻滚 */
+const RAIDER_MOVES = [
+  { id: 'swing', n: '挥棒横扫！', windupMul: 1.00, mul: 1.00, cdMul: 1.00, reachAdd: 0,    break: false, color: '#ffd166' },
+  { id: 'jab',   n: '快速突刺！', windupMul: 0.76, mul: 0.78, cdMul: 0.86, reachAdd: 0.3,  break: false, color: '#8fe3ff' },
+  { id: 'smash', n: '蓄力破防！', windupMul: 1.45, mul: 1.35, cdMul: 1.25, reachAdd: 0.1,  break: true,  color: '#ff6b5a' },
+];
 const RAIDER_NAMES = ['野人斥候', '野人猎手', '野人战士', '野人狂徒', '野人头目'];
 /* v0.38：普通野人分工——斥候快而脆、壮汉慢而重、普通均衡（第 2 波起混编） */
 const RAIDER_ROLES = {

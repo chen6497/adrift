@@ -168,7 +168,7 @@ function toast(msg, cls) {
  *   - 物件数组采用「尾元素换位删除」，拾取一个小物件不再 O(n) 重排几万个 id。
  * ========================================================= */
 const OBJ_BKT = 16, OBJ_BKT_SHIFT = 4;
-const TICK_TYPES = { campfire: 1, stove: 1, saltpan: 1, snare: 1, raincatcher: 1 };
+const TICK_TYPES = { campfire: 1, stove: 1, saltpan: 1, snare: 1, raincatcher: 1, salt_filter: 1 };
 function objBktKey(x, y) { return (((y >> OBJ_BKT_SHIFT) << 8) | (x >> OBJ_BKT_SHIFT)); }
 function indexAddObj(G, o) {
   if (!G._objBuckets) G._objBuckets = new Map();
@@ -207,8 +207,11 @@ function rebuildWorldIndex(g) {
     if (o.x >= 0 && o.y >= 0 && o.x < N && o.y < N) g.grid[o.y * N + o.x] = i;
     indexAddObj(g, o);
   }
-  g.greatBanyan = null;
-  for (const o of g.objs) if (o.t === 'greatbanyan') { g.greatBanyan = o; break; }
+  g.greatBanyan = null; g._boss = null;
+  for (const o of g.objs) {
+    if (o.t === 'greatbanyan') g.greatBanyan = o;
+    else if (o.t === 'boss') g._boss = o;
+  }
   g._respawnAcc = 0;
   g._miniAt = 0; g._miniSeen = -1; g._miniCv = null; g._miniMap = null;
 }
@@ -265,6 +268,7 @@ function registerObj(o) {
   G.objs.push(o);
   G.grid[o.y * N + o.x] = o.id;
   indexAddObj(G, o);
+  if (o.t === 'boss') { G._boss = o; if (!G.bossDef) G.bossDef = BOSS_DEF; }
   return o;
 }
 function addObj(t, x, y, extra) {

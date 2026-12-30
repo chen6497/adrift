@@ -11,6 +11,8 @@ function loadMeta() {
   META.endings = META.endings || {};
   META.stats = META.stats || { games: 0, bestDay: 0, totalDays: 0 };
   META.firsts = META.firsts || {};
+  META.scores = META.scores || { sprint7: [] };
+  if (!Array.isArray(META.scores.sprint7)) META.scores.sprint7 = [];
 }
 function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify(META)); } catch (e) { } }
 

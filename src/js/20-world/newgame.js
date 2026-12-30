@@ -289,6 +289,26 @@ function newGame(cfg) {
     addObj('birdcolony', x, y); colonyN++;
   }
 
+  /* 4b) v0.43 潮脊巨兽：岩山北面的礁石滩，守住海晶滤芯 */
+  {
+    const tx0 = shape.mx, ty0 = Math.max(4, shape.my - shape.mR - 6);
+    let bp = null, bd = 1e18;
+    for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) {
+      const idx = y * N + x, tt = map[idx];
+      if (grid[idx] >= 0 || tt < T.SAND) continue;
+      let nearSea = false;
+      for (let dy = -3; dy <= 3 && !nearSea; dy++) for (let dx = -3; dx <= 3; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+        if (map[ny * N + nx] === T.SHALLOW) { nearSea = true; break; }
+      }
+      if (!nearSea) continue;
+      const d = Math.hypot(x - tx0, (y - ty0) * 1.4);
+      if (d < bd) { bd = d; bp = [x, y]; }
+    }
+    if (bp) addObj('boss', bp[0], bp[1], { hp: BOSS_DEF.maxHp, maxHp: BOSS_DEF.maxHp, attackCd: 1.2, windup: 0, moveIdx: -1, aggro: false });
+  }
+
   /* 5) 出生点保底：v0.23 起沙滩只留极少量起步资源（1 棵椰子树 + 1 块浮木 + 1 块燧石），
    *    不再把 30 多件东西硬塞在出生点周围；其余基础植物改放到最近的内陆草地/丛林中。 */
   const tryPlaceNearSpawn = (t, offs, ok) => {
@@ -397,6 +417,11 @@ function newGame(cfg) {
     tallyDay: 1,        // 上一次刻日对应的真实天
     deathCause: '',
     rainWarned: false,
+    pinned: [],         // v0.43：背包星标锁定（最多 10 种，优先占快捷栏）
+    polished: {},       // v0.43：木工台已打磨过的武器 id
+    challenge: (typeof challengeObj === 'function') ? challengeObj(cfg.challenge && cfg.challenge.id ? cfg.challenge.id : (typeof cfg.challenge === 'string' ? cfg.challenge : 'none')) : (cfg.challenge || null), // v0.43：随机挑战词条
+    shortRun: !!cfg.shortRun,         // v0.43：7 天速通独立记分
+    endScore: 0,
   };
   // 若带手表则已知精确时间
   rebuildWorldIndex(G);

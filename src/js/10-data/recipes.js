@@ -33,4 +33,9 @@ const RECIPES = [
   { id: 'bamhouse', out: '__bamhouse', need: { bamboo: 8, mud: 4, grass: 4, vine: 2 }, d: 'Lv.3 竹屋：竹骨泥墙草顶；小风无损，中风慢磨，睡觉恢复更多' },
   { id: 'stonehouse', out: '__stonehouse', need: { hardwood: 6, stone: 8, mud: 6, rope: 2 }, d: 'Lv.4 石木屋：硬木为梁、石块砌墙（高级材料，独立新建，不在旧棚上叠材料）；只有大风才磨得动它' },
   { id: 'raft',    out: '__raft', need: { wood: 8, bamboo: 4, rope: 2, cloth: 3, leaf: 2 }, d: '自救木筏：在沙滩浅水边扎好（总重约 24kg，造好按 F 推筏出海主动离岛）' },
+  /* v0.43 营地可视化成长：营地一天天长成自己的样子 */
+  { id: 'workbench', out: '__workbench', need: { wood: 3, stone: 2, vine: 1 }, d: '木工台：摆在营地，面向它按 F 或 Y 可打磨当前武器（每把 +3 伤害，限一次），在旁边制作也多涨巧手' },
+  { id: 'camp_lamp', out: '__camp_lamp', need: { bamboo: 1, moss: 1, shell: 1 }, d: '营地灯：夜里 4.5 格内精神不再下降、蚊虫不近身，还带来一点温暖光晕' },
+  { id: 'dryingrack', out: '__dryingrack', need: { bamboo: 3, vine: 2, leaf: 2 }, d: '大晾晒架：一次挂 3 条生鱼，风干只要 2.5 小时，营地有了晒场' },
+  { id: 'salt_filter', out: '__salt_filter', need: { bamboo: 4, mud: 3, stone: 3, seacrystal: 1, filter_blueprint: 1 }, d: '海水过滤器（老秦蓝图）：建在靠海沙滩，海晶滤芯慢慢把海水滤成干净竹杯水，最多存 4 杯' },
 ];

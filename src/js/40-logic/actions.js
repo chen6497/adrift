@@ -79,12 +79,16 @@ function actionBagGate(o) {
   if (t === 'rack' && (!o.slot || G.gm < o.readyAt)) return true;
   if (t === 'wreck' && o.looted) return true;
   if (t === 'cache' && o.looted) return true;
+  if (t === 'salt_filter') return Math.floor(o.water || 0) < 1 ? true : fitGain({ cup_w: Math.floor(o.water) });
+  if (t === 'dryingrack') return dryingrackReadySlot(o) >= 0 ? fitGain({ fish_dry: 1 }) : true;
+  if (t === 'boss') return o.hp <= 0 ? true : fitGain({ seacrystal: 1, iron: 2, stone: 3 });
   if (String(t).startsWith('crop_')) {
     if (G.gm < (o.growAt || 0)) return true;
     const fert = cropFertId();
     return fitGain({ [cropItemId(t)]: cropBaseYieldMax(t) + (fert ? 1 : 0) }, fert ? { [fert]: 1 } : null);
   }
   if (t === 'pond' || t === 'spout') {
+    if (t === 'pond' && o.dry) return true;             // 干旱见底：不给水也不给杯
     if (!has('cup')) return true;                       // 没竹杯：只喝水不给东西
     const need = { cup: 1 }; if (t === 'pond' && has('purify')) need.purify = 1;
     return fitGain({ cup_w: 1 }, need);
@@ -93,7 +97,8 @@ function actionBagGate(o) {
     return fitGain({ fish_raw: fishCatchMax() }, has('bait') ? { bait: 1 } : null);
   }
   if (t === 'campfire' || t === 'stove') {
-    if (!o.lit || typeof findCookable !== 'function') return true;
+    // v0.43：燃料低时 F 会优先添柴（不产新物品），不触发烤肉容量闸门
+    if (!o.lit || (o.fuel || 0) < FIRE_LOW_FUEL || typeof findCookable !== 'function') return true;
     const raw = findCookable(); if (!raw) return true;
     const out = ITEMS[raw] && ITEMS[raw].cook;
     if (!out) return true;
@@ -247,6 +252,7 @@ function finishAction(a) {
     case 'vine': { const n = ri(1, 2); give('vine', n); toast(`割下 ${n} 段藤蔓。`, 'good'); o.avail = false; o.regrow = G.gm + respawnCd(o.t); break; }
     case 'mush': { give('mushroom', 1); toast('摘到一朵野蘑菇。菌丝还留在土里，过阵子会再冒一茬。', 'good'); scheduleRespawn(o); break; }
     case 'pond': {
+      if (o.dry) { toast('连日干旱，这口水塘已经见底了——等下雨或改用雨水收集器 / 海水过滤器。', 'warn'); break; }
       const filled = has('cup');
       p.thirst = clamp(p.thirst + 28, 0, 100);
       if (filled) { take('cup', 1); give('cup_w', 1); }
@@ -256,9 +262,11 @@ function finishAction(a) {
       }
       else {
         const gain = filled ? 4 : 5;
-        addWild(gain, '喝生水', { float: true });
-        if (filled) { toast(`先接满一杯竹杯清水收好，又捧着塘边的生水喝了个饱——土腥味让你喉咙发紧（野性 +${gain}）。`, 'warn'); maybeSick(0.12); }
-        else { toast(`你捧起水塘里的生水喝了个饱——水里的泥沙和腥气让你喉咙发紧（野性 +${gain}）。`, 'warn'); maybeSick(0.22); }
+        const flood = !!o.muddy;
+        const sickP = (filled ? 0.12 : 0.22) + (flood ? 0.28 : 0);
+        addWild(gain + (flood ? 2 : 0), '喝生水', { float: true });
+        if (filled) { toast(`先接满一杯竹杯清水收好，又捧着塘边的生水喝了个饱——土腥味让你喉咙发紧（野性 +${gain + (flood ? 2 : 0)}）。`, 'warn'); maybeSick(sickP); }
+        else { toast(`你捧起水塘里的生水喝了个饱——水里的泥沙和腥气让你喉咙发紧（野性 +${gain + (flood ? 2 : 0)}）。`, 'warn'); maybeSick(sickP); }
       }
       break;
     }
@@ -307,9 +315,9 @@ function finishAction(a) {
     }
     case 'campfire': {
       if (!o.lit) tryLightFire(o);
-      else if (findCookable()) cookOne();
-      else if (has('wood')) { take('wood', 1); o.fuel = Math.min(100, o.fuel + 55); toast('添了一把柴，火更旺了。', 'good'); if (typeof sfx === 'function') sfx('chop'); }
-      else toast('需要木材来添柴。', 'warn');
+      else if ((o.fuel || 0) < FIRE_LOW_FUEL) addFirewood(o);
+      else if (findCookable() && !(G.challenge && G.challenge.no_cooked)) cookOne();
+      else addFirewood(o);
       break;
     }
     case 'shelter': {
@@ -464,13 +472,13 @@ function finishAction(a) {
     }
     case 'stove': {
       if (!o.lit) tryLightFire(o);
-      else if (findCookable()) {
+      else if ((o.fuel || 0) < FIRE_LOW_FUEL) addFirewood(o);
+      else if (findCookable() && !(G.challenge && G.challenge.no_cooked)) {
         cookOne();
         if (findCookable()) cookOne();
         else toast('泥灶火旺，一次就烤好了。');
       }
-      else if (has('wood')) { take('wood', 1); o.fuel = Math.min(100, o.fuel + 60); toast('往泥灶里添了把柴。', 'good'); if (typeof sfx === 'function') sfx('chop'); }
-      else toast('需要木材来添柴。', 'warn');
+      else addFirewood(o);
       break;
     }
     case 'bamhouse': {
@@ -692,6 +700,17 @@ function finishAction(a) {
     }
     case 'seaweed': { const n = ri(1, 2); give('seaweed', n); toast(`捡起滑溜溜的石莼海藻，得到 ${n} 份。`, 'good'); G.flags.firstTide = true; removeObj(o); break; }
     case 'sargassum': { const n = ri(1, 2); give('seaweed', n); toast(`从湿沙上捞起 ${n} 份马尾藻，串串气囊像小铃铛。`, 'good'); G.flags.firstTide = true; removeObj(o); break; }
+
+    /* ===================== v0.43 营地成长 / 老秦蓝图 / Boss ===================== */
+    case 'workbench': { tryPolishWeapon(o); break; }
+    case 'camp_lamp': { campLampAction(o); break; }
+    case 'dryingrack': { dryingrackAction(o); break; }
+    case 'salt_filter': { saltFilterAction(o); break; }
+    case 'boss': {
+      if (o.hp > 0) playerAttackBoss(o);
+      else toast('潮脊巨兽的甲壳沉在礁石滩上，海晶滤芯已经取走了。');
+      break;
+    }
   }
   trainFromAction(o);
   G.player.action = null;

@@ -32,6 +32,17 @@ function objSubLabel(o) {
     return (G.lighterFuel > 0 || has('torch')) ? '未点燃 · 可以生火' : '已熄灭 · 缺火源';
   }
   if (WILD_ANIMALS[o.t]) return animalSubLabel(o);
+  if (o.t === 'boss') return o.hp > 0 ? bossSubLabel(o) : '潮脊巨兽已经倒下 · 甲缝里的海晶滤芯已取走';
+  if (o.t === 'salt_filter') {
+    const n = Math.floor(o.water || 0);
+    return n >= 1 ? `已滤出 ${n} 杯淡水 · 按 F 收成竹杯清水` : '海晶滤芯正在渗水 · 约 1 小时滤出一杯';
+  }
+  if (o.t === 'dryingrack') {
+    const sl = (o.slots || []).filter(Boolean), rd = dryingrackReadySlot(o);
+    return sl.length ? `${sl.length}/3 条挂着 · ${rd >= 0 ? '有鱼风干好了，按 F 收' : '还在风干'}` : '空着 · 一次最多挂 3 条生鱼（2.5 小时风干）';
+  }
+  if (o.t === 'workbench') return `按 Y 打磨当前武器（+${WORKBENCH_POLISH_DMG} 伤害，每把限一次）· 在旁边制作多涨巧手`;
+  if (o.t === 'camp_lamp') return o.lit === false ? '灯芯灭了 · 靠近按 F 用 1 份火绒重新点亮' : '夜里 4.5 格内安神驱蚊，体感 +1° · 按 F 拨亮灯芯';
   if (o.t === 'palm') return (!o.avail && o.regrow > G.gm) ? `约 ${fmtDur(o.regrow - G.gm)}后重新结果` : (o.avail ? '树上有椰子' : '');
   if (o.t === 'fish') return o.regrow > G.gm ? `鱼群受惊散开了 · 约 ${fmtDur(o.regrow - G.gm)}后聚群` : '';
   if (o.t === 'crop_potato' || o.t === 'crop_chili' || o.t === 'crop_garlic') return G.gm >= (o.growAt || 0) ? '已成熟，可以收获' : '还在生长';
@@ -125,7 +136,7 @@ function updateHoverTip() {
       const sub = objSubLabel(obj);
       const isT = G.target === obj && !G.player.action;
       const canDem = isT && !!SHELTERS[obj.t];
-      const canAtk = isT && !!WILD_ANIMALS[obj.t];
+      const canAtk = isT && (!!WILD_ANIMALS[obj.t] || obj.t === 'boss' || obj.t === 'raider');
       key = 'o:' + obj.id + ':' + sub + ':' + (isT ? actionInfo(obj).label : '') + ':' + (canDem ? 'x' : '') + ':' + (obj.hp !== undefined ? Math.ceil(obj.hp) : '');
       html = `<div class="tipName">${def.n}</div>` + (sub ? `<div class="tipSub">${sub}</div>` : '') +
         (isT ? `<div class="tipKey"><b>F</b>${actionInfo(obj).label}${canAtk ? ' · <b>Q</b>切换武器' : ''}</div>` : '') +

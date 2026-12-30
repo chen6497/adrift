@@ -69,9 +69,33 @@ function buildStatsDom() {
 }
 
 const ITEM_ORDER = Object.keys(ITEMS);
+/* v0.43 快捷栏减压：背包里点 ☆ 锁定的物品优先占前排（最多 10 种）；
+ * 未锁定的按「食物/药品 → 工具 → 材料」自动排，常用烤鱼、急救包不再被树枝石块挤下去。 */
+function hotbarIds() {
+  const owned = Object.keys(G.inv || {}).filter(id => (G.inv[id] || 0) > 0 && ITEMS[id]);
+  const pinned = Array.isArray(G.pinned) ? G.pinned : [];
+  const out = [];
+  for (const id of pinned) if (owned.includes(id) && out.indexOf(id) < 0 && out.length < 10) out.push(id);
+  const rank = id => { const k = ITEMS[id] && ITEMS[id].k; return k === 'food' || k === 'med' ? 0 : k === 'tool' ? 1 : 2; };
+  const rest = owned.filter(id => out.indexOf(id) < 0)
+    .sort((a, b) => (rank(a) - rank(b)) || (ITEM_ORDER.indexOf(a) - ITEM_ORDER.indexOf(b)));
+  for (const id of rest) if (out.length < 10) out.push(id);
+  return out;
+}
+function togglePinItem(id) {
+  if (!G || !ITEMS[id]) return;
+  if (!Array.isArray(G.pinned)) G.pinned = [];
+  const i = G.pinned.indexOf(id);
+  if (i >= 0) G.pinned.splice(i, 1);
+  else if (G.pinned.length >= 10) { toast('快捷栏最多锁定 10 种，先取消一个星标再锁新的。', 'warn'); return; }
+  else G.pinned.push(id);
+  G.dirtyHud = true;
+  buildHotbar();
+  if (typeof renderBag === 'function' && typeof panelOpen === 'function' && panelOpen('bagPanel')) renderBag();
+}
 function buildHotbar() {
   const hb = $('hotbar'); hb.innerHTML = '';
-  const ids = Object.keys(G.inv).sort((a, b) => ITEM_ORDER.indexOf(a) - ITEM_ORDER.indexOf(b));
+  const ids = hotbarIds();
   for (let i = 0; i < 10; i++) {
     const id = ids[i];
     const d = document.createElement('div');
@@ -79,15 +103,16 @@ function buildHotbar() {
     const key = i < 9 ? (i + 1) : 0;
     if (id) {
       const it = ITEMS[id];
-      d.innerHTML = `<span class="key">${key}</span><span class="ic">${it.ic}</span><span class="nm">${it.n}</span><span class="ct">${G.inv[id]}</span>${PASSIVE[id] ? '<span class="eq">装备</span>' : ''}`;
-      d.dataset.tipN = it.n; d.dataset.tipD = (it.d || '') + `（单重 ${(it.wt || 0).toFixed(2)} kg，这格共 ${((it.wt || 0) * G.inv[id]).toFixed(1)} kg）` + (PASSIVE[id] ? '（装备后生效）' : ''); d.dataset.tipIc = it.ic;
+      const pinned = Array.isArray(G.pinned) && G.pinned.indexOf(id) >= 0;
+      d.innerHTML = `<span class="key">${key}</span><span class="ic">${it.ic}</span><span class="nm">${it.n}</span><span class="ct">${G.inv[id]}</span>${pinned ? '<span class="pin">★</span>' : ''}${PASSIVE[id] ? '<span class="eq">装备</span>' : ''}`;
+      d.dataset.tipN = it.n; d.dataset.tipD = (it.d || '') + `（单重 ${(it.wt || 0).toFixed(2)} kg，这格共 ${((it.wt || 0) * G.inv[id]).toFixed(1)} kg）` + (pinned ? '（已★锁定快捷栏）' : '') + (PASSIVE[id] ? '（装备后生效）' : ''); d.dataset.tipIc = it.ic;
       d.onclick = () => useItem(id);
     } else {
       d.innerHTML = `<span class="key">${key}</span>`;
     }
     hb.appendChild(d);
   }
-  hotSig = JSON.stringify(G.inv) + '|' + ids.length + '|' + bagWeight().toFixed(2) + '|' + carryCap().toFixed(1);
+  hotSig = JSON.stringify(G.inv) + '|' + (G.pinned || []).join(',') + '|' + ids.length + '|' + bagWeight().toFixed(2) + '|' + carryCap().toFixed(1);
   // v0.29：背包 20 格角标（超过 10 种的物品在背包面板 B 里查看 / 使用）；v0.36 附带负重
   const bm = $('bagMeter');
   if (bm) {
@@ -114,21 +139,10 @@ function periodOf(hour) {
   return '深夜';
 }
 
-// v0.41：HUD 目标与左侧 8 步生存指引共用同一顺序，避免“指引让你吃熟食、HUD 让你去巨榕”的打架
+// v0.43：HUD 目标与左侧生存指引完全共用同一套阶段目标，不再各说各话
 function currentExploreGoal() {
   if (!G) return '';
-  G.flags = G.flags || {};
-  const f = G.flags;
-  if (!f.firstFire) return '生起第一堆火';
-  if (!f.firstShelter) return '搭庇护所';
-  if (!f.firstCook) return '吃第一口热食';
-  if (!f.foundBanyan) return '去岛心看巨榕';
-  if (!f.foundMountain) return '去岩山探石窟';
-  const total = G.cacheTotal || 0, got = f.cachesFound || 0;
-  if (total && got < Math.min(total, 2)) return `找补给箱 ${got}/${total}`;
-  if (!f.npcMet) return '找到漂流者老秦';
-  if (!(f.raidWins > 0 || dayOf(G) > 6 || f.rafted || G.over)) return '守住第一波野人';
-  return G.rescueDay > 0 ? '撑到救援日 / 造木筏离岛' : '活下去 / 造木筏离岛';
+  return (typeof findGuideStep === 'function') ? findGuideStep().title : '';
 }
 
 function updateHUD(force) {
@@ -172,7 +186,13 @@ function updateHUD(force) {
     topTags.push(`<span class="tag">⚔ 野人袭击！剩 ${ra.length}${ec ? '（精英 ' + ec + '）' : ''}</span>`);
   }
   const nearFire = nearLitFire(p.x, p.y, 3.4), shel = nearShelter(p.x, p.y, 3.2);
-  if (typeof isBeastNightNow === 'function' && isBeastNightNow() && !nearFire) {
+  let shelKind = '';
+  if (shel) {
+    for (const o of (G._shelterObjs || G.objs || [])) {
+      if (o && SHELTERS[o.t] && Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y) <= 3.2) { shelKind = o.t; break; }
+    }
+  }
+  if (typeof isBeastNightNow === 'function' && isBeastNightNow() && !nearFire && !(typeof beastNightIdOf === 'function' && beastNightIdOf(G.gm) === 2)) {
     const bp = Math.round((G.beast && G.beast.prob ? G.beast.prob : BEAST_START_CHANCE) * 100);
     topTags.push(`<span class="tag">夜·无火 · 野兽 ${bp}%</span>`);
   }
@@ -185,7 +205,12 @@ function updateHUD(force) {
   else if (p.counterT > 0) tags.push('<span class="tag ok">反击窗口！按 F / J 追加伤害</span>');
   if (p.sick) tags.push('<span class="tag">生病</span>');
   if (p.poison) tags.push('<span class="tag">蛇毒</span>');
-  if (p.temp < 35) tags.push('<span class="tag">失温</span>');
+  if (p.temp < 35) {
+    const sec = (typeof coldSecondsLeft === 'function') ? coldSecondsLeft(p, G._felt === undefined ? 10 : G._felt) : 0;
+    tags.push(`<span class="tag" style="border-color:#d0504a;color:#ff9e94">失温${sec > 0 ? ` · 约 ${Math.ceil(sec)} 秒后危险！生火 / 进屋` : ' · 快生火或进屋'}</span>`);
+  } else if (typeof G._coldSec === 'number' && G._coldSec > 0 && G._coldSec <= 45) {
+    tags.push(`<span class="tag" style="border-color:#d0504a;color:#ffb0a6">⚠ 失温倒计时 ${Math.ceil(G._coldSec)} 秒 · 生火 / 进屋</span>`);
+  }
   if (p.temp > 38.5) tags.push('<span class="tag">中暑</span>');
   const banyanNear = typeof nearGreatBanyan === 'function' && nearGreatBanyan(p.x, p.y, GREAT_BANYAN_RAIN_R);
   const hNow = hourOf(G), isRainNow = G.weather && (G.weather.type === 'rain' || G.weather.type === 'storm');
@@ -205,6 +230,9 @@ function updateHUD(force) {
   if (G.tideExposed && G.tidal && G.tidal[Math.floor(p.y) * G.size + Math.floor(p.x)]) tags.push('<span class="tag info">滩涂赶海</span>');
   const wx = G.weather.type;
   if (wx === 'rain' || wx === 'storm') tags.push('<span class="tag info">' + wxName[wx] + '</span>');
+  if (G.weather && G.weather.streak === 'drought') tags.push('<span class="tag">☀ 干旱 · 水塘干涸、火更费柴</span>');
+  if (G.weather && G.weather.streak === 'flood') tags.push('<span class="tag">🌧 山洪 · 塘水浑浊，生水易病</span>');
+  if (G.challenge && G.challenge.id && G.challenge.id !== 'none') tags.push(`<span class="tag">⚑ ${G.challenge.n}</span>`);
   const allTags = topTags.concat(tags);
   $('statusTags').innerHTML = allTags.slice(0, 5).join('') + (allTags.length > 5 ? `<span class="tag info" title="还有 ${allTags.length - 5} 条次要状态">+${allTags.length - 5}</span>` : '');
   updateRunModeUI();
@@ -253,7 +281,8 @@ function updateHUD(force) {
       crd.textContent = `野人：第 ${nd} 天 17:00 来袭（${left <= 0 ? '今天黄昏' : left + ' 天后'}）`;
     }
   }
-  cw.textContent = `${wxName[wx]} · ${windName(G.wind || 0)} · 体感${Math.round(26 + 6 * Math.cos((hour - 14) / 24 * 6.2832) - ((hour >= 19 || hour < 6) ? 5 : 0) - (wx === 'rain' ? 6 : wx === 'storm' ? 8 : 0) - (banyanNear && !isRainNow && hour >= 8 && hour < 17 ? 2 : 0))}°C`;
+  const feltNow = (typeof feltTemperature === 'function') ? feltTemperature(p, hour, wx, nearFire, shel, shelKind, banyanNear) : Math.round(G._felt || 0);
+  cw.textContent = `${wxName[wx]} · ${windName(G.wind || 0)} · 体感${Math.round(feltNow)}°C${shelKind ? '（屋内挡寒 +' + shelterWarmOf(shelKind) + '°）' : ''}`;
 
   // 提示
   const hint = $('hint');
@@ -263,21 +292,23 @@ function updateHUD(force) {
     const dem = SHELTERS[G.target.t] ? ' · <b>X</b> 拆除回收部分材料'
       : (G.target.t === 'chest' && chestUsed(G.target.store || {}) === 0 ? ' · <b>X</b> 拆掉木箱（回收 3 木材）' : '');
     const nightBeast = (SHELTERS[G.target.t] && typeof isBeastNightNow === 'function' && isBeastNightNow() && !shelterHasFire(G.target)) ? ' · 屋里没火，睡觉得防野兽撞门' : '';
+    const fireCook = (G.target.t === 'campfire' || G.target.t === 'stove') ? ' · <b>G</b> 烤肉' : '';
+    const upgTip = (SHELTERS[G.target.t] && SHELTER_UPGRADES[G.target.t]) ? ' · <b>Y</b> 原址升级' : (G.target.t === 'workbench' ? ' · <b>Y</b> 打磨武器' : '');
     const atkTip = (WILD_ANIMALS[G.target.t] || G.target.t === 'raider') ? ' · <b>J</b> 手击 · <b>K</b> 脚踢 · <b>Q</b> 换武器' : '';
-    hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${dem}${nightBeast}${atkTip}`;
+    hint.innerHTML = `<b>F</b> ${info.label} · ${OBJ_DEF[G.target.t].n}${extra}${fireCook}${dem}${upgTip}${nightBeast}${atkTip}`;
   } else if (p.action) {
     hint.innerHTML = `正在 ${p.action.label}……`;
   } else if (wRatio >= 1 - 1e-6) {
     hint.innerHTML = `<b>⚖ 负重已满（${wNow.toFixed(1)}/${wCap.toFixed(1)} kg）——一步也走不动！</b> 按 <b>B</b> 打开背包丢弃物品，或把东西存进木箱${G.target ? ' · <b>F</b> 互动' : ''}`;
   } else {
-    hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动 · <b>J/K</b> 手击/脚踢 · <b>E</b> 翻滚闪避 · <b>B</b> 背包 · <b>C</b> 制作 · <b>?</b> 全部键位`;
+    hint.innerHTML = `<b>WASD</b> 移动 · <b>F</b> 互动（火堆添柴）· <b>G</b> 烤肉 · <b>Y</b> 营地升级 · <b>J/K</b> 手击/脚踢 · <b>E</b> 翻滚 · <b>B</b> 背包 · <b>C</b> 制作 · <b>?</b> 全部键位`;
   }
   // 生存指引卡 + 陨石倒计时 + 精力/闪避冷却提示
   if (typeof updateGuideCard === 'function') updateGuideCard();
   if (typeof updateMeteorWarn === 'function') updateMeteorWarn();
 
   // 快捷栏
-  const sig = JSON.stringify(G.inv) + '|' + Object.keys(G.inv).length + '|' + bagWeight().toFixed(2) + '|' + carryCap().toFixed(1);
+  const sig = JSON.stringify(G.inv) + '|' + (G.pinned || []).join(',') + '|' + Object.keys(G.inv).length + '|' + bagWeight().toFixed(2) + '|' + carryCap().toFixed(1);
   if (force || sig !== hotSig) buildHotbar();
 
   // 制作面板实时刷新

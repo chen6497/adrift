@@ -55,6 +55,7 @@ function guideWoodTargets() {
   // 没有斧头时只有沙滩浮木（drift）能给木材；摇椰子树只掉椰子和棕榈叶，不能误导新手
   return guideHasAxe() ? ['drift', 'tree'] : ['drift'];
 }
+const GUIDE_TOTAL = 11;
 function findGuideStep() {
   const f = G.flags || {};
   // 1. 第一堆火
@@ -68,7 +69,7 @@ function findGuideStep() {
         : `还差 ${2 - invCount('wood')} 份木材：用斧头砍乔木（按 F）。`;
     }
     else desc = '材料齐了：按 C 打开制作，做「营火」放在面前，再按 F 点燃。';
-    return { n: 1, total: 8, key: 'firstFire', title: '生起第一堆火', desc, target, done: false };
+    return { n: 1, total: GUIDE_TOTAL, key: 'firstFire', title: '生起第一堆火', desc, target, done: false };
   }
   // 2. 第一座庇护所
   if (!f.firstShelter) {
@@ -83,7 +84,7 @@ function findGuideStep() {
     const desc = missing.length
       ? `天黑前要有屋顶：窝棚还差 ${missing.slice(0, 3).join('、')}${missing.length > 3 ? ' 等' : ''}。`
       : '材料齐了：按 C 做「窝棚」放在营火旁，按 F 查看，入夜后可睡觉。';
-    return { n: 2, total: 8, key: 'firstShelter', title: '搭一座庇护所', desc, target, done: false };
+    return { n: 2, total: GUIDE_TOTAL, key: 'firstShelter', title: '搭一座庇护所', desc, target, done: false };
   }
   // 3. 吃第一顿熟食
   if (!f.firstCook) {
@@ -104,16 +105,16 @@ function findGuideStep() {
     } else {
       desc = `身上有${ITEMS[rawOwned].n}，但附近没有营火：按 C 做一堆营火，点着后再烤。`;
     }
-    return { n: 3, total: 8, key: 'firstCook', title: '吃一口热食', desc, target, done: false };
+    return { n: 3, total: GUIDE_TOTAL, key: 'firstCook', title: '吃一口热食', desc, target, done: false };
   }
   // 4. 千年巨榕
   if (!f.foundBanyan) {
-    return { n: 4, total: 8, key: 'foundBanyan', title: '去岛心看千年巨榕', desc: '岛中央有一棵巨榕：白天遮阴、雨天挡雨，按 F 可在树下歇脚静心（精神 +14，野性 -2）。', target: G.greatBanyan || null, done: false };
+    return { n: 4, total: GUIDE_TOTAL, key: 'foundBanyan', title: '去岛心看千年巨榕', desc: '岛中央有一棵巨榕：白天遮阴、雨天挡雨，按 F 可在树下歇脚静心（精神 +14，野性 -2）。', target: G.greatBanyan || null, done: false };
   }
   // 5. 岩山石窟
   if (!f.foundMountain) {
     const cave = guideCached('cave', () => guideNearestObj(['cave'], 9999));
-    return { n: 5, total: 8, key: 'foundMountain', title: '去岩山探石窟', desc: '岛中央岩山藏着 2~3 处可凿的石窟，带上石镐去凿开能翻出石料、绳索与铁片。', target: cave, done: false };
+    return { n: 5, total: GUIDE_TOTAL, key: 'foundMountain', title: '去岩山探石窟', desc: '岛中央岩山藏着 2~3 处可凿的石窟，带上石镐去凿开能翻出石料、绳索与铁片。', target: cave, done: false };
   }
   // 6. 遇难者补给箱（先找到 2 个，剩下靠老秦指路或自己探索）
   const total = G.cacheTotal || 0, got = f.cachesFound || 0;
@@ -127,23 +128,53 @@ function findGuideStep() {
       }
       return b;
     });
-    return { n: 6, total: 8, key: 'caches', title: `搜遇难者补给箱 ${got}/${total}`, desc: '岛上散落着前人留下的铁皮补给箱：按 F 撬开，能拿到干粮、破布、铁片与手写线索。', target: best, done: false };
+    return { n: 6, total: GUIDE_TOTAL, key: 'caches', title: `搜遇难者补给箱 ${got}/${total}`, desc: '岛上散落着前人留下的铁皮补给箱：按 F 撬开，能拿到干粮、破布、铁片与手写线索。', target: best, done: false };
   }
   // 7. 认识漂流者老秦
   if (!f.npcMet) {
     const npc = guideCached('npc', () => G.objs.find(o => o.t === 'npc_camp') || null);
-    return { n: 7, total: 8, key: 'npc', title: '找到漂流者老秦', desc: '岛的另一头住着老秦。找到他的营地按 F 交谈：能听故事、交换补给、打听补给箱位置，还能分他熟食守住人性。', target: npc, done: false };
+    return { n: 7, total: GUIDE_TOTAL, key: 'npc', title: '找到漂流者老秦', desc: '岛的另一头住着老秦。找到他的营地按 F 交谈：能听故事、交换补给、打听补给箱位置，还能分他熟食守住人性。', target: npc, done: false };
   }
   // 8. 迎战第一波野人或主动离岛
   if (!(f.raidWins > 0 || dayOf(G) > 6 || f.rafted || G.over)) {
-    return { n: 8, total: 8, key: 'firstRaid', title: '守住第一波野人（第 6 天黄昏）', desc: '6 天后黄昏 17:00 会有野人来袭：16:00 预警。提前备好武器、营火和尖刺拒马，别让他们砸了庇护所。', target: null, done: false };
+    return { n: 8, total: GUIDE_TOTAL, key: 'firstRaid', title: '守住第一波野人（第 6 天黄昏）', desc: '6 天后黄昏 17:00 会有野人来袭：16:00 预警。提前备好武器、营火和尖刺拒马，别让他们砸了庇护所。', target: null, done: false };
+  }
+  /* v0.43 三段式目标层：8 步新手引导之后，第 6~15 天 / 16~30 天各有奔头 */
+  const day = dayOf(G);
+  if (day < 16) {
+    const hasIron = has('iron_axe') || has('iron_spear') || has('iron_pick');
+    const hasSpikes = (G.objs || []).some(o => o.t === 'spikes' && o.id >= 0);
+    const lowShelter = (G._shelterObjs || G.objs || []).some(o => SHELTERS[o.t] && SHELTERS[o.t].lv <= 1);
+    let target = null, desc = '';
+    if (!hasIron) {
+      target = guideCached('ironSrc', () => guideNearestObj(['cave', 'cache', 'wreck'], 9999));
+      desc = '凿石窟、翻补给箱、打精英野人拿铁片×2 + 绳索×1，按 C 做出第一件铁器；铁器之后战斗才有来有回。';
+    } else if (!hasSpikes) {
+      desc = '按 C 在营地外立一座尖刺拒马（木材×3 竹竿×3 绳索×1）：野人靠近会被刺伤击退，夜兽也会绕道。';
+    } else if (lowShelter) {
+      target = guideCached('lowShelter', () => (G._shelterObjs || G.objs || []).find(o => SHELTERS[o.t] && SHELTERS[o.t].lv <= 1) || null);
+      desc = '站在窝棚旁按 Y，可原址升级成竹棚（不必拆掉重造），挡寒 +6、更抗风；再攒料升竹屋、石木屋。';
+    } else {
+      desc = '营地已有铁器、拒马和结实屋顶。准备迎接第 12 天黄昏的野人，并去认识老秦接每日委托。';
+      target = guideCached('npc', () => G.objs.find(o => o.t === 'npc_camp') || null);
+    }
+    return { n: 9, total: GUIDE_TOTAL, key: 'stage2', title: '第 6~15 天 · 稳住营地与铁器', desc, target, done: false };
+  }
+  const qinDone = (typeof qinTaskProgress === 'function') ? qinTaskProgress() : { step: f.qinStep || 0, total: 6 };
+  if (qinDone.step < qinDone.total && !f.filterBlueprint) {
+    const npc = guideCached('npc', () => G.objs.find(o => o.t === 'npc_camp') || null);
+    return { n: 10, total: GUIDE_TOTAL, key: 'stage3', title: `第 16~30 天 · 老秦的委托 ${qinDone.step}/${qinDone.total}`, desc: '每天给老秦带一份他点名的物资。做完一整系列，他会交给你「海水过滤器蓝图」——海晶滤芯要去打岩山北面的潮脊巨兽。', target: npc, done: false };
+  }
+  if (f.filterBlueprint && !f.builtFilter) {
+    const boss = guideCached('boss', () => G.objs.find(o => o.t === 'boss') || null);
+    return { n: 10, total: GUIDE_TOTAL, key: 'stage3b', title: '打潮脊巨兽 · 造海水过滤器', desc: '带着好武器去岩山北面的礁石滩击败「潮脊巨兽」，拿到海晶滤芯；再在靠海沙滩按 C 建造海水过滤器，以后不愁干净水。', target: boss, done: false };
   }
   // 终局目标
   if (G.rescueDay > 0) {
     const raftSpot = guideFindRaftSpot();
-    return { n: 8, total: 8, key: 'endgame', title: '撑到救援日，或造木筏离岛', desc: '两条路：救援日当天 09:00 在燃着的火堆旁等船；或按 C 攒材料造木筏，在靠浅海的沙滩按 F 推筏出海。', target: raftSpot, done: false };
+    return { n: 11, total: GUIDE_TOTAL, key: 'endgame', title: '撑到救援日，或造木筏离岛', desc: '两条路：救援日当天 09:00 在燃着的火堆旁等船；错过也没关系，还能按 C 造木筏推筏出海，或继续无限求生。', target: raftSpot, done: false };
   }
-  return { n: 8, total: 8, key: 'endgame', title: '自由求生', desc: '没有救援船了——活下去，或者扎一只木筏自己离开。', target: guideFindRaftSpot(), done: true };
+  return { n: 11, total: GUIDE_TOTAL, key: 'endgame', title: f.missedRescue ? '错过救援 · 自己找出路' : '自由求生', desc: '救援船已经走了，但你还能造木筏离岛、完成老秦的委托，或一直活到第 60 天成为岛之主人。', target: guideFindRaftSpot(), done: true };
 }
 function guideFindRaftSpot() {
   return guideCached('raftSpot', () => {

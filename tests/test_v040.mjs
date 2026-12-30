@@ -9,11 +9,11 @@ const log = (...a) => appendFileSync(LOGF, a.map(x => typeof x === 'string' ? x 
 const files = [
   'js/00-core/utils.js',
   'js/10-data/terrain.js','js/10-data/items.js','js/10-data/recipes.js','js/10-data/diffs.js','js/10-data/shop.js',
-  'js/10-data/endings.js','js/10-data/objdef.js','js/10-data/meteor.js','js/10-data/respawn.js','js/10-data/shelters.js','js/10-data/beasts.js','js/10-data/combat.js','js/10-data/raiders.js',
+  'js/10-data/endings.js','js/10-data/objdef.js','js/10-data/meteor.js','js/10-data/respawn.js','js/10-data/shelters.js','js/10-data/beasts.js','js/10-data/combat.js','js/10-data/raiders.js', 'js/10-data/challenges.js',
   'js/20-world/meta.js','js/20-world/gen.js','js/20-world/newgame.js','js/20-world/grid.js','js/20-world/save.js',
   'js/40-logic/state.js','js/40-logic/guide.js','js/40-logic/chest.js','js/40-logic/respawn.js','js/40-logic/meteor.js','js/40-logic/shelter.js','js/40-logic/combat.js',
   'js/40-logic/beasts.js','js/40-logic/wild.js','js/40-logic/raiders.js','js/40-logic/tide.js','js/40-logic/targeting.js','js/40-logic/actions.js','js/40-logic/fire.js',
-  'js/40-logic/sleep.js','js/40-logic/use-item.js','js/40-logic/craft.js','js/40-logic/weather.js','js/40-logic/update.js','js/40-logic/ending.js',
+  'js/40-logic/sleep.js','js/40-logic/use-item.js','js/40-logic/craft.js', 'js/40-logic/camp.js', 'js/40-logic/qin.js', 'js/40-logic/boss.js','js/40-logic/weather.js','js/40-logic/update.js','js/40-logic/ending.js',
   'js/50-ui/screens.js','js/50-ui/hud.js','js/50-ui/bag-panel.js','js/50-ui/craft-panel.js','js/50-ui/help-npc.js','js/50-ui/end-screen.js',
   'js/60-audio/audio.js',
 ];
@@ -104,11 +104,11 @@ let s = ev(`(() => {
 log('data/text', s);
 assert(/35~89/.test(s.help) && !/35~90/.test(s.help), '帮助手册试炼区间改为 35~89，与实际判定一致');
 assert(/最多存 <b>4 杯<\/b>/.test(s.help) && /每杯只让野性 -0\.15/.test(s.help) && !/最多存 6 杯/.test(s.help), '帮助手册雨水收集器：仅雨天蓄水、最多 4 杯、每杯 -0.15');
-assert(/10%/.test(s.help) && /1\/4/.test(s.help) && /35%/.test(s.help) && /50%/.test(s.help) && /18 秒/.test(s.help) && /180 分钟/.test(s.help) && !/8 格/.test(s.help), '帮助手册已同步金护符/金子来源/夜兽新数值，不再写避开营地 8 格');
-assert(/完美招架/.test(s.help) && /<kbd>Z<\/kbd>/.test(s.help) && /0\.16 秒/.test(s.help) && /3 小时/.test(s.help), '帮助手册写明 Z 格挡 / 完美招架 0.16 秒窗口');
+assert(/10%/.test(s.help) && /1\/4/.test(s.help) && /35%/.test(s.help) && /第 1 夜完全不刷夜兽/.test(s.help) && /18 秒/.test(s.help) && /180 分钟/.test(s.help) && !/8 格/.test(s.help), '帮助手册已同步金护符/金子来源/夜兽新数值（v0.43 第一夜零夜兽）');
+assert(/完美招架/.test(s.help) && /<kbd>Z<\/kbd>/.test(s.help) && /0\.22 秒/.test(s.help) && /3 小时/.test(s.help), '帮助手册写明 Z 格挡 / 完美招架 0.22 秒窗口');
 assert(/最多 4 杯/.test(s.rcDesc) && /-10%/.test(s.gcDesc) && /(减少 10%|-10%)/.test(s.goldItemDesc), '雨水收集器 / 金护符物品与配方描述同步新数值');
 assert(s.staminaDef && s.staminaDef[3] === 0 && !s.minorKeys.includes('sta'), '精力已加入 STAT_DEFS 常显主状态（minor=0）');
-assert(s.dodgeCost === 24 && s.dodgeCd === 1.05 && Math.abs(s.dodgeDur - 0.30) < 1e-9 && Math.abs(s.guardWin - 0.16) < 1e-9 && Math.abs(s.counterMul - 1.35) < 1e-9 && s.regenDelay === 1.0, '翻滚 24 精力 / 1.05s CD / 0.30s、招架 0.16s、反击 1.35×、恢复延迟 1s 常量正确');
+assert(s.dodgeCost === 24 && s.dodgeCd === 1.05 && Math.abs(s.dodgeDur - 0.30) < 1e-9 && Math.abs(s.guardWin - 0.22) < 1e-9 && Math.abs(s.counterMul - 1.35) < 1e-9 && s.regenDelay === 1.0, '翻滚 24 精力 / 1.05s CD / 0.30s、招架 0.22s、反击 1.35×、恢复延迟 1s 常量正确');
 assert(s.tiers.length === 4 && s.tierGoldAxe === 'gold' && s.tierRaft === 'gold' && s.tierCampfire === 'stone', '制作面板按四层科技树分组（起步/农作/铁器/陨金远航）');
 assert(s.audio.guard === 'function' && s.audio.parry === 'function' && s.audio.counter === 'function' && s.audio.dodge > 120, '新增 guard / parry / counter 音效，翻滚音效为独立多层版本');
 assert(s.helpNavFn === 'function', '帮助面板具备目录导航构建函数 buildHelpNav');
@@ -207,19 +207,18 @@ s = ev(`(() => ({
   check: BEAST_CHECK_SEC, start: BEAST_START_CHANCE, cap: BEAST_FIRST_NIGHT_CAP, maxN: BEAST_FIRST_NIGHT_MAX, respite: BEAST_RESPITE_GM,
   campR: METEOR_CAMP_R,
 }))()`);
-assert(s.check === 18 && s.start === 0.10 && s.cap === 0.50 && s.maxN === 1 && s.respite === 180, '夜兽：18 秒判定、初始 10%、第一夜封顶 50% 且最多 1 次、袭击后冷静 3 小时');
+assert(s.check === 18 && s.start === 0.10 && s.cap === 0 && s.maxN === 0 && s.respite === 180, '夜兽：18 秒判定、初始 10%、v0.43 第一夜零夜兽（概率上限 0、最多 0 次）、袭击后冷静 3 小时');
 assert(s.campR === 4, '陨石落点改为只轻度避开营地 4 格');
 makeG();
 s = ev(`(() => {
   G.gm = 19 * 60;
-  const b = ensureBeastState(); b.nightId = 2; b.nightAttacks = 0; b.prob = BEAST_START_CHANCE; b.calmUntil = 0;
-  while (b.prob < 0.999) { if (beastCheckRoll(b, 0.99) !== null) break; if (b.prob >= 0.5 - 1e-9) break; }
-  const capProb = b.prob;
-  b.prob = 0.5; const k1 = beastCheckRoll(b, 0, 0);
-  const calm = b.calmUntil;
-  return { capProb, k1, calm };
+  const b = ensureBeastState(); b.nightId = 2; b.nightAttacks = 0; b.prob = 1; b.calmUntil = 0;
+  const firstHit = beastCheckRoll(b, 0, 0); // v0.43：第一夜概率 1 也不出兽
+  b.nightId = 4; b.nightAttacks = 0; b.prob = 1; b.calmUntil = 0; G.gm = 43 * 60;
+  const secondHit = beastCheckRoll(b, 0, 0); // 第二夜正常判定
+  return { firstHit, k1: secondHit, calm: b.calmUntil, capProb: b.prob };
 })()`);
-assert(Math.abs(s.capProb - 0.5) < 1e-6 && s.k1 === 'wolf' && s.calm === 19 * 60 + 180, '第 1 夜概率封顶 50%，命中后冷静 180 分钟');
+assert(s.firstHit === null && s.k1 === "wolf" && s.calm === 43 * 60 + 180, "v0.43 第一夜绝不刷夜兽（概率拉满也不刷），第二夜正常命中后冷静 180 分钟");
 makeG();
 s = ev(`(() => {
   // 在岛中央放一座石木屋当营地标靶；旧版会强制避开 8 格，新版只避开 4 格，4~8 格之间应能抽到

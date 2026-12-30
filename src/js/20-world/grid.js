@@ -32,6 +32,7 @@ function blockedAt(G, x, y) {
     const o = G.objs[id], def = OBJ_DEF[o.t];
     if (!def || !def.block) continue;
     if (o.t === 'campfire' || o.t === 'shelter') { if (o.dying) continue; }
+    if (o.t === 'boss' && !(o.hp > 0)) continue;
     const cx = ox + 0.5, cy = oy + 0.5;
     if (Math.abs(x - cx) < 0.62 && Math.abs(y - cy) < 0.62) return true;
   }
@@ -98,6 +99,7 @@ function resolveCircleWorld(G, x, y, r) {
       const o = G.objs[id], def = OBJ_DEF[o.t];
       if (!def || !def.block) continue;
       if ((o.t === 'campfire' || o.t === 'shelter') && o.dying) continue;
+      if (o.t === 'boss' && !(o.hp > 0)) continue;
       const ocx = o.x + 0.5, ocy = o.y + 0.5, R = r + objColRadius(o);
       let ddx = px - ocx, ddy = py - ocy, d2 = ddx * ddx + ddy * ddy;
       if (d2 >= R * R - 1e-9) continue;

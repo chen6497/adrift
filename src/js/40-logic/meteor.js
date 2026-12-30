@@ -13,7 +13,8 @@ function defaultMeteorState() {
   return { nextAt: 0, count: 0, lastAt: 0, lastX: -1, lastY: -1 };
 }
 function meteorRandGap() {
-  return METEOR_MIN_GAP + rnd() * (METEOR_MAX_GAP - METEOR_MIN_GAP);
+  const gap = METEOR_MIN_GAP + rnd() * (METEOR_MAX_GAP - METEOR_MIN_GAP);
+  return (G && G.challenge && G.challenge.meteorRain) ? gap * 0.5 : gap;
 }
 function ensureMeteorState() {
   if (!G) return null;

@@ -233,14 +233,15 @@ function raidTick(gdt, dg) {
       faceRaiderToward(r, ux, uy);
       if (r.windup <= 0) {
         r.windup = 0;
-        r.attackCd = r.atkCdBase || (r.elite ? RAIDER_ELITE.attackCd : RAIDER_BASE.attackCd);
-        if (dist <= r.reach + 0.5) {
+        const mv = (typeof RAIDER_MOVES !== 'undefined' && RAIDER_MOVES[r.moveIdx]) || RAIDER_MOVES[0];
+        r.attackCd = (r.atkCdBase || (r.elite ? RAIDER_ELITE.attackCd : RAIDER_BASE.attackCd)) * (mv.cdMul || 1);
+        if (dist <= r.reach + 0.5 + (mv.reachAdd || 0)) {
           if (typeof isDodging === 'function' && isDodging()) {
             if (G.player) G.player.counterT = COUNTER_T;   // v0.39：滚过野人横扫也可接反击
             addFloat(r.x, r.y, '闪空了！', { h: 98, color: '#8fe3ff', size: 19 });
             if (typeof sfx === 'function') sfx('swing');
           } else {
-            const dead = raiderHitPlayer(r);
+            const dead = raiderHitPlayer(r, null, mv);
             if (dead || G.over) return;
           }
         } else {
@@ -263,13 +264,16 @@ function raidTick(gdt, dg) {
 
     if (r.stagger > 0) { r.moving = false; faceRaiderToward(r, ux, uy); continue; }
 
-    /* 近身：开始蓄力 */
+    /* 近身：开始蓄力（三招之一：挥棒横扫 / 快速突刺 / 蓄力破防，头顶浮字与颜色提示） */
     if (dist <= r.reach && r.attackCd <= 0) {
-      r.windupTotal = r.windupBase || (r.elite ? RAIDER_ELITE.windup : RAIDER_BASE.windup);
+      r.moveIdx = Math.floor(rnd() * ((typeof RAIDER_MOVES !== 'undefined' ? RAIDER_MOVES.length : 1) || 1));
+      const mv = (typeof RAIDER_MOVES !== 'undefined' && RAIDER_MOVES[r.moveIdx]) || { n: '挥棒！', windupMul: 1, color: '#ffd166' };
+      r.windupTotal = (r.windupBase || (r.elite ? RAIDER_ELITE.windup : RAIDER_BASE.windup)) * (mv.windupMul || 1);
       r.windup = r.windupTotal;
-      r.attackAnim = 0.38;
+      r.attackAnim = r.windupTotal;
       r.moving = false;
       faceRaiderToward(r, ux, uy);
+      addFloat(r.x, r.y, '⚠ ' + mv.n, { h: r.elite ? 118 : 104, color: mv.color, size: mv.break ? 23 : 20, dur: Math.max(0.6, r.windupTotal) });
       continue;
     }
     /* 斥候：出手后不站桩，绕着你侧移拉开半步再找机会 */
@@ -379,11 +383,16 @@ function raidPillage() {
 }
 
 /* 野人一棒砸在玩家身上：走敏捷闪避 / 20% 效果拔群 / 体魄减伤 */
-function raiderHitPlayer(r, rolls) {
+function raiderHitPlayer(r, rolls, mv) {
   const p = G.player;
   if (G.over) return true;
   ensureAttrs();
-  const c = calcAnimalAttack(r.dmg, 1.65, rolls);
+  // v0.43 蓄力破防：破掉「一直按住」的普通格挡，但挡不住时机刚好的完美招架
+  if (mv && mv.break && isGuarding() && !isParrying()) {
+    p.guard = false; p.guardT = 0; p.stamina = Math.max(0, (p.stamina || 0) - 18);
+    addFloat(p.x, p.y, '破防！', { h: 120, color: '#ff7a5c', size: 25 });
+  }
+  const c = calcAnimalAttack(Math.round(r.dmg * (mv ? mv.mul : 1)), 1.65, rolls);
   if (c.parried) {
     // v0.39：完美招架——0 伤、野人踉跄、开反击窗口
     r.stagger = Math.max(r.stagger || 0, r.elite ? 0.55 : 0.95); r.windup = 0;

@@ -18,10 +18,10 @@ const WEAPONS = {
   iron_pick: { n: '铁镐', ic: '⛏️', dmg: 20, dur: 0.88, critMul: 2.0, d: '硬铁镐头，比石镐快也更扎实。' },
   spear: { n: '竹矛',   ic: '🔱', dmg: 24, dur: 0.85, critMul: 2.0, d: '削尖的竹矛，伤害高；夜里被野兽扑咬时横矛还能减免近半伤害。' },
   iron_axe:  { n: '铁斧', ic: '🪓', dmg: 28, dur: 0.84, critMul: 2.0, d: '沉甸甸的铁斧，砍树和砍兽都比石斧狠。' },
-  iron_spear:{ n: '铁矛', ic: '🔱', dmg: 36, dur: 0.80, critMul: 2.0, d: '铁矛头，岛上少有的好兵器；抓鱼更快、也能挡野兽。' },
+  iron_spear:{ n: '铁矛', ic: '🔱', dmg: 28, dur: 0.72, critMul: 2.05, d: '铁矛头，出手快、够锋利；抓鱼更快、也能挡野兽。' },
   gold_pick: { n: '金镐', ic: '⛏️', dmg: 24, dur: 0.78, critMul: 2.1, d: '陨金镐头，又沉又快；开采岩石与陨石岩时出料更多。' },
-  gold_axe:  { n: '金斧', ic: '🪓', dmg: 34, dur: 0.76, critMul: 2.1, d: '陨金斧刃，砍兽和野人又狠又快。' },
-  gold_spear:{ n: '金矛', ic: '🔱', dmg: 46, dur: 0.70, critMul: 2.2, d: '陨金矛头，岛上最强兵器；挡野兽与野人最稳。' },
+  gold_axe:  { n: '金斧', ic: '🪓', dmg: 32, dur: 0.76, critMul: 2.15, d: '陨金斧刃，砍兽和野人又狠又快。' },
+  gold_spear:{ n: '金矛', ic: '🔱', dmg: 32, dur: 0.62, critMul: 2.25, d: '陨金矛头，出手最快、暴击更狠、穿刺距离最远；强在攻速与手感而非一击秒。' },
 };
 const WEAPON_CYCLE = ['fist', 'torch', 'knife', 'pick', 'axe', 'iron_pick', 'spear', 'iron_axe', 'iron_spear', 'gold_pick', 'gold_axe', 'gold_spear'];
 
@@ -29,13 +29,23 @@ const WEAPON_CYCLE = ['fist', 'torch', 'knife', 'pick', 'axe', 'iron_pick', 'spe
 const WILD_ANIMALS = {
   boar: {
     key: 'boar', n: '野猪', emoji: '🐗', hp: 58, maxHp: 58, dmg: 9, vary: 0.15, critMul: 1.6, dur: 1.0,
-    dodge: 0.04, poison: 0, desc: '皮糙肉厚，冲撞起来很疼；血量高、伤害高，但动作慢，容易躲开。',
+    dodge: 0.04, poison: 0, desc: '皮糙肉厚，冲撞起来很疼；挨打后会低头亮出三招之一：獠牙挑、冲撞、蓄力猛撞（红字破防别硬格挡，走开或 E 翻滚）。',
+    moves: [
+      { id: 'tusk',  n: '獠牙挑！',   windup: 0.58, mul: 1.00, reach: 1.95, break: false, poison: false },
+      { id: 'rush',  n: '冲撞！',     windup: 0.78, mul: 1.15, reach: 2.35, break: false, poison: false },
+      { id: 'smash', n: '蓄力猛撞！', windup: 1.05, mul: 1.45, reach: 2.10, break: true,  poison: false },
+    ],
     onWin: { str: 0.28, vit: 0.14, agi: 0.10, dex: 0.06, sta: 0.06 },
     onHit: { str: 0.06, agi: 0.025 }, onHurt: { vit: 0.05 }, onDodge: { agi: 0.06 },
   },
   snake: {
     key: 'snake', n: '花斑蛇', emoji: '🐍', hp: 24, maxHp: 24, dmg: 6, vary: 0.15, critMul: 1.6, dur: 0.6,
-    dodge: 0.10, poison: 1, desc: '血薄、动作快，偶尔能闪过攻击；被它咬中会中毒，记得备清热草。',
+    dodge: 0.10, poison: 1, desc: '血薄、动作快；咬人前会先盘身吐信（前摇浮字），看到警告再按 Z 招架或走开，被咬中可能中毒。',
+    moves: [
+      { id: 'bite',  n: '毒牙快咬！', windup: 0.42, mul: 1.00, reach: 1.85, break: false, poison: true },
+      { id: 'lash',  n: '甩尾抽击！', windup: 0.34, mul: 0.72, reach: 1.95, break: false, poison: false },
+      { id: 'coil',  n: '盘身扑咬！', windup: 0.70, mul: 1.30, reach: 2.15, break: false, poison: true },
+    ],
     onWin: { str: 0.14, vit: 0.08, agi: 0.16, dex: 0.08, sta: 0.04 },
     onHit: { str: 0.035, agi: 0.03 }, onHurt: { vit: 0.035 }, onDodge: { agi: 0.045 },
   },

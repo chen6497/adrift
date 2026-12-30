@@ -25,7 +25,7 @@ function updateGame(dt) {
     const tx = pcx + dx, ty = pcy + dy;
     if (tx < 0 || ty < 0 || tx >= N || ty >= N) continue;
     const ti = ty * N + tx;
-    if (!G.seen[ti]) { G.seen[ti] = 1; G.seenCount++; if (!G.fogT) G.fogT = {}; G.fogT[ti] = mtime; }
+    if (!G.seen[ti]) { G.seen[ti] = 1; G.seenCount++; if (!G.fogT) G.fogT = {}; G.fogT[ti] = (typeof mtime === 'number' ? mtime : 0); }
   }
 
   /* 移动（v0.39：翻滚无敌、Z 格挡/招架；精力恢复有延迟，跑步与格挡持续消耗） */
@@ -49,7 +49,7 @@ function updateGame(dt) {
   ensureStamina();
   const CARRY_MUL = (typeof carrySpeedMul === 'function') ? carrySpeedMul() : 1; // v0.36：负重减速 / 满重定身
   const IMMOBILE = CARRY_MUL <= 0;
-  // v0.39：按住 Z 格挡——不能跑、不能翻滚，缓慢横移，持续耗精力；按下瞬间 0.16s 内挨打触发完美招架
+  // v0.39 / v0.43：按住 Z 格挡——不能跑、不能翻滚，缓慢横移，持续耗精力；按下瞬间 0.22s 内挨打触发完美招架
   const wantGuard = !!KEYS.z && !p.action && !p.dodge && !(p.eat > 0) && !IMMOBILE && p.stamina > 1;
   if (wantGuard) {
     if (!p.guard) { p.guardT = 0; if (typeof sfx === 'function') sfx('guard'); }
@@ -156,6 +156,7 @@ function updateGame(dt) {
       // v0.41：统一走 fire.js 的 burnLitFire，点火 / 燃料消耗 / 睡眠结算共用同一套防雨口径
       burnLitFire(o, dg, wx, false);
     }
+    if (o.t === 'salt_filter') saltFilterTick(o, dg);
     if (o.t === 'saltpan' && !o.ready) {
       const hr = hourOf(G);
       if (hr >= 8 && hr <= 16.5) {
@@ -197,6 +198,11 @@ function updateGame(dt) {
   /* v0.33：野人每 6 天黄昏来袭（实时追击 / 战斗 / 追丢退场） */
   raidTick(gdt, dg);
   if (G.over) return;
+  /* v0.43：岩山北面潮脊巨兽与野猪 / 花斑蛇的可读招式与前摇 */
+  bossTick(gdt);
+  if (G.over) return;
+  if (typeof animalCombatTick === 'function') animalCombatTick(gdt);
+  if (G.over) return;
   /* v0.35：无规律陨石事件——预警后落地，砸毁植被 / 建筑并留下含金子的陨石岩
    * v0.41：游戏时间 gdt 照常受倍速影响，7 秒预警倒计时改用现实秒 dt（2×/4× 不再偷走预警时间） */
   meteorTick(gdt, dt);
@@ -222,9 +228,13 @@ function updateGame(dt) {
   p.hunger = clamp(p.hunger - (p.running ? 0.086 : p.moving ? 0.050 : 0.032) * bdg * sickF * staMul, 0, 100);
   p.thirst = clamp(p.thirst - (p.running ? 0.098 : p.moving ? 0.062 : 0.042) * bdg * sickF * staMul * (hour >= 11 && hour < 16 ? 1.2 : 1), 0, 100);
 
-  // 潮湿
+  // 潮湿（v0.43：屋檐把淋雨增湿压到 35%，不再「躲进窝棚却照样湿透冻死」）
   let wetRate = 0;
-  if (rain && !shel && !banyanShel) wetRate += (wx === 'storm' ? 0.55 : 0.38) * (has('raincoat') ? 0.25 : (has('tarp') ? 0.5 : 1));
+  const floodMul = (G.weather && G.weather.streak === 'flood') ? 1.15 : 1;
+  const rainBase = (wx === 'storm' ? 0.55 : 0.38) * (has('raincoat') ? 0.25 : (has('tarp') ? 0.5 : 1)) * floodMul;
+  if (rain && !shel && !banyanShel) wetRate += rainBase;
+  else if (rain && shel) wetRate += rainBase * 0.35;
+  else if (rain && banyanShel) wetRate += rainBase * 0.6;
   if (nearFire) wetRate -= 0.9;
   if (shelKind === 'stonehouse') wetRate -= 0.35;
   else if (shelKind === 'bamhouse') wetRate -= 0.20;
@@ -244,6 +254,11 @@ function updateGame(dt) {
   else if (shelKind === 'bamboohut') dS += 0.006;
   if (banyanShel) dS += (hour >= 8 && hour < 17 ? 0.045 : 0.018);   // v0.31：巨榕树荫安神
   if (p.hunger <= 0 || p.thirst <= 0) dS -= 0.035;
+  // v0.43 营地灯：夜里 4.5 格内精神不再下降，还慢慢回一点
+  if (hour >= 18.5 || hour < 5) {
+    if (nearCampLamp(p.x, p.y, CAMP_LAMP_RANGE)) dS += 0.05;
+    else if (dS < 0 && nearCampLamp(p.x, p.y, CAMP_LAMP_RANGE + 1.5)) dS = 0;
+  }
   p.san = clamp(p.san + dS * bdg, 0, 100);
   /* v0.33：人性 / 野性——低精神、饥渴、重伤持续推高野性；安稳有火有屋檐的日常缓慢回落（v0.37 随实时代谢结算） */
   wildTick(bdg, p, nearFire, shel);
@@ -251,16 +266,18 @@ function updateGame(dt) {
   /* v0.38：人性试炼定时检查（暂停中不触发；弹层期间 G.paused 为 true） */
   if (typeof wildTrialTick === 'function') { wildTrialTick(dg); if (G.over) return; }
 
-  // 体温
-  let env = 26 + 6 * Math.cos((hour - 14) / 24 * 6.2832);
-  if (hour >= 19 || hour < 6) env -= 5;
-  if (wx === 'rain') env -= 6;
-  if (wx === 'storm') env -= 8;
-  const felt = env - p.wet * 0.08 + (nearFire ? (env < 24 ? 14 : 0) : 0) - (shel ? 1 : 0) - (banyanShel && !rain && hour >= 8 && hour < 16 ? 2 : 0);
+  // 体温（v0.43：各级庇护所提供 +4/+6/+9/+12 挡寒；失温将死时给明确倒计时）
+  const felt = feltTemperature(p, hour, wx, nearFire, shel, shelKind, banyanShel);
+  G._felt = felt;
+  G._coldSec = coldSecondsLeft(p, felt);
   if (felt < 17) p.temp -= (17 - felt) * 0.0028 * dg;
   else if (felt > 35) p.temp += (felt - 35) * 0.004 * dg;
   else p.temp += (36.6 - p.temp) * 0.02 * dg;
   p.temp = clamp(p.temp, 32, 42);
+  if (G._coldSec > 0 && G._coldSec <= 35 && (!G.flags.coldWarnAt || G.gm - G.flags.coldWarnAt > 90)) {
+    G.flags.coldWarnAt = G.gm;
+    toast(`⚠ 失温倒计时约 ${Math.ceil(G._coldSec)} 秒！立刻靠近燃着的营火或进更高等级的庇护所（${shelKind ? SHELTERS[shelKind].n + '挡寒 +' + SHELTERS[shelKind].warm + '°' : '露天没有挡寒'}）。`, 'warn');
+  }
 
   // 生病自愈
   if (p.sick && G.gm >= p.sickUntil) { p.sick = false; toast('病终于好了，你虚弱但清醒。', 'good'); }
@@ -269,7 +286,7 @@ function updateGame(dt) {
   {
     const ctNow = tileAt(G, p.x, p.y);
     const brush = ctNow === T.JUNGLE || ctNow === T.GRASS;
-    if (brush && !nearFire && (hour >= 17.5 || hour < 6)) {
+    if (brush && !nearFire && !nearCampLamp(p.x, p.y, CAMP_LAMP_RANGE) && (hour >= 17.5 || hour < 6)) {
       p.san = clamp(p.san - 0.022 * bdg, 0, 100);
       if (rnd() < gdt * 0.0035) maybeSick(0.35);
       if (!G.flags.mosquitoWarn || G.gm - G.flags.mosquitoWarn > 240) {
@@ -309,22 +326,26 @@ function updateGame(dt) {
   if (p.hp <= 0) { p.hp = 0; ending(p.poison && p.hurtBy === 'poison' ? 'poison' : (p.hurtBy || 'starve')); return; }
   if (p.san <= 0) { ending('insane'); return; }
 
-  /* 救援日提醒 */
+  /* 救援日提醒（v0.43：明确两条路，也不再拿「错过救援」强行截断木筏线） */
   if (G.rescueDay > 0 && G.rescueDay === day && !G.flags.rescueWarned && G.gm >= (day - 1) * 1440 + 300) {
     G.flags.rescueWarned = true;
-    if (G.cognition !== 'blind') toast('今天就是救援日！上午 9 点，记得让身边有燃着的营火或泥灶当信号。', 'good');
+    if (G.cognition !== 'blind') toast('今天就是救援日！上午 9 点在燃着的营火/泥灶旁等船；就算错过，也还能继续造木筏离岛或无限求生。', 'good');
   }
-  /* 救援判定 */
   if (G.rescueDay > 0 && !G.flags.rescueDone) {
     const rescueAt = (G.rescueDay - 1) * 1440 + 540;
     if (G.gm >= rescueAt) {
       G.flags.rescueDone = true;
       const fireNear = G.objs.some(o => (o.t === 'campfire' || o.t === 'stove') && o.lit && Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y) < 14);
-      ending(fireNear ? 'rescued' : 'missed');
-      return;
+      if (fireNear) { ending('rescued'); return; }
+      G.flags.missedRescue = true; G.rescueDay = 0;
+      toast('飞机盘旋了一圈没看见你，往海平线飞走了。但游戏没有结束：你仍可以扎木筏自己走、完成老秦的委托，或一直活下去成为岛之主人。', 'warn');
+      if (typeof sfx === 'function') sfx('warn');
     }
   }
   if (G.rescueDay === 0 && day >= 60) { ending('islander'); return; }
+  /* v0.43：入夜前 30 分钟提醒添柴，首次「营火快灭」也给一次明确提醒 */
+  if (typeof fireNightReminder === 'function') fireNightReminder(hour, dg);
+  wildAtmosTick(dt, dg);
   p.hasTorch = has('torch');
 
   /* 自动存档 */
@@ -362,6 +383,78 @@ function landmarkTick() {
       G.flags.foundGroves[i] = true;
       toast(`地标发现：大型竹林（约 ${gr.n || 0} 株）。带上石斧来砍竹子，砍过的竹丛会按各自 CD 重新抽竿。`, 'good');
       break;
+    }
+  }
+}
+
+/* v0.43：体感温度与失温倒计时（HUD 与 danger 判定共用同一公式） */
+function shelterWarmOf(shelKind) {
+  return shelKind && SHELTERS[shelKind] ? (SHELTERS[shelKind].warm || 0) : 0;
+}
+function feltTemperature(p, hour, wx, nearFire, shel, shelKind, banyanShel) {
+  let env = 26 + 6 * Math.cos((hour - 14) / 24 * 6.2832);
+  if (hour >= 19 || hour < 6) env -= 5;
+  if (wx === 'rain') env -= 6;
+  if (wx === 'storm') env -= 8;
+  if (G && G.weather && G.weather.streak === 'drought' && (wx === 'clear' || wx === 'cloud')) env += 2;
+  return env - p.wet * 0.08 + (nearFire ? (env < 24 ? 14 : 0) : 0)
+    + shelterWarmOf(shelKind)
+    - (banyanShel && !(wx === 'rain' || wx === 'storm') && hour >= 8 && hour < 16 ? 2 : 0)
+    + (typeof nearCampLamp === 'function' && nearCampLamp(p.x, p.y) ? 1 : 0);
+}
+function coldSecondsLeft(p, felt) {
+  if (!G || !p || felt >= 17 || p.temp <= 34.5) return 0;
+  const perSec = (17 - felt) * 0.0028 * gameMinPerSec(G);
+  return perSec > 0 ? (p.temp - 34.5) / perSec : 0;
+}
+/* v0.43 野性视听化：野性 ≥50 时画面暗角 / 心跳 / 低语字幕，把数字条变成「人正在变」 */
+const WILD_WHISPERS = [
+  '「……火光里怎么像有谁在看着你。」',
+  '「手指上的泥，好像比昨天更熟悉了。」',
+  '「老秦说话时，你盯着他的喉咙多看了两秒。」',
+  '「海浪一齐一伏，像谁在慢慢呼吸。」',
+  '「你已经很久没有想起自己的名字了。」',
+  '「生肉的气味……没那么难闻了。」',
+];
+let wildHeartbeatAt = -1e9;
+function wildAtmosTick(dt, dg) {
+  if (!G || G.over || G.paused) return;
+  const w = G.wild || 0;
+  if (w < 50) { G._whisper = ''; G._whisperUntil = 0; return; }
+  const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  const rate = w >= 75 ? 3.2 : 5.4;
+  if (now - wildHeartbeatAt > rate * 1000) {
+    wildHeartbeatAt = now;
+    if (typeof sfx === 'function') sfx('heartbeat');
+  }
+  if (!G._whisperUntil || G.gm >= G._whisperUntil) {
+    const idx = Math.floor(rnd() * WILD_WHISPERS.length);
+    G._whisper = WILD_WHISPERS[idx];
+    G._whisperUntil = G.gm + 210 + rnd() * 180;
+  }
+}
+/* 入夜前提醒添柴 + 首次营火快灭提示 */
+function fireNightReminder(hour, dg) {
+  if (!G || G.over) return;
+  G.flags = G.flags || {};
+  const wx = G.weather ? G.weather.type : 'clear';
+  if (hour >= 17.5 && hour < 18.5) {
+    // 每天只提醒一次
+    if (G.flags.fireNightWarnDay !== dayOf(G)) {
+      G.flags.fireNightWarnDay = dayOf(G);
+      const weak = (G._tickObjs || G.objs || []).filter(o => (o.t === 'campfire' || o.t === 'stove') && o.lit && fireHoursLeft(o, wx) < 11.5);
+      if (weak.length) {
+        toast(`天快黑了：有火堆撑不到天亮（只剩约 ${fireHoursLeft(weak[0], wx).toFixed(1)} 小时）。按 F 添柴，或按 G 先烤肉再添柴；营火加满能烧一整夜。`, 'warn');
+      }
+    }
+  }
+  if (!G.flags.fireLowWarn) {
+    for (const o of (G._tickObjs || G.objs || [])) {
+      if ((o.t === 'campfire' || o.t === 'stove') && o.lit && fireHoursLeft(o, wx) < 2) {
+        G.flags.fireLowWarn = true;
+        toast('营火快灭了：拿着木材靠近按 F 添柴（燃料低于 40 时 F 会优先添柴，不会被烤肉抢走；想烤肉按 G）。', 'warn');
+        break;
+      }
     }
   }
 }

@@ -157,8 +157,11 @@ function renderBag() {
       d.dataset.tipIc = it.ic;
       d.innerHTML = `<span class="bsIdx">${i + 1}</span><span class="bsIc">${it.ic}</span><span class="bsNm">${it.n}</span>` +
         `<span class="bsCt">×${G.inv[id]}<span class="bsWt">${sub.toFixed(1)}kg</span></span>${PASSIVE[id] ? '<span class="bsEq">装备</span>' : ''}` +
+        `<span class="bsPinWrap"><button class="bsPin${Array.isArray(G.pinned) && G.pinned.indexOf(id) >= 0 ? ' on' : ''}" title="★ 锁定到快捷栏前排（最多 10 种）">${Array.isArray(G.pinned) && G.pinned.indexOf(id) >= 0 ? '★' : '☆'}</button></span>` +
         `<span class="bsDropWrap"><button class="bsDrop" data-d="1" title="丢弃 1 个">丢1</button><button class="bsDrop" data-d="all" title="丢弃整组">丢全</button></span>`;
       d.onclick = () => { useItem(id); renderBag(); afterBagChange(); };
+      const pin = d.querySelector('.bsPin');
+      if (pin) pin.onclick = (ev) => { ev.stopPropagation(); togglePinItem(id); };
       const drops = d.querySelectorAll('.bsDrop');
       drops.forEach(b => { b.onclick = (ev) => { ev.stopPropagation(); if (b.dataset.d === 'all') dropAllItem(id); else dropOneItem(id); }; });
     }

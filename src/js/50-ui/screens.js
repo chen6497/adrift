@@ -3,7 +3,7 @@
  * ========================================================= */
 let curScreen = 'menu';
 let hudTimer = 0, hotSig = '', craftTimer = 0;
-const startSel = { diffKey: 'survivor', gender: 'm', char: 'survivor', carry: [], days: 30, size: 880, rich: 1, daySec: 240 };
+const startSel = { diffKey: 'survivor', gender: 'm', char: 'survivor', carry: [], days: 30, size: 880, rich: 1, daySec: 240, challenge: 'none', shortRun: false };
 const cg = { t: 0, phase: 'storm', flash: 0, boltSeed: 1, awake: 0, lines: [], lineIdx: -2, pending: null, timing: [] };
 
 const SCREEN_IDS = ['scr-menu', 'scr-start', 'scr-shop', 'scr-codex', 'scr-end'];

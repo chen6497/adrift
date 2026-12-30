@@ -15,25 +15,31 @@
  * ========================================================= */
 const SHELTERS = {
   shelter: {
-    lv: 1, n: '窝棚', dur: 100, resist: 1.00, minWind: 1,
+    lv: 1, n: '窝棚', dur: 100, resist: 1.00, minWind: 1, warm: 4,
     mats: { wood: 4, grass: 6, leaf: 2 },
-    d: '树枝茅草搭的简易窝棚。能遮雨、能睡觉（精神 +34）；小风就开始掉渣，大风一天都扛不住。',
+    d: '树枝茅草搭的简易窝棚。能遮雨、挡一点寒（体感 +4）、能睡觉（精神 +34）；小风就开始掉渣，大风一天都扛不住。',
   },
   bamboohut: {
-    lv: 2, n: '竹棚', dur: 170, resist: 0.60, minWind: 1,
+    lv: 2, n: '竹棚', dur: 170, resist: 0.60, minWind: 1, warm: 6,
     mats: { bamboo: 5, leaf: 2, vine: 2 },
-    d: '竹竿作骨、茅草盖顶。睡觉精神 +38，小屋轻微安神；比窝棚结实一截，小风只掉一点耐久。',
+    d: '竹竿作骨、茅草盖顶。体感 +6，睡觉精神 +38，小屋轻微安神；比窝棚结实一截，小风只掉一点耐久。',
   },
   bamhouse: {
-    lv: 3, n: '竹屋', dur: 280, resist: 0.32, minWind: 2,
+    lv: 3, n: '竹屋', dur: 280, resist: 0.32, minWind: 2, warm: 9,
     mats: { bamboo: 8, mud: 4, grass: 4, vine: 2 },
-    d: '竹骨泥墙草顶。睡觉精神 +44；屋内防潮，潮湿消退更快、安神效果更好；小风纹丝不动。',
+    d: '竹骨泥墙草顶。体感 +9；睡觉精神 +44；屋内防潮，潮湿消退更快、安神效果更好；小风纹丝不动。',
   },
   stonehouse: {
-    lv: 4, n: '石木屋', dur: 460, resist: 0.12, minWind: 3,
+    lv: 4, n: '石木屋', dur: 460, resist: 0.12, minWind: 3, warm: 12,
     mats: { hardwood: 6, stone: 8, mud: 6, rope: 2 },
-    d: '硬木为梁、石块砌墙、湿泥勾缝。睡觉精神 +48；屋内最干燥、安神最强；只在大风天里轻微受损，最抗陨石。',
+    d: '硬木为梁、石块砌墙、湿泥勾缝。体感 +12；睡觉精神 +48；屋内最干燥、安神最强；只在大风天里轻微受损，最抗陨石。',
   },
+};
+/* v0.43：原址升级的差额材料（不必拆掉重造，旧屋的木竹骨架继续用） */
+const SHELTER_UPGRADES = {
+  shelter: { to: 'bamboohut', need: { bamboo: 5, vine: 2 } },
+  bamboohut: { to: 'bamhouse', need: { bamboo: 3, mud: 4, grass: 4 } },
+  bamhouse: { to: 'stonehouse', need: { hardwood: 6, stone: 8, mud: 2, rope: 2 } },
 };
 
 /* 风力档位：0 无风 / 1 小风 / 2 中风 / 3 大风 */

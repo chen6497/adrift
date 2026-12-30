@@ -42,7 +42,22 @@ function ending(key) {
   let firstPts = 0; newly.forEach(f => firstPts += f.pts);
   pts += firstPts;
   META.pts += pts;
+  const ch = G.challenge || challengeObj('none');
+  const winScore = key === 'rescued' || key === 'rafted' || key === 'islander';
+  const flags = G.flags || {};
+  let score = daysDone * 120 + (winScore ? 600 : 0)
+    + (flags.firstFire ? 60 : 0) + (flags.firstShelter ? 60 : 0) + (flags.firstCook ? 60 : 0)
+    + (flags.cachesFound || 0) * 35 + (flags.raidWins || 0) * 120
+    + (flags.filterBlueprint ? 120 : 0) + (flags.bossDefeated ? 220 : 0) + (flags.builtFilter ? 180 : 0);
+  score = Math.max(0, Math.round(score * (G.diff.mult || 1) * (ch.scoreMul || 1)));
+  G.endScore = score;
+  if (G.shortRun) {
+    META.scores = META.scores || { sprint7: [] };
+    META.scores.sprint7.push({ score, day, key, diffKey: G.diffKey, challenge: ch.id || 'none', at: Date.now() });
+    META.scores.sprint7.sort((a, b) => b.score - a.score);
+    META.scores.sprint7 = META.scores.sprint7.slice(0, 5);
+  }
   saveMeta(); clearSave();
-  G.endInfo = { key, day, daysDone, mult, base, bonus, firstPts, pts, newly };
+  G.endInfo = { key, day, daysDone, mult, base, bonus, firstPts, pts, newly, score, challenge: ch.n, shortRun: !!G.shortRun };
   showEnding(G.endInfo);
 }

@@ -90,6 +90,33 @@ function renderStart() {
     }
     if (slots === 0) clist.innerHTML += '<span class="spWarn">该难度不携带任何物品</span>';
   }
+
+  // v0.43：随机挑战词条与 7 天速通
+  const cl2 = $('challengeList');
+  if (cl2) {
+    cl2.innerHTML = '';
+    for (const id of CHALLENGE_ORDER) {
+      const c = CHALLENGES[id], sel = startSel.challenge === id;
+      const b = document.createElement('button');
+      b.className = 'challengeItem' + (sel ? ' sel' : '');
+      b.innerHTML = `${c.n} ×${c.scoreMul}<small>${c.d}</small>`;
+      b.onclick = () => { startSel.challenge = id; renderStart(); };
+      cl2.appendChild(b);
+    }
+  }
+  const sb = $('btnSprint7');
+  if (sb) {
+    sb.textContent = startSel.shortRun ? '7 天速通：开 ✓' : '7 天速通：关';
+    sb.classList.toggle('on', !!startSel.shortRun);
+    sb.onclick = () => { startSel.shortRun = !startSel.shortRun; renderStart(); };
+  }
+  const si = $('sprintInfo');
+  if (si) {
+    const best = (META.scores && META.scores.sprint7 && META.scores.sprint7[0]) || null;
+    si.textContent = startSel.shortRun
+      ? `救援固定在第 7 天 · 按速通得分独立记榜${best ? `（最佳 ${best.score} 分 · ${challengeName({ challenge: challengeObj(best.challenge) })}）` : ''}`
+      : `标准玩法 · 上方自选救援日${best ? ` · 速通最佳 ${best.score} 分` : ''}`;
+  }
 }
 
 /* ---------- 开局设定页：游戏内小人实时动作小窗（与立绘同一个阳光海滩色调） ---------- */

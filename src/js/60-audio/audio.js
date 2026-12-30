@@ -178,6 +178,11 @@ const SFX_DEFS = {
     sndOsc(880, t, 0.08, { type: 'triangle', gain: 0.12, to: 1320 });
     sndOsc(1320, t + 0.05, 0.11, { type: 'sine', gain: 0.10, to: 1760 });
   },
+  heartbeat(t) {
+    // v0.43：野性 ≥50 的低沉心跳（两下，隔着一点喘息）
+    sndOsc(62, t, 0.14, { type: 'sine', gain: 0.10, to: 40 });
+    sndOsc(54, t + 0.22, 0.18, { type: 'sine', gain: 0.08, to: 34 });
+  },
   chop(t) {
     sndNoise(t, 0.08, { ft: 'bandpass', freq: 2400, freqTo: 900, q: 1.1, gain: 0.21 });
     sndOsc(190, t, 0.12, { type: 'triangle', gain: 0.24, to: 82 });

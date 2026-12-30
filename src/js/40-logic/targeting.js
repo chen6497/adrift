@@ -44,7 +44,7 @@ function findTarget() {
     if (o.t === 'fish') d -= 0.55;
     if (o.t === 'pond') d -= 0.25;
     if (o.t === 'wreck') d -= 0.25;
-    if (o.t === 'campfire' || o.t === 'chest' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'cache' || o.t === 'stove' || o.t === 'ruin' || o.t === 'greatbanyan' || o.t === 'raft' || o.t === 'spikes' || o.t === 'npc_camp' || o.t === 'raincatcher') d -= 0.3;
+    if (o.t === 'campfire' || o.t === 'chest' || SHELTERS[o.t] || o.t === 'cave' || o.t === 'cache' || o.t === 'stove' || o.t === 'ruin' || o.t === 'greatbanyan' || o.t === 'raft' || o.t === 'spikes' || o.t === 'npc_camp' || o.t === 'raincatcher' || o.t === 'workbench' || o.t === 'camp_lamp' || o.t === 'dryingrack' || o.t === 'salt_filter') d -= 0.3;
     if (d < bestScore) { bestScore = d; bestDist = Math.hypot(dx, dy); best = o; }
   }
   // v0.33：附近的野人优先成为 F 交互目标（伪物件坐标对齐 obj 的格心约定）
@@ -74,9 +74,25 @@ function actionInfo(o) {
   }
   if (o.t === 'raft') return { label: '推筏出海（离开小岛）', dur: 1.4 };
   if (o.t === 'spikes') return { label: `查看尖刺拒马（${Math.max(0, Math.ceil(o.hp || 0))}/${o.maxHp || 60}）`, dur: 0.4 };
+  if (o.t === 'boss') {
+    if (o.hp <= 0) return { label: '查看巨兽残骸', dur: 0.4 };
+    const wpn = currentWeapon();
+    return { label: `攻击潮脊巨兽（${wpn.n} · 生命 ${Math.ceil(o.hp)}/${o.maxHp}）`, dur: wpn.dur / attrAgiSpeed() };
+  }
+  if (o.t === 'salt_filter') {
+    const n = Math.floor(o.water || 0);
+    return { label: n >= 1 ? `接淡水（${n} 杯竹杯水）` : '看看海水过滤器', dur: n >= 1 ? 0.6 : 0.4 };
+  }
+  if (o.t === 'dryingrack') {
+    const sl = (o.slots || []).filter(Boolean).length, rd = dryingrackReadySlot(o);
+    return { label: rd >= 0 ? '收取风干鱼' : sl >= DRYINGRACK_SLOTS ? '看看大晾晒架（已满）' : has('fish_raw') ? `挂上生鱼风干（${sl}/3）` : '看看大晾晒架', dur: (rd >= 0 || has('fish_raw')) && sl < DRYINGRACK_SLOTS ? 0.6 : 0.4 };
+  }
+  if (o.t === 'workbench') return { label: weaponPolishBonus(currentWeaponId()) > 0 ? '查看木工台（当前武器已磨利）' : '打磨当前武器（按 F 或 Y）', dur: weaponPolishBonus(currentWeaponId()) > 0 ? 0.4 : 0.6 };
+  if (o.t === 'camp_lamp') return { label: o.lit === false ? '点亮营地灯' : '拨亮灯芯', dur: 0.35 };
   if (o.t === 'campfire') {
     if (!o.lit) { label = '生火'; dur = 0.8; }
-    else if (findCookable()) { label = '烤制食物'; dur = 0.9; }
+    else if ((o.fuel || 0) < FIRE_LOW_FUEL) { label = `添柴（还能烧 ${fireHoursLeft(o).toFixed(1)}h · 烤肉按 G）`; dur = 0.4; }
+    else if (findCookable() && !(G.challenge && G.challenge.no_cooked)) { label = '烤肉（按 G 也一样 · 火小后 F 优先添柴）'; dur = 0.4; }
     else { label = '添柴'; dur = 0.4; }
   }
   if (o.t === 'shelter' || o.t === 'bamboohut' || o.t === 'bamhouse' || o.t === 'stonehouse') {
@@ -105,7 +121,8 @@ function actionInfo(o) {
   if (o.t === 'palm' && o.avail) dur = 0.7;
   if (o.t === 'stove') {
     if (!o.lit) { label = '生火'; dur = 0.8; }
-    else if (findCookable()) { label = '烤制（一次两份）'; dur = 0.9; }
+    else if ((o.fuel || 0) < FIRE_LOW_FUEL) { label = `添柴（还能烧 ${fireHoursLeft(o).toFixed(1)}h · 烤肉按 G）`; dur = 0.4; }
+    else if (findCookable() && !(G.challenge && G.challenge.no_cooked)) { label = '烤肉×2（按 G 也一样 · 火小后 F 优先添柴）'; dur = 0.4; }
     else { label = '添柴'; dur = 0.4; }
   }
   if (o.t === 'spout') { label = has('cup') ? '接水 + 装满竹杯' : '接水喝'; dur = 0.6; }

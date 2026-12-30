@@ -22,8 +22,38 @@ function cookOne() {
   return true;
 }
 
+const FIRE_INIT_FUEL = 95;   // v0.43：点燃即给 95（原 70 只烧 7.3 游戏小时，连半夜都撑不到）
+const FIRE_MAX_FUEL = 130;   // v0.43：加满 130，营火 0.12/分 → 18 游戏小时，足够熬过 11.5 小时的长夜
+const FIRE_LOW_FUEL = 40;    // v0.43：燃料低于此值时 F 优先添柴，不被烤肉抢走
+function addFirewood(o) {
+  if (!has('wood')) { toast('需要木材来添柴。', 'warn'); return false; }
+  const add = o.t === 'stove' ? 70 : 65;
+  take('wood', 1);
+  o.fuel = Math.min(fireFuelCap(o), (o.fuel || 0) + add);
+  toast(`添了一把柴，${o.t === 'stove' ? '泥灶' : '营火'}还能烧约 ${fireHoursLeft(o).toFixed(1)} 小时。`, 'good');
+  if (typeof sfx === 'function') sfx('chop');
+  return true;
+}
+/* v0.43：G 键专用于烤制——F 键在燃料低时优先添柴，想吃烤肉按 G，两条操作互不打架 */
+function cookAtFire(o) {
+  if (!o || (o.t !== 'campfire' && o.t !== 'stove')) return false;
+  if (!o.lit) { toast('火还没点着：先按 F 生火。', 'warn'); return false; }
+  if (G.challenge && G.challenge.no_cooked) { toast('「禁熟食」词条下不能烤制食物。', 'warn'); return false; }
+  if (!findCookable()) { toast('身上没有可以烤的东西。'); return false; }
+  if (o.t === 'stove') {
+    cookOne();
+    if (findCookable()) cookOne();
+    else toast('泥灶火旺，一次就烤好了。');
+  } else cookOne();
+  return true;
+}
+function fireFuelCap(o) { return FIRE_MAX_FUEL; }
+function fireHoursLeft(o, wx) {
+  if (!o || !o.lit || !(o.fuel > 0)) return 0;
+  return o.fuel / fireBurnLoss(o, wx || (G && G.weather ? G.weather.type : 'clear')) / 60;
+}
 function lightFire(o) {
-  o.lit = true; if (!o.fuel) o.fuel = 70;
+  o.lit = true; if (!(o.fuel > 0)) o.fuel = FIRE_INIT_FUEL;
   if (!G.flags.firstFire) G.flags.firstFire = true;
   if (typeof sfx === 'function') sfx('ignite');
 }
@@ -36,7 +66,8 @@ function fireRainSheltered(o) {
   return nearShelter(x, y, 3.2) || nearGreatBanyan(x, y, GREAT_BANYAN_RAIN_R);
 }
 function fireBurnLoss(o, wx) {
-  let loss = o.t === 'stove' ? 0.10 : 0.16;
+  let loss = o.t === 'stove' ? 0.09 : 0.12;
+  if (G && G.weather && G.weather.streak === 'drought') loss *= 1.2;  // v0.43 干旱：草木干透，火更费柴
   const rain = wx === 'rain' || wx === 'storm';
   if (rain && !fireRainSheltered(o)) loss = wx === 'storm' ? 3.0 : 2.0;
   return loss;
@@ -56,6 +87,9 @@ function burnLitFire(o, dg, wx, quiet) {
 }
 function tryLightFire(o) {
   const wx = G.weather.type;
+  if (G.challenge && G.challenge.noNightFire && (hourOf(G) >= 18.5 || hourOf(G) < 5)) {
+    toast('「无火夜」词条：入夜后点不着火了，天黑前记得添满柴、备好熟食与屋顶。', 'warn'); return;
+  }
   const raining = (wx === 'rain' || wx === 'storm') && !fireRainSheltered(o);
   if (raining) { toast('雨水会浇灭露天的火：把营火搭在窝棚/竹棚/房屋旁或巨榕树冠下，或者改用有顶的泥灶。', 'warn'); return; }
   if (G.lighterFuel > 0) {

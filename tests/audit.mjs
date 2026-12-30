@@ -32,8 +32,8 @@ const DATA = [
   'js/00-core/utils.js',
   'js/10-data/terrain.js', 'js/10-data/items.js', 'js/10-data/recipes.js', 'js/10-data/diffs.js',
   'js/10-data/shop.js', 'js/10-data/endings.js', 'js/10-data/objdef.js', 'js/10-data/meteor.js',
-  'js/10-data/respawn.js', 'js/10-data/shelters.js', 'js/10-data/beasts.js', 'js/10-data/combat.js',
-  'js/10-data/raiders.js',
+  'js/10-data/respawn.js', 'js/10-data/shelters.js',   'js/10-data/beasts.js', 'js/10-data/combat.js',
+  'js/10-data/raiders.js', 'js/10-data/challenges.js',
   'js/60-audio/audio.js', 'js/60-audio/music.js',
 ];
 for (const f of DATA) vm.runInContext(read(f), ctx, { filename: f });

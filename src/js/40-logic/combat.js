@@ -114,7 +114,10 @@ function calcPlayerDamage(wpn, allowCrit, rolls) {
   const p = G && G.player;
   const counter = !!(p && p.counterT > 0);           // v0.39：招架 / 翻滚成功后的反击窗口
   if (counter) p.counterT = 0;
-  const dmg = Math.max(1, Math.round(wpn.dmg * attrDamageMul() * wildMul * vary * (crit ? wpn.critMul : 1) * (counter ? COUNTER_MUL : 1)));
+  let polishId = '';
+  for (const id in WEAPONS) if (WEAPONS[id] === wpn) { polishId = id; break; }
+  const polish = (typeof weaponPolishBonus === 'function') ? weaponPolishBonus(polishId) : 0;
+  const dmg = Math.max(1, Math.round((wpn.dmg + polish) * attrDamageMul() * wildMul * vary * (crit ? wpn.critMul : 1) * (counter ? COUNTER_MUL : 1)));
   return { dmg, crit, weapon: wpn, counter };
 }
 /* 动物一次攻击：翻滚无敌帧 → 格挡 / 完美招架 → 敏捷闪避 → 20% 效果拔群 → 体魄减伤 */
@@ -146,20 +149,48 @@ function ensureAnimalState(o) {
   if (!(o.maxHp > 0)) o.maxHp = def.maxHp;
   if (!(o.hp > 0)) o.hp = o.maxHp;
   if (o.hp > o.maxHp) o.hp = o.maxHp;
+  if (typeof o.windup !== 'number') o.windup = 0;
+  if (typeof o.windupTotal !== 'number') o.windupTotal = 0;
+  if (typeof o.moveIdx !== 'number') o.moveIdx = -1;
   return o;
+}
+function animalMove(o) {
+  const def = WILD_ANIMALS[o.t];
+  const list = (def && def.moves && def.moves.length) ? def.moves : null;
+  if (!list) return { id: 'bite', n: '反击！', windup: 0.5, mul: 1, reach: 1.9, break: false, poison: 0 };
+  return list[clamp(o.moveIdx | 0, 0, list.length - 1)];
 }
 function animalSubLabel(o) {
   const def = WILD_ANIMALS[o.t]; if (!def) return '';
   ensureAnimalState(o);
   const wpn = currentWeapon();
   const wildMul = (typeof wildCombatMul === 'function') ? wildCombatMul() : 1;
-  const dmg = Math.round(wpn.dmg * attrDamageMul() * wildMul);
-  return `${def.emoji} 生命 ${Math.ceil(o.hp)}/${o.maxHp} · 你的武器：${wpn.ic} ${wpn.n}（伤害约 ${dmg}，20% 效果拔群；暴击会打得它踉跄、无法反击）`;
+  const dmg = Math.round((wpn.dmg + weaponPolishBonus(currentWeaponId())) * attrDamageMul() * wildMul);
+  return `${def.emoji} 生命 ${Math.ceil(o.hp)}/${o.maxHp} · 你的武器：${wpn.ic} ${wpn.n}（伤害约 ${dmg}）· 看它头顶招式名：走开 / E 翻滚 / 瞬间按 Z 招架`;
 }
 function drawAnimalHpBar(o, sx, sy) {
   const def = WILD_ANIMALS[o.t]; if (!def) return;
   ensureAnimalState(o);
-  if (o.hp >= o.maxHp) return; // 满血不画，受伤后才显示血条
+  // v0.43：动物出招前摇警示圈 + 招式进度条（满血也要显示，方便玩家看招拆招）
+  if (o.windup > 0 && o.windupTotal > 0) {
+    const mv = animalMove(o);
+    const prog = clamp(1 - o.windup / o.windupTotal, 0, 1);
+    ctx.save();
+    ctx.strokeStyle = mv.break ? 'rgba(255,92,72,0.92)' : 'rgba(255,209,102,0.85)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy + 2, 26 + prog * 8, 13 + prog * 4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    const bw = 66, bx = sx - bw / 2, by = sy - (OBJ_HOFF[o.t] || 40) - 27;
+    ctx.fillStyle = 'rgba(12,16,24,.88)'; ctx.fillRect(bx - 1, by - 1, bw + 2, 7);
+    ctx.fillStyle = mv.break ? '#ff5c48' : '#ffd166'; ctx.fillRect(bx, by, bw * prog, 5);
+    ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = mv.break ? '#ff8a76' : '#ffe8a3';
+    ctx.fillText((mv.break ? '禁硬格·' : '') + mv.n, sx, by - 5);
+    ctx.textAlign = 'start';
+  }
+  if (o.hp >= o.maxHp) return; // 满血且未出招不画血条，受伤后才显示血条
   const w = Math.max(30, Math.min(54, o.maxHp * 0.6)), h = 4.5;
   const x = sx - w / 2, y = sy - (OBJ_HOFF[o.t] || 40) - 9;
   ctx.fillStyle = 'rgba(12,16,24,.8)'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
@@ -168,47 +199,105 @@ function drawAnimalHpBar(o, sx, sy) {
   ctx.fillRect(x, y, w * pct, h);
 }
 
-/* 结算一次「玩家打动物」：命中 → 动物没死则反击；任一方血尽即结束
+function startAnimalMove(o) {
+  const def = WILD_ANIMALS[o.t];
+  const list = (def && def.moves) || [];
+  const idx = list.length ? Math.floor(rnd() * list.length) % list.length : 0;
+  o.moveIdx = idx;
+  const mv = animalMove(o);
+  o.windup = o.windupTotal = mv.windup;
+  addFloat(o.x + 0.5, o.y + 0.5, '⚠ ' + mv.n, { h: (OBJ_HOFF[o.t] || 42) + 64, color: mv.break ? '#ff6b5a' : '#ffd166', size: 23, dur: Math.max(0.65, mv.windup) });
+  if (typeof sfx === 'function') sfx('warn');
+}
+
+/* 结算一次「玩家打动物」：命中 → 动物没死则亮出可读前摇招式（由 animalCombatTick 结算落点），不再零帧瞬间咬回
  * wpnOverride 用于 K 踢击这种临时武器（不切换当前装备的武器） */
 function playerAttackAnimal(o, rolls, wpnOverride) {
   const p = G.player, def = WILD_ANIMALS[o.t];
   if (!def || G.over) return;
   ensureAttrs();
   ensureAnimalState(o);
+  const wasWinding = o.windup > 0;
   const wpn = wpnOverride || currentWeapon();
   const hit = calcPlayerDamage(wpn, true, rolls && rolls.hit);
-  // v0.39 武器特色：镐破甲 +20%；矛穿刺皮糙肉厚的大型动物 +25%
+  // 武器特色：镐破甲 +20%；矛对大型动物 +25%（若它正在蓄力再穿刺 +25%）
   const wid = (wpnOverride === KICK_WEAPON) ? 'kick' : (wpnOverride ? (currentWeapon().n === wpn.n ? currentWeaponId() : '') : currentWeaponId());
   let traitSub = '';
   if (isPickId(wid)) { hit.dmg = Math.round(hit.dmg * 1.2); traitSub = '破甲'; }
-  else if (isSpearId(wid) && def.maxHp >= 50) { hit.dmg = Math.round(hit.dmg * 1.25); traitSub = '穿刺'; }
+  else if (isSpearId(wid)) {
+    if (def.maxHp >= 50) { hit.dmg = Math.round(hit.dmg * 1.25); traitSub = '穿刺'; }
+    if (wasWinding) { hit.dmg = Math.round(hit.dmg * 1.25); traitSub = '破招穿刺'; }
+  }
   o.hp = Math.max(0, o.hp - hit.dmg);
   trainMany(def.onHit);
-  // v0.29：伤害改成世界坐标浮动数字（暴击更大、带「效果拔群！」副标），不再刷左上角文字字幕
   const fp = { x: o.x + 0.5, y: o.y + 0.5, h: (OBJ_HOFF[o.t] || 42) + 18 };
   addFloat(fp.x, fp.y, '-' + hit.dmg, {
     h: fp.h, color: hit.crit ? '#ffb347' : '#fff3c4', size: hit.crit ? 34 : 25,
     crit: hit.crit, sub: hit.counter ? '反击！' : (hit.crit ? '效果拔群！' : traitSub),
   });
   if (typeof sfx === 'function') sfx(hit.crit ? 'crit' : 'hit');
-  if (o.hp <= 0) { animalVictory(o, def, wpn); return; }
-  // v0.32：效果拔群的暴击把动物打得踉跄，打断它这一回合的反击
+  // 斧类每次命中都能打断动物前摇（本回合被破招后不再立刻起新招）
+  let brokeWindup = false;
+  if (isAxeId(wid) && wasWinding && o.hp > 0) {
+    brokeWindup = true;
+    o.windup = 0; o.windupTotal = 0; o.moveIdx = -1;
+    addFloat(fp.x, fp.y, '破招！', { h: fp.h + 24, color: '#ffe066', size: 22 });
+  }
+  if (o.hp <= 0) { o.windup = 0; animalVictory(o, def, wpn); return; }
+  // 暴击把动物打得踉跄，直接打断这一回合反击
   if (hit.crit) {
+    o.windup = 0; o.windupTotal = 0; o.moveIdx = -1;
     addFloat(fp.x, fp.y, '踉跄！', { h: fp.h + 22, color: '#ffe066', size: 22 });
     G.flags = G.flags || {};
     G.flags.critStaggers = (G.flags.critStaggers || 0) + 1;
     return;
   }
+  if (!brokeWindup && !(o.windup > 0)) startAnimalMove(o);
+}
 
-  const c = calcAnimalAttack(def.dmg, def.critMul, rolls && rolls.counter);
+/* 动物招式前摇推进：玩家跑远取消；前摇结束仍在攻击距离内才结算伤害（可 Z 招架 / E 滚 / 走位躲） */
+function animalCombatTick(gdt) {
+  if (!G || G.over || G.paused || !(gdt > 0)) return;
+  const p = G.player;
+  const near = getNearbyObjs(G, p.x, p.y, 11);
+  for (const o of near) {
+    if (!WILD_ANIMALS[o.t] || !(o.hp > 0) || !(o.windup > 0)) continue;
+    ensureAnimalState(o);
+    const ox = o.x + 0.5, oy = o.y + 0.5;
+    const dist = Math.hypot(p.x - ox, p.y - oy);
+    if (dist > 7.5) { o.windup = 0; o.windupTotal = 0; o.moveIdx = -1; continue; }
+    o.windup -= gdt;
+    if (o.windup <= 0) {
+      const mv = animalMove(o);
+      o.windup = 0; o.windupTotal = 0; o.moveIdx = -1;
+      if (dist <= mv.reach) animalHitPlayer(o, mv);
+      else {
+        addFloat(ox, oy, '落空', { h: (OBJ_HOFF[o.t] || 42) + 40, color: '#e6e0c8', size: 20 });
+        if (typeof sfx === 'function') sfx('swing');
+      }
+    }
+  }
+}
+
+function animalHitPlayer(o, mv, rolls) {
+  const p = G.player, def = WILD_ANIMALS[o.t];
+  if (!def || G.over) return;
+  // 蓄力破防招只破「一直按住」的普通格挡；按下瞬间的完美招架依然能破它
+  if (mv && mv.break && isGuarding() && !isParrying()) {
+    p.guard = false; p.guardT = 0; p.stamina = Math.max(0, (p.stamina || 0) - 20);
+  }
+  const c = calcAnimalAttack(def.dmg * (mv ? mv.mul : 1), def.critMul, rolls, { dodgeAdd: mv && mv.break ? -0.03 : 0 });
   if (c.parried) {
     trainMany(def.onDodge);
+    p.counterT = COUNTER_T;
+    o.windup = 0; o.windupTotal = 0; o.moveIdx = -1;
     addFloat(p.x, p.y, '完美招架！反击！', { h: 118, color: '#ffe066', size: 25 });
     if (typeof sfx === 'function') sfx('parry');
     return;
   }
   if (c.dodged) {
     trainMany(def.onDodge);
+    p.counterT = COUNTER_T;
     addFloat(p.x, p.y, '闪避', { h: 112, color: '#8fe3ff', size: 23 });
     if (typeof sfx === 'function') sfx('dodge');
     return;
@@ -231,8 +320,8 @@ function playerAttackAnimal(o, rolls, wpnOverride) {
     crit: c.crit, sub: c.crit ? '效果拔群！' : '',
   });
   if (typeof sfx === 'function') sfx(c.crit ? 'critHurt' : 'hurt');
-  if (def.poison && p.hp > 0) {
-    const poisoned = (rolls && rolls.counter && typeof rolls.counter.poison === 'boolean') ? rolls.counter.poison : rnd() < 0.45;
+  if (def.poison && p.hp > 0 && (!mv || mv.poison !== false)) {
+    const poisoned = (rolls && typeof rolls.poison === 'boolean') ? rolls.poison : rnd() < 0.45;
     if (poisoned) { p.poison = true; addWild(1.5, '中毒', { float: true, silent: true }); toast('伤口一阵发麻——蛇毒在身体里蔓延，嚼清热草能解！', 'warn'); }
   }
   if (p.hp <= 0) { p.hp = 0; ending('beast'); }
@@ -306,6 +395,21 @@ function findStrikeTarget(kind) {
       if (score < bestScore) { bestScore = score; best = { t: 'raider', x: r.x - 0.5, y: r.y - 0.5, _r: r }; }
     }
   }
+  // v0.43：潮脊巨兽也可以被 J / K / F 直接打到
+  const boss = (typeof findBossObj === 'function') ? findBossObj() : null;
+  if (boss && boss.hp > 0) {
+    const dx = boss.x + 0.5 - p.x, dy = boss.y + 0.5 - p.y;
+    const d = Math.hypot(dx, dy);
+    if (d <= reach + 1.25) {
+      const sdx = (dx - dy) * 32, sdy = (dx + dy) * 16;
+      const sl = Math.hypot(sdx, sdy) || 1;
+      const dot = (sdx * f[0] + sdy * f[1]) / sl;
+      if (dot > 0.05) {
+        const score = d - dot * 0.35;
+        if (score < bestScore) { bestScore = score; best = boss; }
+      }
+    }
+  }
   return best;
 }
 function tryStrike(kind, rolls) {
@@ -333,6 +437,9 @@ function tryStrike(kind, rolls) {
   if (o && o.t === 'raider') {
     const wpn = kind === 'kick' ? KICK_WEAPON : currentWeapon();
     playerAttackRaider(o._r, rolls, wpn);
+  } else if (o && o.t === 'boss') {
+    const wpn = kind === 'kick' ? KICK_WEAPON : currentWeapon();
+    playerAttackBoss(o, rolls, wpn);
   } else if (o) {
     const wpn = kind === 'kick' ? KICK_WEAPON : currentWeapon();
     playerAttackAnimal(o, rolls, wpn);
@@ -348,7 +455,7 @@ const STAMINA_MAX = 100;
 const DODGE_COST = 24, DODGE_CD = 1.05, DODGE_DUR = 0.30, DODGE_SPEED = 7.6;
 const STAMINA_REGEN_DELAY = 1.0;      // 出手 / 翻滚 / 格挡后恢复延迟（秒）
 const GUARD_DRAIN = 6;                // 举盾 / 格挡时每秒消耗精力
-const GUARD_WINDOW = 0.16;            // 按下 Z 后 0.16 秒内挨打 = 完美招架
+const GUARD_WINDOW = 0.22;            // v0.43：按下 Z 后 0.22 秒内挨打 = 完美招架（原 0.16 太苛刻）
 const GUARD_REDUCE = 0.35;            // 普通格挡只吃 35% 伤害
 const COUNTER_T = 0.8;                // 招架 / 滚过攻击后的反击窗口（秒）
 const COUNTER_MUL = 1.35;             // 反击伤害倍率
@@ -387,6 +494,8 @@ function applyGuard(raw) {
     p.guard = false;
     G.flags = G.flags || {};
     G.flags.parries = (G.flags.parries || 0) + 1;
+    G._parryFlash = 0.42;     // v0.43：完美招架画面慢闪反馈
+    G._parrySlow = 0.24;
     return { parried: true, guarded: true, dmg: 0 };
   }
   p.stamina = Math.max(0, (p.stamina || 0) - 8);

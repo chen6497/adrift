@@ -145,9 +145,13 @@ function loadFromText(txt) {
       // v0.29：木箱储物 & 开盖动画字段兼容
       if (o.t === 'chest') { if (!o.store || typeof o.store !== 'object') o.store = {}; }
       // v0.38：老秦营地 / 雨水收集器字段兼容
-      if (o.t === 'npc_camp') { if (!o.npc) o.npc = 'qin'; for (const k of ['talkDay', 'tradeDay', 'askDay', 'feedDay', 'talkCount', 'quest']) if (typeof o[k] !== 'number') o[k] = 0; if (typeof o.askAt !== 'number' || !isFinite(o.askAt)) o.askAt = -9999; }
+      if (o.t === 'npc_camp') { if (!o.npc) o.npc = 'qin'; for (const k of ['talkDay', 'tradeDay', 'askDay', 'feedDay', 'talkCount', 'quest', 'qinStep', 'qinTaskDay']) if (typeof o[k] !== 'number') o[k] = 0; if (typeof o.askAt !== 'number' || !isFinite(o.askAt)) o.askAt = -9999; o.qinStep = clamp(o.qinStep || 0, 0, QIN_TASKS.length); }
       if (o.t === 'raincatcher' && !(o.water >= 0)) o.water = 0;
-      if (WILD_ANIMALS[o.t]) ensureAnimalState(o);
+      if (o.t === 'salt_filter' && !(o.water >= 0)) o.water = 0;
+      if (o.t === 'camp_lamp' && o.lit === undefined) o.lit = true;
+      if (o.t === 'dryingrack' && !Array.isArray(o.slots)) o.slots = [];
+      if (o.t === 'boss') { if (!(o.maxHp > 0)) o.maxHp = BOSS_DEF.maxHp; if (!(o.hp >= 0)) o.hp = o.maxHp; if (typeof o.attackCd !== 'number') o.attackCd = 1.2; if (typeof o.windup !== 'number') o.windup = 0; if (typeof o.moveIdx !== 'number') o.moveIdx = -1; if (typeof o.aggro !== 'boolean') o.aggro = false; }
+      if (WILD_ANIMALS[o.t]) { ensureAnimalState(o); o.windup = 0; o.windupTotal = 0; o.moveIdx = -1; }
       delete o._open;
     }
     if (s.weather && typeof s.weather === 'object') s.weather = s.weather; else s.weather = { type: 'clear', day: 1 };
@@ -228,6 +232,12 @@ function loadFromText(txt) {
     s.target = null;
     s.shore = null;
     if (!Array.isArray(s.groves)) s.groves = [];
+    if (!Array.isArray(s.pinned)) s.pinned = [];
+    if (!s.polished || typeof s.polished !== 'object') s.polished = {};
+    // 挑战词条统一规整为完整对象（含 id / n / flags），防止读档把对象当字符串查表清空
+    s.challenge = challengeObj((s.challenge && typeof s.challenge === 'object' && CHALLENGES[s.challenge.id]) ? s.challenge.id : (typeof s.challenge === 'string' && CHALLENGES[s.challenge] ? s.challenge : 'none'));
+    s.shortRun = !!s.shortRun;
+    if (s.shortRun && s.cfg) s.rescueDay = (s.rescueDay && s.rescueDay <= 7) ? s.rescueDay : 7;
     s._mapEnc = typeof mapEnc === 'string' ? mapEnc : null;
     rebuildWorldIndex(s);   // 建空间桶 / 营火与庇护所索引 / 找回中央巨榕引用
     return s;
